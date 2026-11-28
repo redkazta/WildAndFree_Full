@@ -695,54 +695,35 @@ async function handleAction(btnLike: HTMLElement | Event): Promise<void> {
   } else if (action === 'share') {
     const link = btn.dataset.link || `${postTypePath('')}/${postShortId(postId)}`;
     const url = new URL(link, window.location.origin).href;
-    toggleShareMenu(btn, url);
+    await copyShareLink(btn, url);
   }
 }
 
-// ── COMPARTIR: menu con opciones de enlace ──
+// ── COMPARTIR: solo copiar enlace ──
 function closeShareMenus(): void {
   document.querySelectorAll('.feed-share-wrap.open').forEach((w) => (w as HTMLElement).classList.remove('open'));
 }
 
-function shareTargets(title: string, url: string): Array<{ id: string; label: string; icon: string }> {
-  const enc = encodeURIComponent(url);
-  const t = encodeURIComponent(title);
-  return [
-    { id: 'copy', label: 'Copiar enlace', icon: '🔗' },
-    { id: 'whatsapp', label: 'WhatsApp', icon: '💬' },
-    { id: 'x', label: 'X (Twitter)', icon: '𝕏' },
-    { id: 'facebook', label: 'Facebook', icon: '📘' },
-    { id: 'telegram', label: 'Telegram', icon: '✈️' },
-  ];
-}
-
-function toggleShareMenu(btn: HTMLElement, url: string): void {
-  const wrap = btn.closest('.feed-share-wrap') as HTMLElement | null;
-  if (!wrap) return;
-
-  const postEl = btn.closest('.feed-card');
-  const title = postEl?.querySelector('.feed-card-title')?.textContent?.trim() || 'The Wild Times — publicación';
-  const menu = wrap.querySelector('.share-menu') as HTMLElement;
-
-  if (wrap.classList.contains('open')) {
-    wrap.classList.remove('open');
+async function copyShareLink(btn: HTMLElement, url: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    showToast('No se pudo copiar el enlace', { type: 'error' });
     return;
   }
-  closeShareMenus();
-  closeReactionPickers();
 
-  if (menu) {
-    menu.innerHTML = shareTargets(title, url).map((s) =>
-      `<button type="button" class="share-option" data-share="${s.id}" data-share-title="${escapeAttr(title)}" data-share-url="${escapeAttr(url)}">
-        <span class="share-option-icon">${s.icon}</span><span>${s.label}</span>
-      </button>`
-    ).join('');
+  playUiSound('success');
+
+  const label = btn.querySelector('span');
+  if (label) {
+    const original = label.textContent || 'Compartir';
+    label.textContent = '¡Copiado! ✓';
+    window.setTimeout(() => {
+      label.textContent = original;
+    }, 1600);
   }
-  wrap.classList.add('open');
-}
 
-function escapeAttr(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  showToast('Enlace copiado');
 }
 
 async function runShareAction(opt: HTMLElement): Promise<void> {
