@@ -33,13 +33,15 @@ import Layout from '../layouts/Layout.astro';
             <!-- Avatar Card -->
             <div class="side-card">
               <div class="side-avatar-wrap">
-                <div class="side-avatar-box" id="avatar-box">
-                  <div id="avatar-placeholder" class="avatar-initials">WG</div>
-                  <img id="profile-avatar-img" src="" alt="Avatar" class="avatar-img hidden" />
+                <div class="side-avatar-stack">
+                  <div class="side-avatar-box" id="avatar-box">
+                    <div id="avatar-placeholder" class="avatar-initials">WG</div>
+                    <img id="profile-avatar-img" src="" alt="Avatar" class="avatar-img hidden" />
+                  </div>
+                  <button class="avatar-edit-btn" id="avatar-edit-btn" title="Cambiar foto" aria-label="Cambiar foto de perfil">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/></svg>
+                  </button>
                 </div>
-                <button class="avatar-edit-btn" id="avatar-edit-btn" title="Cambiar foto">
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/></svg>
-                </button>
                 <div id="avatar-msg" style="font-size:11px;color:var(--text-muted);text-align:center;"></div>
               </div>
               <h2 class="side-name" id="profile-name">Cargando...</h2>
@@ -388,9 +390,16 @@ import Layout from '../layouts/Layout.astro';
   }
   .side-avatar-wrap {
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
     margin-bottom: 12px;
     position: relative;
+  }
+  .side-avatar-stack {
+    position: relative;
+    width: 100px;
+    height: 100px;
   }
   .side-avatar-box {
     width: 100px;
@@ -417,10 +426,10 @@ import Layout from '../layouts/Layout.astro';
   .avatar-img.hidden { display: none; }
   .avatar-edit-btn {
     position: absolute;
-    bottom: 2px;
-    right: -4px;
-    width: 28px;
-    height: 28px;
+    bottom: 0;
+    right: 0;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
     background: var(--primary);
     border: 2px solid var(--bg);
@@ -431,6 +440,7 @@ import Layout from '../layouts/Layout.astro';
     cursor: pointer;
     transition: transform 0.15s;
     z-index: 2;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.35);
   }
   .avatar-edit-btn:hover { transform: scale(1.1); }
   .side-name {
@@ -853,6 +863,10 @@ import Layout from '../layouts/Layout.astro';
       order: -1;
       position: static;
     }
+    .side-avatar-stack {
+      width: 80px;
+      height: 80px;
+    }
     .side-avatar-box {
       width: 80px;
       height: 80px;
@@ -869,6 +883,10 @@ import Layout from '../layouts/Layout.astro';
     }
     .side-card:first-child {
       text-align: center;
+    }
+    .side-avatar-stack {
+      width: 72px;
+      height: 72px;
     }
     .side-avatar-box {
       width: 72px;

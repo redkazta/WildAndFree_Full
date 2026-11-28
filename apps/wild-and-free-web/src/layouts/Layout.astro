@@ -39,6 +39,7 @@ const navGroups = [
 		label: 'COMUNIDAD',
 		items: [
 			{ href: '/artistas', label: 'Artistas', iconPaths: ['M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2', 'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'] },
+			{ href: '/mensajes', label: 'Mensajes', iconPaths: ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'] },
 			{ href: '/versus', label: 'Versus', iconPaths: ['M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z', 'M14 2v6h6', 'M8 13h2', 'M8 17h2', 'M14 13h2', 'M14 17h2'] },
 			{ href: '/eventos', label: 'Eventos', iconPaths: ['M3 6h18', 'M3 12h18', 'M3 18h18'] },
 		],
@@ -58,6 +59,7 @@ const isActive = (href: string) => {
   if (href === '/wild-writings' && currentPath === '/wild-writings') return true;
   if (href === '/the-wild-times' && currentPath.startsWith('/the-wild-times')) return true;
   if (href === '/artistas' && currentPath.startsWith('/artista/')) return true;
+  if (href === '/mensajes' && currentPath.startsWith('/mensajes')) return true;
   if (href === '/eventos' && currentPath.startsWith('/evento/')) return true;
   if (href === '/radio' && currentPath.startsWith('/radio')) return true;
   return false;

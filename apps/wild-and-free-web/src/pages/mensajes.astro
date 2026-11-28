@@ -1,0 +1,965 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout config={{
+  name: 'Wild Gvng - Mensajes',
+  primary_color: '#C98300',
+  secondary_color: '#8A0303'
+}}>
+  <div class="ms" id="ms-root">
+
+    <!-- Sin sesión -->
+    <div class="ms-guest" id="ms-guest" hidden>
+      <div class="ms-guest-icon">💬</div>
+      <h1>Mensajes</h1>
+      <p>Inicia sesión para mandar mensajes a la crew.</p>
+      <div class="ms-guest-actions">
+        <a href="/login" class="ms-cta">Iniciar sesión</a>
+        <a href="/registro" class="ms-cta ms-cta--ghost">Crear cuenta</a>
+      </div>
+    </div>
+
+    <!-- App -->
+    <div class="ms-app" id="ms-app" hidden>
+      <aside class="ms-list" id="ms-list">
+        <header class="ms-list-head">
+          <h1>Mensajes</h1>
+          <button type="button" class="ms-new" id="ms-new-btn" title="Nuevo mensaje" aria-label="Nuevo mensaje">+</button>
+        </header>
+        <input class="ms-search" id="ms-search" placeholder="Buscar conversación" autocomplete="off" />
+        <div class="ms-convs" id="ms-convs">
+          <div class="ms-note">Cargando…</div>
+        </div>
+      </aside>
+
+      <section class="ms-thread" id="ms-thread">
+        <div class="ms-thread-empty" id="ms-thread-empty">
+          <div class="ms-thread-empty-icon">✉️</div>
+          <p>Selecciona una conversación</p>
+        </div>
+
+        <div class="ms-thread-view" id="ms-thread-view" hidden>
+          <header class="ms-thread-head">
+            <button type="button" class="ms-back" id="ms-back" aria-label="Volver a mensajes">←</button>
+            <a class="ms-peer" id="ms-peer" href="#">
+              <span class="ms-peer-avatar" id="ms-peer-avatar"></span>
+              <span class="ms-peer-name" id="ms-peer-name"></span>
+            </a>
+          </header>
+
+          <div class="ms-messages" id="ms-messages"></div>
+
+          <form class="ms-form" id="ms-form">
+            <input class="ms-input" id="ms-input" placeholder="Escribe un mensaje…" autocomplete="off" maxlength="2000" />
+            <button type="submit" class="ms-send" id="ms-send">Enviar</button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <!-- Nuevo mensaje -->
+    <dialog class="ms-dialog" id="ms-new-dialog">
+      <div class="ms-dialog-box">
+        <header class="ms-dialog-head">
+          <h2>Nuevo mensaje</h2>
+          <button type="button" class="ms-dialog-close" id="ms-new-close" aria-label="Cerrar">✕</button>
+        </header>
+        <input class="ms-input" id="ms-user-search" placeholder="Buscar usuario…" autocomplete="off" />
+        <p class="ms-dialog-hint" id="ms-dialog-hint"></p>
+        <div class="ms-users" id="ms-users"></div>
+      </div>
+    </dialog>
+  </div>
+</Layout>
+
+<style>
+  .ms {
+    max-width: 1080px;
+    margin: 18px auto 26px;
+    padding: 0 16px;
+  }
+
+  /* ── Invitados ── */
+  .ms-guest {
+    max-width: 440px;
+    margin: 40px auto;
+    padding: 40px 28px;
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--bg-card);
+  }
+  .ms-guest[hidden] { display: none; }
+  .ms-guest-icon { font-size: 2.6rem; margin-bottom: 10px; }
+  .ms-guest h1 {
+    margin: 0 0 6px;
+    font-size: 1.4rem; font-weight: 900;
+    text-transform: uppercase; letter-spacing: -0.01em;
+  }
+  .ms-guest p { margin: 0 0 20px; font-size: 13px; color: var(--text-secondary); }
+  .ms-guest-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .ms-cta {
+    padding: 10px 20px; border-radius: 8px;
+    border: 1px solid var(--primary);
+    background: var(--primary); color: #000;
+    font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em;
+    text-decoration: none;
+  }
+  .ms-cta--ghost { background: transparent; color: var(--text); border-color: var(--border); }
+  .ms-cta:hover { filter: brightness(1.06); }
+
+  /* ── Layout ── */
+  .ms-app {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    height: calc(100dvh - 128px);
+    min-height: 480px;
+    max-height: 860px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .ms-app[hidden] { display: none; }
+
+  /* ── Lista ── */
+  .ms-list {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--bg-card);
+    border-right: 1px solid var(--border);
+  }
+  .ms-list-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 16px 10px;
+  }
+  .ms-list-head h1 {
+    margin: 0;
+    font-size: 1.15rem; font-weight: 900;
+    text-transform: uppercase; letter-spacing: -0.01em;
+  }
+  .ms-new {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 20px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-family: inherit;
+    transition: all 0.15s;
+  }
+  .ms-new:hover { border-color: var(--primary); color: var(--primary); }
+  .ms-search {
+    margin: 0 12px 8px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit; font-size: 12px;
+    outline: none;
+  }
+  .ms-search:focus { border-color: var(--primary); }
+  .ms-convs {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 6px 10px;
+  }
+  .ms-conv {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .ms-conv:hover { background: var(--bg-hover); }
+  .ms-conv.active { background: var(--bg-hover); border-color: var(--border); }
+  .ms-av {
+    width: 44px; height: 44px; flex-shrink: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    background: var(--bg);
+    color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 900;
+  }
+  .ms-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ms-conv-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ms-conv-body strong {
+    font-size: 12px; font-weight: 800;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ms-conv-prev {
+    font-size: 11px; color: var(--text-muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ms-conv-time { font-size: 9px; color: var(--text-muted); flex-shrink: 0; align-self: flex-start; margin-top: 4px; }
+  .ms-note {
+    padding: 26px 14px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* ── Hilo ── */
+  .ms-thread {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    position: relative;
+  }
+  .ms-thread-empty {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  .ms-thread-empty[hidden] { display: none; }
+  .ms-thread-empty-icon { font-size: 2rem; opacity: 0.7; }
+  .ms-thread-view {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .ms-thread-view[hidden] { display: none; }
+  .ms-thread-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .ms-back {
+    display: none;
+    width: 30px; height: 30px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: transparent; color: var(--text);
+    font-size: 15px; cursor: pointer; font-family: inherit;
+  }
+  .ms-peer {
+    display: flex; align-items: center; gap: 9px;
+    text-decoration: none; color: var(--text);
+    min-width: 0;
+  }
+  .ms-peer:hover .ms-peer-name { color: var(--primary); }
+  .ms-peer-avatar {
+    width: 34px; height: 34px; flex-shrink: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    background: var(--bg-card);
+    color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 900;
+  }
+  .ms-peer-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ms-peer-name {
+    font-size: 13px; font-weight: 900;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ms-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .ms-msg {
+    max-width: 74%;
+    align-self: flex-start;
+    padding: 9px 13px;
+    border-radius: 15px 15px 15px 5px;
+    background: var(--bg-hover);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .ms-msg.mine {
+    align-self: flex-end;
+    background: var(--primary);
+    color: #000;
+    border-radius: 15px 15px 5px 15px;
+  }
+  .ms-msg-time {
+    display: block;
+    margin-top: 3px;
+    font-size: 9px;
+    opacity: 0.6;
+    text-align: right;
+  }
+  .ms-day {
+    align-self: center;
+    margin: 8px 0;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+  .ms-form {
+    display: flex; gap: 8px;
+    padding: 12px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .ms-input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+  .ms-input:focus { border-color: var(--primary); }
+  .ms-send {
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: none;
+    background: var(--primary);
+    color: #000;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+  .ms-send:hover { filter: brightness(1.06); }
+
+  /* ── Diálogo nuevo mensaje ── */
+  .ms-dialog {
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--bg);
+    color: var(--text);
+    width: min(420px, calc(100vw - 24px));
+    max-height: min(560px, calc(100dvh - 40px));
+  }
+  .ms-dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+  .ms-dialog-box {
+    display: flex; flex-direction: column;
+    gap: 10px;
+    padding: 18px;
+    max-height: inherit;
+  }
+  .ms-dialog-head { display: flex; align-items: center; justify-content: space-between; }
+  .ms-dialog-head h2 {
+    margin: 0;
+    font-size: 15px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 0.02em;
+  }
+  .ms-dialog-close {
+    border: none; background: transparent;
+    color: var(--text-muted); font-size: 18px;
+    cursor: pointer; font-family: inherit; line-height: 1;
+  }
+  .ms-dialog-close:hover { color: var(--text); }
+  .ms-dialog-hint { margin: 0; font-size: 11px; color: var(--text-muted); }
+  .ms-dialog-hint[hidden] { display: none; }
+  .ms-users {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 -4px;
+    padding: 0 4px;
+  }
+  .ms-user {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ms-user:hover { background: var(--bg-hover); border-color: var(--border); }
+  .ms-user-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .ms-user-info strong {
+    font-size: 12px; font-weight: 800;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ms-user-info span { font-size: 10px; color: var(--text-muted); }
+  .ms-role {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--bg-hover);
+    color: var(--text-muted);
+    font-size: 8px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .ms-role--artist { background: var(--primary-soft); color: var(--primary); }
+
+  @media (max-width: 800px) {
+    .ms { margin: 12px auto 16px; padding: 0 10px; }
+    .ms-app {
+      grid-template-columns: 1fr;
+      height: calc(100dvh - 104px);
+      min-height: 0;
+      border-radius: 12px;
+    }
+    .ms-thread { display: none; }
+    .ms-app.thread-open .ms-list { display: none; }
+    .ms-app.thread-open .ms-thread { display: flex; }
+    .ms-back { display: inline-flex; align-items: center; justify-content: center; }
+    .ms-msg { max-width: 84%; }
+  }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase';
+  import { playUiSound } from '../lib/reaction-sounds';
+  import { showToast } from '../lib/toast';
+
+  type Peer = {
+    id: string;
+    nombre: string | null;
+    username: string | null;
+    avatar_url: string | null;
+    role?: string | null;
+  };
+
+  type Conversation = {
+    id: string;
+    updated_at: string | null;
+    peer: Peer | null;
+    last: { content: string | null; created_at: string; sender_id: string } | null;
+  };
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+
+  const els = {
+    guest: $('ms-guest'),
+    app: $('ms-app'),
+    list: $('ms-list'),
+    convs: $('ms-convs'),
+    search: $<HTMLInputElement>('ms-search'),
+    newBtn: $<HTMLButtonElement>('ms-new-btn'),
+    thread: $('ms-thread'),
+    threadEmpty: $('ms-thread-empty'),
+    threadView: $('ms-thread-view'),
+    back: $<HTMLButtonElement>('ms-back'),
+    peer: $<HTMLAnchorElement>('ms-peer'),
+    peerAvatar: $('ms-peer-avatar'),
+    peerName: $('ms-peer-name'),
+    messages: $('ms-messages'),
+    form: $<HTMLFormElement>('ms-form'),
+    input: $<HTMLInputElement>('ms-input'),
+    send: $<HTMLButtonElement>('ms-send'),
+    dialog: $<HTMLDialogElement>('ms-new-dialog'),
+    dialogClose: $<HTMLButtonElement>('ms-new-close'),
+    userSearch: $<HTMLInputElement>('ms-user-search'),
+    users: $('ms-users'),
+    hint: $('ms-dialog-hint'),
+  };
+
+  let meId: string | null = null;
+  let conversations: Conversation[] = [];
+  let activeId: string | null = null;
+  let activePeer: Peer | null = null;
+  let candidates: Peer[] = [];
+  let pollTimer = 0;
+
+  function initials(name: string | null | undefined): string {
+    return (name || '?').trim().substring(0, 2).toUpperCase() || '?';
+  }
+
+  function formatTime(value: string | null): string {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    const now = new Date();
+    const sameDay = date.toDateString() === now.toDateString();
+    if (sameDay) {
+      return date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    }
+    return date.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' });
+  }
+
+  function formatDay(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    const now = new Date();
+    if (date.toDateString() === now.toDateString()) return 'Hoy';
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    if (date.toDateString() === yesterday.toDateString()) return 'Ayer';
+    return date.toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' });
+  }
+
+  function makeAvatar(peer: Peer | null, sizeClass: string): HTMLElement {
+    const holder = document.createElement('span');
+    holder.className = sizeClass;
+    const url = peer?.avatar_url;
+    if (url && /^https?:\/\//.test(url)) {
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = peer?.nombre || peer?.username || '';
+      img.loading = 'lazy';
+      holder.appendChild(img);
+    } else {
+      holder.textContent = initials(peer?.nombre || peer?.username);
+    }
+    return holder;
+  }
+
+  /* ── Conversaciones ── */
+  async function loadConversations(silent = false): Promise<void> {
+    if (!meId) return;
+
+    const { data: memberships, error } = await supabase
+      .from('conversation_members')
+      .select('conversation_id')
+      .eq('user_id', meId)
+      .is('left_at', null);
+
+    if (error) {
+      console.warn('[mensajes] No se pudieron cargar conversaciones:', error.message);
+      if (!silent) showToast('No se pudieron cargar tus conversaciones.', { type: 'error' });
+      return;
+    }
+
+    const ids = Array.from(new Set((memberships || []).map((m: any) => m.conversation_id).filter(Boolean)));
+    if (ids.length === 0) {
+      conversations = [];
+      renderConversations();
+      return;
+    }
+
+    const [convRes, memberRes, msgRes] = await Promise.all([
+      supabase.from('conversations').select('id, type, name, updated_at').in('id', ids),
+      supabase.from('conversation_members').select('conversation_id, user_id').in('conversation_id', ids),
+      supabase
+        .from('messages')
+        .select('conversation_id, sender_id, content, created_at')
+        .in('conversation_id', ids)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .limit(500),
+    ]);
+
+    const peerByConversation = new Map<string, string>();
+    (memberRes.data || []).forEach((row: any) => {
+      if (row.user_id && row.user_id !== meId) {
+        peerByConversation.set(row.conversation_id, row.user_id);
+      }
+    });
+
+    const peerIds = Array.from(new Set(Array.from(peerByConversation.values())));
+    let profiles: Peer[] = [];
+    if (peerIds.length > 0) {
+      const { data } = await supabase
+        .from('profiles')
+        .select('id, nombre, username, avatar_url')
+        .in('id', peerIds);
+      profiles = (data || []) as Peer[];
+    }
+    const profileById = new Map(profiles.map((p) => [p.id, p]));
+
+    const lastByConversation = new Map<string, Conversation['last']>();
+    (msgRes.data || []).forEach((row: any) => {
+      if (!lastByConversation.has(row.conversation_id)) {
+        lastByConversation.set(row.conversation_id, {
+          content: row.content,
+          created_at: row.created_at,
+          sender_id: row.sender_id,
+        });
+      }
+    });
+
+    conversations = (convRes.data || [])
+      .map((c: any) => ({
+        id: c.id,
+        updated_at: c.updated_at,
+        peer: profileById.get(peerByConversation.get(c.id) || '') || null,
+        last: lastByConversation.get(c.id) || null,
+      }))
+      .sort((a: Conversation, b: Conversation) => {
+        const aDate = a.last?.created_at || a.updated_at || '';
+        const bDate = b.last?.created_at || b.updated_at || '';
+        return new Date(bDate).getTime() - new Date(aDate).getTime();
+      });
+
+    renderConversations();
+  }
+
+  function renderConversations(): void {
+    const list = els.convs;
+    if (!list) return;
+
+    const scrollTop = list.scrollTop;
+    const term = (els.search?.value || '').trim().toLowerCase();
+
+    const filtered = conversations.filter((c) => {
+      if (!term) return true;
+      const name = `${c.peer?.nombre || ''} ${c.peer?.username || ''}`.toLowerCase();
+      return name.includes(term);
+    });
+
+    list.innerHTML = '';
+
+    if (filtered.length === 0) {
+      const note = document.createElement('div');
+      note.className = 'ms-note';
+      note.textContent = term
+        ? 'Sin resultados.'
+        : 'Aún no tienes conversaciones. Toca + para iniciar una.';
+      list.appendChild(note);
+      list.scrollTop = scrollTop;
+      return;
+    }
+
+    filtered.forEach((c) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `ms-conv${c.id === activeId ? ' active' : ''}`;
+
+      btn.appendChild(makeAvatar(c.peer, 'ms-av'));
+
+      const body = document.createElement('span');
+      body.className = 'ms-conv-body';
+
+      const name = document.createElement('strong');
+      name.textContent = c.peer?.nombre || c.peer?.username || 'Usuario';
+      body.appendChild(name);
+
+      const preview = document.createElement('span');
+      preview.className = 'ms-conv-prev';
+      if (c.last?.content) {
+        const prefix = c.last.sender_id === meId ? 'Tú: ' : '';
+        preview.textContent = prefix + c.last.content;
+      } else {
+        preview.textContent = 'Sin mensajes aún';
+      }
+      body.appendChild(preview);
+
+      btn.appendChild(body);
+
+      const time = document.createElement('span');
+      time.className = 'ms-conv-time';
+      time.textContent = c.last ? formatTime(c.last.created_at) : '';
+      btn.appendChild(time);
+
+      btn.addEventListener('click', () => {
+        playUiSound('tap');
+        void openConversation(c.id);
+      });
+
+      list.appendChild(btn);
+    });
+
+    list.scrollTop = scrollTop;
+  }
+
+  /* ── Hilo ── */
+  async function openConversation(id: string): Promise<void> {
+    activeId = id;
+    const conv = conversations.find((c) => c.id === id);
+    activePeer = conv?.peer || null;
+
+    if (els.threadEmpty) els.threadEmpty.hidden = true;
+    if (els.threadView) els.threadView.hidden = false;
+    els.app?.classList.add('thread-open');
+
+    renderPeer();
+    renderConversations();
+    await loadMessages(id);
+  }
+
+  function renderPeer(): void {
+    if (els.peer) {
+      els.peer.href = activePeer?.username ? `/artista/${activePeer.username}` : '#';
+    }
+    if (els.peerName) {
+      els.peerName.textContent = activePeer?.nombre || activePeer?.username || 'Usuario';
+    }
+    if (els.peerAvatar) {
+      els.peerAvatar.innerHTML = '';
+      const avatar = makeAvatar(activePeer, 'ms-peer-avatar');
+      els.peerAvatar.replaceWith(avatar);
+      avatar.id = 'ms-peer-avatar';
+      els.peerAvatar = avatar as HTMLElement;
+    }
+  }
+
+  async function loadMessages(id: string, silent = false): Promise<void> {
+    const box = els.messages;
+    if (!box) return;
+
+    const { data, error } = await supabase
+      .from('messages')
+      .select('id, sender_id, content, created_at')
+      .eq('conversation_id', id)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: true })
+      .limit(300);
+
+    if (error) {
+      console.warn('[mensajes] No se pudieron cargar los mensajes:', error.message);
+      if (!silent) showToast('No se pudieron cargar los mensajes.', { type: 'error' });
+      return;
+    }
+
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+    box.innerHTML = '';
+
+    let lastDay = '';
+    (data || []).forEach((m: any) => {
+      const day = formatDay(m.created_at);
+      if (day && day !== lastDay) {
+        const dayEl = document.createElement('div');
+        dayEl.className = 'ms-day';
+        dayEl.textContent = day;
+        box.appendChild(dayEl);
+        lastDay = day;
+      }
+
+      const bubble = document.createElement('div');
+      bubble.className = `ms-msg${m.sender_id === meId ? ' mine' : ''}`;
+      bubble.textContent = m.content || '';
+
+      const time = document.createElement('span');
+      time.className = 'ms-msg-time';
+      time.textContent = formatTime(m.created_at);
+      bubble.appendChild(time);
+
+      box.appendChild(bubble);
+    });
+
+    if (!data || data.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'ms-note';
+      empty.textContent = 'Todavía no hay mensajes. Manda el primero.';
+      box.appendChild(empty);
+    }
+
+    if (!silent || nearBottom) {
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+
+  /* ── Enviar ── */
+  els.form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!activeId || !meId) return;
+
+    const text = (els.input?.value || '').trim();
+    if (!text) return;
+    if (els.input) els.input.value = '';
+    if (els.send) els.send.disabled = true;
+
+    const { error } = await supabase.from('messages').insert({
+      conversation_id: activeId,
+      sender_id: meId,
+      content: text,
+    });
+
+    if (els.send) els.send.disabled = false;
+
+    if (error) {
+      if (els.input) els.input.value = text;
+      playUiSound('error');
+      showToast('No se pudo enviar el mensaje.', { type: 'error' });
+      return;
+    }
+
+    playUiSound('message');
+    await loadMessages(activeId, true);
+    await loadConversations(true);
+    if (els.messages) els.messages.scrollTop = els.messages.scrollHeight;
+  });
+
+  /* ── Nuevo mensaje ── */
+  async function openNewDialog(): Promise<void> {
+    if (!els.dialog) return;
+    if (els.hint) els.hint.hidden = true;
+    if (els.userSearch) els.userSearch.value = '';
+    els.dialog.returnValue = '';
+    els.dialog.showModal();
+
+    if (candidates.length > 0) {
+      renderCandidates();
+      return;
+    }
+
+    if (els.users) els.users.innerHTML = '<div class="ms-note">Cargando…</div>';
+
+    const { data, error } = await supabase.rpc('get_message_candidates');
+    if (error) {
+      console.warn('[mensajes] No se pudieron cargar los usuarios:', error.message);
+      if (els.users) els.users.innerHTML = '<div class="ms-note">No se pudo cargar la lista.</div>';
+      return;
+    }
+
+    candidates = (data || []) as Peer[];
+    renderCandidates();
+  }
+
+  function renderCandidates(): void {
+    const list = els.users;
+    if (!list) return;
+
+    const term = (els.userSearch?.value || '').trim().toLowerCase();
+    const filtered = candidates.filter((p) => {
+      if (!term) return true;
+      return `${p.nombre || ''} ${p.username || ''}`.toLowerCase().includes(term);
+    });
+
+    list.innerHTML = '';
+
+    if (filtered.length === 0) {
+      const note = document.createElement('div');
+      note.className = 'ms-note';
+      note.textContent = candidates.length === 0
+        ? 'No hay usuarios disponibles para tu rol.'
+        : 'Sin resultados.';
+      list.appendChild(note);
+      return;
+    }
+
+    filtered.forEach((peer) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ms-user';
+      btn.appendChild(makeAvatar(peer, 'ms-av'));
+
+      const info = document.createElement('span');
+      info.className = 'ms-user-info';
+      const name = document.createElement('strong');
+      name.textContent = peer.nombre || peer.username || 'Usuario';
+      const user = document.createElement('span');
+      user.textContent = peer.username ? `@${peer.username}` : '';
+      info.append(name, user);
+      btn.appendChild(info);
+
+      const role = document.createElement('span');
+      role.className = `ms-role${peer.role === 'artist' ? ' ms-role--artist' : ''}`;
+      role.textContent = peer.role || 'fan';
+      btn.appendChild(role);
+
+      btn.addEventListener('click', () => {
+        void startChat(peer);
+      });
+
+      list.appendChild(btn);
+    });
+  }
+
+  async function startChat(peer: Peer): Promise<void> {
+    if (!meId) return;
+
+    const { data, error } = await supabase.rpc('get_or_create_direct_conversation', {
+      p_target: peer.id,
+    });
+
+    if (error) {
+      playUiSound('error');
+      showToast(error.message || 'No se pudo abrir el chat.', { type: 'error' });
+      return;
+    }
+
+    els.dialog?.close();
+    playUiSound('pop');
+    await loadConversations(true);
+    if (data) await openConversation(data as string);
+  }
+
+  async function openWithUsername(username: string): Promise<void> {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, nombre, username, avatar_url')
+      .eq('username', username)
+      .maybeSingle();
+
+    if (error || !data) {
+      showToast('Usuario no encontrado.', { type: 'error' });
+      return;
+    }
+
+    await startChat(data as Peer);
+  }
+
+  /* ── Eventos ── */
+  els.search?.addEventListener('input', renderConversations);
+  els.newBtn?.addEventListener('click', () => {
+    playUiSound('tap');
+    void openNewDialog();
+  });
+  els.dialogClose?.addEventListener('click', () => els.dialog?.close());
+  els.userSearch?.addEventListener('input', renderCandidates);
+  els.back?.addEventListener('click', () => {
+    els.app?.classList.remove('thread-open');
+    activeId = null;
+    activePeer = null;
+    if (els.threadView) els.threadView.hidden = true;
+    if (els.threadEmpty) els.threadEmpty.hidden = false;
+    renderConversations();
+    playUiSound('nav');
+  });
+
+  /* ── Init ── */
+  (async function init() {
+    const { data: { session } } = await supabase.auth.getSession();
+    meId = session?.user?.id || null;
+
+    if (!meId) {
+      if (els.guest) els.guest.hidden = false;
+      return;
+    }
+
+    if (els.guest) els.guest.hidden = true;
+    if (els.app) els.app.hidden = false;
+
+    await loadConversations();
+
+    const params = new URLSearchParams(window.location.search);
+    const target = params.get('u');
+    if (target) {
+      await openWithUsername(target);
+    } else if (conversations.length > 0 && window.innerWidth > 800) {
+      await openConversation(conversations[0].id);
+    }
+
+    pollTimer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      void loadConversations(true);
+      if (activeId) void loadMessages(activeId, true);
+    }, 5000);
+  })();
+
+  window.addEventListener('beforeunload', () => {
+    if (pollTimer) window.clearInterval(pollTimer);
+  });
+  document.addEventListener('astro:before-swap', () => {
+    if (pollTimer) window.clearInterval(pollTimer);
+    pollTimer = 0;
+  });
+</script>

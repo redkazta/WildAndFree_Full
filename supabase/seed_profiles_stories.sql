@@ -39,6 +39,24 @@ DECLARE
     'https://images.unsplash.com/photo-1514320291840-2e0a9bf2a9ae?w=700&q=80',
     'https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=700&q=80'
   ];
+  post_imgs TEXT[] := ARRAY[
+    'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1524650359799-842906ca1c06?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1524368535928-5b5e00ddc76b?w=800&h=800&fit=crop&q=80'
+  ];
+  post_contents TEXT[] := ARRAY[
+    'Nueva fecha confirmada. Nos vemos en la calle. #WildGvng',
+    'En el estudio cocinando lo que viene. #WildGvngMX',
+    'Drop de la semana. Escúchalo ya. #WildGvng',
+    'Gracias a la crew por el apoyo. Esto apenas empieza.',
+    'Behind the scenes del último video. #Torreón',
+    'Si no es real, no cuenta. #WildGvngMX'
+  ];
 BEGIN
   FOR r IN
     SELECT p.id, p.nombre, p.username, p.bio, p.avatar_url, p.ubicacion,
@@ -96,6 +114,28 @@ BEGIN
     -- Ubicación
     IF r.ubicacion IS NULL OR BTRIM(r.ubicacion) = '' THEN
       UPDATE public.profiles SET ubicacion = 'Torreón, Coahuila' WHERE id = r.id;
+    END IF;
+
+    -- Publicaciones de ejemplo (4 por usuario, solo si no tiene ninguna)
+    IF NOT EXISTS (SELECT 1 FROM public.crew_posts WHERE author_id = r.id) THEN
+      INSERT INTO public.crew_posts (author_id, content, image_url, post_type, status, published_at)
+      VALUES
+        (r.id,
+         post_contents[((i - 1) % array_length(post_contents, 1)) + 1],
+         post_imgs[((i - 1) % array_length(post_imgs, 1)) + 1],
+         'general', 'published', NOW() - INTERVAL '8 days'),
+        (r.id,
+         post_contents[(i % array_length(post_contents, 1)) + 1],
+         post_imgs[(i % array_length(post_imgs, 1)) + 1],
+         'general', 'published', NOW() - INTERVAL '5 days'),
+        (r.id,
+         post_contents[((i + 1) % array_length(post_contents, 1)) + 1],
+         post_imgs[((i + 1) % array_length(post_imgs, 1)) + 1],
+         'promotion', 'published', NOW() - INTERVAL '2 days'),
+        (r.id,
+         post_contents[((i + 2) % array_length(post_contents, 1)) + 1],
+         post_imgs[((i + 2) % array_length(post_imgs, 1)) + 1],
+         'announcement', 'published', NOW() - INTERVAL '6 hours');
     END IF;
 
     -- Historias (3 por usuario)
@@ -177,6 +217,7 @@ WHERE p.bio = v.vieja;
 -- Verificación
 SELECT
   (SELECT count(*) FROM public.profiles) AS perfiles,
+  (SELECT count(*) FROM public.crew_posts) AS publicaciones,
   (SELECT count(*) FROM public.stories) AS historias,
   (SELECT count(*) FROM public.highlights) AS destacadas,
   (SELECT count(*) FROM public.highlight_stories) AS historias_en_destacadas;

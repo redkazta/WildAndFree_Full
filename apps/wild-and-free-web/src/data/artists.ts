@@ -22,6 +22,7 @@ export interface Artist {
   role?: string;
   followers?: number;
   following?: number;
+  note?: string;
 }
 
 export interface ArtistPost {
@@ -70,6 +71,7 @@ function mapProfileToArtist(profile: any): Artist {
     },
     stats: { seguidores: "0", oyentes: "0", partnean: 0 },
     bio: profile.bio || "",
+    note: profile.note || "",
     tracks: [],
     estilo,
     origen: profile.ubicacion || "Torreón, Coahuila",
