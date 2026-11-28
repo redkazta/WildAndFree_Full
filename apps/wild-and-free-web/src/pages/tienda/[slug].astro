@@ -352,6 +352,7 @@ const uniqueSizesJson = JSON.stringify(uniqueSizes);
 <script>
   import { cartStore } from '../../lib/cart.js';
   import { showToast } from '../../lib/toast';
+  import { playUiSound } from '../../lib/reaction-sounds';
 
   var DEAD_IMAGE_HOST = 'cfsqhbisrkqhbupyjrwz';
   var cleanImageUrl = function(url) {
@@ -498,6 +499,7 @@ const uniqueSizesJson = JSON.stringify(uniqueSizes);
         var toast = document.getElementById('cart-toast');
         var msg = document.getElementById('cart-toast-message');
         if (msg) msg.textContent = item.name + ' agregado al carrito';
+        playUiSound('success');
         if (toast) {
           toast.classList.remove('translate-y-24', 'opacity-0');
           setTimeout(function() {
@@ -526,6 +528,7 @@ const uniqueSizesJson = JSON.stringify(uniqueSizes);
           this.classList.remove('text-[#DC143C]');
           if (msg) msg.textContent = product.name + ' eliminado';
         }
+        playUiSound(was ? 'toggle' : 'pop');
         if (toast) {
           toast.classList.remove('translate-y-24', 'opacity-0');
           setTimeout(function() { toast.classList.add('translate-y-24', 'opacity-0'); }, 2500);

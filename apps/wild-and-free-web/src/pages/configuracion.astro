@@ -253,6 +253,17 @@ import Layout from '../layouts/Layout.astro';
           </div>
 
           <div class="cfg-card">
+            <h4 class="cfg-card-label">SONIDOS</h4>
+            <div class="cfg-row">
+              <div class="cfg-field">
+                <span class="cfg-label">Sonidos de interfaz</span>
+                <span class="cfg-value cfg-muted">Clics, navegación y reacciones.</span>
+              </div>
+              <button id="cfg-ui-sounds" type="button" class="cfg-toggle active"><span class="cfg-toggle-dot"></span></button>
+            </div>
+          </div>
+
+          <div class="cfg-card">
             <h4 class="cfg-card-label">RADIO</h4>
             <div class="cfg-row">
               <div class="cfg-field">
@@ -886,6 +897,7 @@ import Layout from '../layouts/Layout.astro';
 
   <script>
     import { supabase } from '../lib/supabase';
+    import { playUiSound } from '../lib/reaction-sounds';
 
     let currentUser: any = null;
     let userSettings: Record<string, any> = {};
@@ -1066,6 +1078,7 @@ import Layout from '../layouts/Layout.astro';
 
       if (usernameInput) usernameInput.value = username;
       if (msg) msg.textContent = '✅ Guardado';
+      playUiSound('success');
       showToast('Perfil actualizado');
     }
 
@@ -1123,6 +1136,19 @@ import Layout from '../layouts/Layout.astro';
         loadUserInfo();
         checkDeletionRequest();
         document.getElementById('cfg-save-profile')?.addEventListener('click', saveProfileInfo);
+      }
+
+      const uiSoundsBtn = document.getElementById('cfg-ui-sounds');
+      if (uiSoundsBtn) {
+        const saved = localStorage.getItem('wg-ui-sounds') !== 'off';
+        uiSoundsBtn.classList.toggle('active', saved);
+        uiSoundsBtn.addEventListener('click', () => {
+          const next = !uiSoundsBtn.classList.contains('active');
+          uiSoundsBtn.classList.toggle('active', next);
+          localStorage.setItem('wg-ui-sounds', next ? 'on' : 'off');
+          if (next) playUiSound('tap');
+          showToast(next ? 'Sonidos activados' : 'Sonidos desactivados');
+        });
       }
 
       // Section navigation

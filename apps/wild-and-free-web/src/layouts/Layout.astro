@@ -925,9 +925,48 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 		<script>
 			import { initLayout } from '../lib/layout';
 			import { showToast } from '../lib/toast';
+			import { playUiSound } from '../lib/reaction-sounds';
 
 			// Disponible también para scripts inline (páginas con define:vars)
 			(window as any).WGToast = showToast;
+			(window as any).WGPlaySound = playUiSound;
+
+			// Sonido global para la navegación y cualquier interacción
+			document.addEventListener('click', (event) => {
+				const target = event.target as HTMLElement | null;
+				if (!target) return;
+				if (target.closest('[data-sound="none"]')) return;
+				// Reacciones e historias manejan su propio sonido
+				if (target.closest('.reaction-option, .reaction-main-btn, .wg-hl-thumb')) return;
+
+				const custom = target.closest('[data-sound]') as HTMLElement | null;
+				const customName = custom?.getAttribute('data-sound');
+				if (customName && customName !== 'none') {
+					playUiSound(customName as any);
+					return;
+				}
+
+				if (target.closest('[data-action="share"], [data-share]')) {
+					playUiSound('share');
+					return;
+				}
+
+				const link = target.closest('a[href]') as HTMLAnchorElement | null;
+				if (link) {
+					const href = link.getAttribute('href') || '';
+					const external = /^https?:\/\//i.test(href) && !href.startsWith(window.location.origin);
+					if (href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || external) {
+						playUiSound('tap');
+					} else {
+						playUiSound('nav');
+					}
+					return;
+				}
+
+				if (target.closest('button, [role="button"], summary')) {
+					playUiSound('tap');
+				}
+			}, true);
 
 			initLayout();
 			document.addEventListener('astro:after-swap', () => {

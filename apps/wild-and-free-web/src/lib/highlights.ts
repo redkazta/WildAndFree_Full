@@ -3,6 +3,7 @@
 
 import { supabase } from './supabase';
 import { showToast } from './toast';
+import { playUiSound } from './reaction-sounds';
 
 type Story = {
   id: string;
@@ -195,6 +196,7 @@ function ensureModal(): Record<string, HTMLElement> {
 
 function openModal(): void {
   const refs = ensureModal();
+  playUiSound('whoosh');
   pendingTitle = '';
   const input = refs.nameInput as HTMLInputElement;
   input.value = '';
@@ -252,6 +254,7 @@ async function loadStoriesGrid(): Promise<void> {
 
   refs.grid.querySelectorAll('[data-story-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      playUiSound('tap');
       const id = btn.getAttribute('data-story-id') || '';
       const url = btn.getAttribute('data-story-url') || '';
       if (id && url) createHighlight({ id, user_id: targetUserId, media_url: url, created_at: '' });
@@ -329,6 +332,7 @@ async function createHighlight(story: Story): Promise<void> {
   });
 
   closeModal();
+  playUiSound('success');
   showToast('Historia destacada creada');
   await refreshRow();
   void refs;

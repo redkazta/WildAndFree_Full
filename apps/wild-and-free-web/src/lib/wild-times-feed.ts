@@ -3,7 +3,7 @@ import { renderRichContent, initGiphyFallback, renderEmbedUrl } from './linkify'
 import { getRole } from './role';
 import { postShortId, postTypePath } from './slug';
 import { showToast } from './toast';
-import { playReactionSound } from './reaction-sounds';
+import { playReactionSound, playUiSound } from './reaction-sounds';
 
 const typeLabels: Record<string, { label: string; color: string }> = {
   announcement: { label: '📢 Anuncio', color: 'var(--primary)' },
@@ -515,6 +515,7 @@ export function initFeedInteractions(): void {
       if (actionBtn.dataset.action === 'reaction-toggle') {
         const active = actionBtn.getAttribute('data-reaction-active') || '';
         if (active) playReactionSound('remove');
+        else playUiSound('tap');
       }
       handleAction(actionBtn);
       return;
@@ -678,6 +679,7 @@ async function handleAction(btnLike: HTMLElement | Event): Promise<void> {
     btn.classList.toggle('action-btn--active', !!reposted);
     btn.querySelector('svg')?.setAttribute('fill', reposted ? 'currentColor' : 'none');
     if (countEl) countEl.textContent = String(reposted ? c + 1 : Math.max(0, c - 1));
+    playUiSound(reposted ? 'pop' : 'toggle');
     syncEyeStats(postEl);
   } else if (action === 'comment') {
     const section = postEl.querySelector('.comments-section');
@@ -751,6 +753,7 @@ async function runShareAction(opt: HTMLElement): Promise<void> {
 
   if (kind === 'copy') {
     try { await navigator.clipboard.writeText(url); } catch { /* fallback */ }
+    playUiSound('success');
     if (btn) {
       const label = btn.querySelector('span');
       const orig = label?.textContent || '';
@@ -816,6 +819,7 @@ async function handleCommentSend(btn: HTMLElement): Promise<void> {
   await supabase.from('wall_comments').insert({
     post_id: postId, user_id: session.user.id, content: input.value.trim()
   });
+  playUiSound('message');
   input.value = '';
   loadPostComments(postId, section);
   const commentBtn = section.closest('.feed-card')?.querySelector('[data-action="comment"] span');

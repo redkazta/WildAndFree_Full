@@ -43,13 +43,71 @@ function tone(ctx: AudioContext, frequency: number, options: ToneOptions): void 
   oscillator.stop(start + duration + 0.03);
 }
 
-export function playReactionSound(type: string): void {
-  if (typeof window === 'undefined') return;
+export type UiSound =
+  | 'tap'
+  | 'nav'
+  | 'toggle'
+  | 'share'
+  | 'success'
+  | 'error'
+  | 'pop'
+  | 'message'
+  | 'whoosh';
+
+function soundsEnabled(): boolean {
   try {
-    if (window.localStorage.getItem('wg-reaction-sounds') === 'off') return;
+    if (window.localStorage.getItem('wg-ui-sounds') === 'off') return false;
+    if (window.localStorage.getItem('wg-reaction-sounds') === 'off') return false;
   } catch {
     /* noop */
   }
+  return true;
+}
+
+export function playUiSound(name: UiSound): void {
+  if (typeof window === 'undefined') return;
+  if (!soundsEnabled()) return;
+
+  const ctx = getContext();
+  if (!ctx) return;
+  const now = ctx.currentTime + 0.005;
+
+  switch (name) {
+    case 'nav':
+      tone(ctx, 520, { start: now, duration: 0.1, gain: 0.05, endFrequency: 820 });
+      break;
+    case 'share':
+      tone(ctx, 880, { start: now, duration: 0.07, gain: 0.06 });
+      tone(ctx, 1318.5, { start: now + 0.06, duration: 0.1, gain: 0.05 });
+      break;
+    case 'success':
+      tone(ctx, 659.25, { start: now, duration: 0.09, gain: 0.07 });
+      tone(ctx, 987.77, { start: now + 0.08, duration: 0.14, gain: 0.06 });
+      break;
+    case 'error':
+      tone(ctx, 220, { start: now, duration: 0.18, gain: 0.06, endFrequency: 150, type: 'triangle' });
+      break;
+    case 'toggle':
+      tone(ctx, 760, { start: now, duration: 0.035, gain: 0.05, type: 'square' });
+      break;
+    case 'pop':
+      tone(ctx, 380, { start: now, duration: 0.08, gain: 0.07, endFrequency: 640 });
+      break;
+    case 'message':
+      tone(ctx, 620, { start: now, duration: 0.07, gain: 0.06, endFrequency: 880 });
+      break;
+    case 'whoosh':
+      tone(ctx, 900, { start: now, duration: 0.16, gain: 0.04, endFrequency: 300, type: 'triangle' });
+      break;
+    default: // tap
+      tone(ctx, 900, { start: now, duration: 0.03, gain: 0.045 });
+      break;
+  }
+}
+
+export function playReactionSound(type: string): void {
+  if (typeof window === 'undefined') return;
+  if (!soundsEnabled()) return;
 
   const ctx = getContext();
   if (!ctx) return;
