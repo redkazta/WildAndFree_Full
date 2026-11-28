@@ -3,6 +3,7 @@ import { renderRichContent, initGiphyFallback, renderEmbedUrl } from './linkify'
 import { getRole } from './role';
 import { postShortId, postTypePath } from './slug';
 import { showToast } from './toast';
+import { playReactionSound } from './reaction-sounds';
 
 const typeLabels: Record<string, { label: string; color: string }> = {
   announcement: { label: '📢 Anuncio', color: 'var(--primary)' },
@@ -501,6 +502,8 @@ export function initFeedInteractions(): void {
     if (opt) {
       ev.stopPropagation();
       ev.preventDefault();
+      // Dentro del gesto del usuario para que el navegador permita el audio
+      playReactionSound(opt.dataset.reaction || 'like');
       handleReactionOption(opt);
       return;
     }
@@ -508,6 +511,10 @@ export function initFeedInteractions(): void {
     // Botones de accion (.action-btn)
     const actionBtn = target.closest('.action-btn') as HTMLElement | null;
     if (actionBtn) {
+      if (actionBtn.dataset.action === 'reaction-toggle') {
+        const active = actionBtn.getAttribute('data-reaction-active') || '';
+        if (active) playReactionSound('remove');
+      }
       handleAction(actionBtn);
       return;
     }
