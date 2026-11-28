@@ -24,6 +24,7 @@ const notFound = !artist;
 // Normaliza roles de staff (staff, staff_manager, staff_marketing) a "staff"
 const ownerRole = ((artist?.role || 'fan') + '').toLowerCase();
 const ownerRoleKey = ownerRole.startsWith('staff') ? 'staff' : ownerRole;
+const isArtistProfile = ownerRoleKey === 'artist';
 
 let posts: ArtistPost[] = [];
 if (artist) {
@@ -105,14 +106,18 @@ function timeAgo(dateStr: string): string {
         <div class="ap-header-info">
           <div class="ap-header-name-row">
             <h1 class="ap-header-name">{artist.nombre}</h1>
-            <span class="ap-header-verified">✓</span>
+            {isArtistProfile && <span class="ap-header-verified">✓</span>}
           </div>
           <div class="ap-header-meta">
             <span>📍 {artist.origen}</span>
-            <span class="dot">·</span>
-            <span>🔥 {artist.stats.partnean} Partnean</span>
-            <span class="dot">·</span>
-            <span>🎵 {artist.tracks.length} tracks</span>
+            {isArtistProfile && (
+              <>
+                <span class="dot">·</span>
+                <span>🔥 {artist.stats.partnean} Partnean</span>
+                <span class="dot">·</span>
+                <span>🎵 {artist.tracks.length} tracks</span>
+              </>
+            )}
           </div>
           {artist.tags && artist.tags.length > 0 && (
             <div class="ap-header-tags">
@@ -122,7 +127,7 @@ function timeAgo(dateStr: string): string {
             </div>
           )}
           <div class="ap-header-actions">
-            <button class="btn-p btn-gold" id="partnear-btn">PARTNEAR</button>
+            {isArtistProfile && <button class="btn-p btn-gold" id="partnear-btn">PARTNEAR</button>}
             <button class="btn-p btn-ghost" id="share-btn">COMPARTIR</button>
           </div>
         </div>
@@ -141,15 +146,17 @@ function timeAgo(dateStr: string): string {
           <div class="ap-side-bio">
             <p>{artist.bio || 'Sin biografía aún.'}</p>
           </div>
-          <div class="ap-side-section">
-            <h4 class="ap-side-title">Estadísticas</h4>
-            <div class="ap-side-stats">
-              <div class="ap-side-stat"><span class="num">{artist.stats.partnean}</span>Partnean</div>
-              <div class="ap-side-stat"><span class="num">{artist.stats.seguidores}</span>Seguidores</div>
-              <div class="ap-side-stat"><span class="num">{artist.stats.oyentes}</span>Oyentes</div>
-              <div class="ap-side-stat"><span class="num">{artist.tracks.length}</span>Tracks</div>
+          {isArtistProfile && (
+            <div class="ap-side-section">
+              <h4 class="ap-side-title">Estadísticas</h4>
+              <div class="ap-side-stats">
+                <div class="ap-side-stat"><span class="num">{artist.stats.partnean}</span>Partnean</div>
+                <div class="ap-side-stat"><span class="num">{artist.stats.seguidores}</span>Seguidores</div>
+                <div class="ap-side-stat"><span class="num">{artist.stats.oyentes}</span>Oyentes</div>
+                <div class="ap-side-stat"><span class="num">{artist.tracks.length}</span>Tracks</div>
+              </div>
             </div>
-          </div>
+          )}
           {artist.redes && Object.keys(artist.redes).length > 0 && (
             <div class="ap-side-section">
               <h4 class="ap-side-title">Redes</h4>
@@ -176,8 +183,8 @@ function timeAgo(dateStr: string): string {
         <main class="ap-feed">
           <div class="feed-tabs">
             <button class="feed-tab active" data-tab="feed">Feed</button>
-            <button class="feed-tab" data-tab="music">Música</button>
-            <button class="feed-tab exclusive-tab" data-tab="exclusive">Exclusivo</button>
+            {isArtistProfile && <button class="feed-tab" data-tab="music">Música</button>}
+            {isArtistProfile && <button class="feed-tab exclusive-tab" data-tab="exclusive">Exclusivo</button>}
           </div>
 
           <!-- Feed Tab -->
@@ -186,7 +193,7 @@ function timeAgo(dateStr: string): string {
               <div class="feed-empty">
                 <div class="empty-icon">📝</div>
                 <p class="empty-title">Aún no hay publicaciones</p>
-                <p class="empty-sub">Este artista no ha compartido contenido aún.</p>
+                <p class="empty-sub">{isArtistProfile ? 'Este artista no ha compartido contenido aún.' : 'Este usuario no ha compartido contenido aún.'}</p>
               </div>
             ) : (
               <>
