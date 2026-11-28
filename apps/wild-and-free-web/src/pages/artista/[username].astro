@@ -179,8 +179,8 @@ const followingCount = artist?.following ?? 0;
 
         <div class="ig-stats">
           <span><b>{posts.length}</b> publicaciones</span>
-          <span><b id="followers-count">{followerCount}</b> seguidores</span>
-          <span><b id="following-count">{followingCount}</b> seguidos</span>
+          <button type="button" class="ig-stat-btn" data-list="followers"><b id="followers-count">{followerCount}</b> seguidores</button>
+          <button type="button" class="ig-stat-btn" data-list="following"><b id="following-count">{followingCount}</b> seguidos</button>
         </div>
 
         {bioParts.length > 0 ? (
@@ -201,10 +201,10 @@ const followingCount = artist?.following ?? 0;
           </div>
         )}
 
-        <div id="ig-mutuals" class="ig-mutuals" hidden>
-          <div id="ig-mutual-avatars" class="ig-mutual-avatars"></div>
-          <p id="ig-mutual-text" class="ig-mutual-text"></p>
-        </div>
+        <button type="button" id="ig-mutuals" class="ig-mutuals" hidden aria-label="Ver seguidores en común">
+          <span id="ig-mutual-avatars" class="ig-mutual-avatars"></span>
+          <span id="ig-mutual-text" class="ig-mutual-text"></span>
+        </button>
 
         <div class="ig-actions">
           <a href="/configuracion" class="ig-btn ig-owner-only" hidden>Editar perfil</a>
@@ -215,6 +215,17 @@ const followingCount = artist?.following ?? 0;
         </div>
       </div>
     </header>
+
+    <!-- Lista pública de seguidores / seguidos / en común -->
+    <dialog id="ig-list-dialog" class="ig-list-dialog">
+      <div class="ig-list-box">
+        <header class="ig-list-head">
+          <h3 id="ig-list-title">Seguidores</h3>
+          <button type="button" id="ig-list-close" class="ig-list-close" aria-label="Cerrar">✕</button>
+        </header>
+        <div id="ig-list-body" class="ig-list-body"></div>
+      </div>
+    </dialog>
 
     <!-- Nota de perfil (editable por el dueño) -->
     <dialog id="ig-note-dialog" class="ig-note-dialog">
@@ -808,6 +819,12 @@ const followingCount = artist?.following ?? 0;
     font-size: 13px; color: var(--text-secondary); flex-wrap: wrap;
   }
   .ig-stats b { color: var(--text); font-weight: 900; }
+  .ig-stat-btn {
+    background: none; border: none; padding: 0; margin: 0;
+    font: inherit; color: inherit; cursor: pointer;
+  }
+  .ig-stat-btn:hover b { text-decoration: underline; }
+  .ig-stat-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
   .ig-identity { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 14px; }
   .ig-chip {
     padding: 2px 8px; border-radius: 99px;
@@ -833,24 +850,26 @@ const followingCount = artist?.following ?? 0;
   .ig-mutuals {
     display: flex; align-items: center; gap: 8px;
     margin-top: 12px;
+    background: none; border: none; padding: 0;
+    font-family: inherit; text-align: left; cursor: pointer;
   }
   .ig-mutuals[hidden] { display: none; }
+  .ig-mutuals:hover .ig-mutual-text { color: var(--text); }
+  .ig-mutuals:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 6px; }
   .ig-mutual-avatars { display: flex; flex-shrink: 0; }
   .ig-mutual-avatars img,
   .ig-mutual-avatars span {
-    width: 22px; height: 22px; border-radius: 50%;
+    width: 24px; height: 24px; border-radius: 50%;
     border: 2px solid var(--bg);
     background: var(--bg-card);
     object-fit: cover; display: block;
-    margin-left: -8px;
+    margin-left: -9px;
     color: var(--primary); font-size: 8px; font-weight: 900;
-    line-height: 22px; text-align: center;
+    line-height: 24px; text-align: center;
     box-sizing: content-box;
   }
   .ig-mutual-avatars > :first-child { margin-left: 0; }
   .ig-mutual-text { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.4; }
-  .ig-mutual-text a { color: var(--text); font-weight: 700; text-decoration: none; }
-  .ig-mutual-text a:hover { text-decoration: underline; }
 
   .ig-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   .ig-cell {
@@ -926,6 +945,73 @@ const followingCount = artist?.following ?? 0;
   .ig-note-form input:focus { border-color: var(--primary); }
   .ig-note-actions { display: flex; gap: 8px; margin-top: 4px; }
   .ig-note-actions .ig-btn { flex: 1; }
+
+  /* Lista pública de seguidores / seguidos */
+  .ig-list-dialog {
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--bg);
+    color: var(--text);
+    width: min(420px, calc(100vw - 24px));
+  }
+  .ig-list-dialog::backdrop { background: rgba(0,0,0,0.65); }
+  .ig-list-box {
+    display: flex; flex-direction: column;
+    max-height: min(70vh, 560px);
+  }
+  .ig-list-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .ig-list-head h3 {
+    margin: 0;
+    font-size: 14px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .ig-list-close {
+    border: none; background: transparent;
+    color: var(--text-muted); font-size: 18px; line-height: 1;
+    cursor: pointer; font-family: inherit;
+  }
+  .ig-list-close:hover { color: var(--text); }
+  .ig-list-body {
+    overflow-y: auto;
+    padding: 8px;
+  }
+  .ig-list-empty {
+    margin: 0; padding: 30px 12px;
+    text-align: center;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .ig-user-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    text-decoration: none; color: var(--text);
+  }
+  .ig-user-row:hover { background: var(--bg-hover); }
+  .ig-user-av {
+    width: 40px; height: 40px; flex-shrink: 0;
+    border-radius: 50%; overflow: hidden;
+    border: 1px solid var(--border-faint);
+    background: var(--bg-card);
+    color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 900;
+  }
+  .ig-user-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ig-user-info { min-width: 0; display: flex; flex-direction: column; }
+  .ig-user-info strong {
+    font-size: 13px; font-weight: 800;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ig-user-info span {
+    font-size: 11px; color: var(--text-muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
 
   @media (max-width: 768px) {
     .ig-head {
@@ -1174,7 +1260,125 @@ const followingCount = artist?.following ?? 0;
     }
     void refreshFollowCounts();
 
+    // ── LISTA PÚBLICA (seguidores / seguidos) ──
+    const listDialog = document.getElementById('ig-list-dialog') as HTMLDialogElement | null;
+    const listTitle = document.getElementById('ig-list-title');
+    const listBody = document.getElementById('ig-list-body');
+    const listClose = document.getElementById('ig-list-close');
+
+    function openListDialog(title: string): void {
+      if (!listDialog) return;
+      if (listTitle) listTitle.textContent = title;
+      if (listBody) listBody.innerHTML = '<p class="ig-list-empty">Cargando…</p>';
+      if (!listDialog.open) listDialog.showModal();
+    }
+
+    function renderUserList(people: any[], emptyText: string): void {
+      if (!listBody) return;
+      listBody.innerHTML = '';
+
+      if (people.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'ig-list-empty';
+        empty.textContent = emptyText;
+        listBody.appendChild(empty);
+        return;
+      }
+
+      people.forEach((person) => {
+        const row = document.createElement(person.username ? 'a' : 'div');
+        row.className = 'ig-user-row';
+        if (person.username) {
+          (row as HTMLAnchorElement).href = `/artista/${encodeURIComponent(person.username)}`;
+        }
+
+        const avatar = document.createElement('span');
+        avatar.className = 'ig-user-av';
+        if (person.avatar_url && /^https?:\/\//.test(person.avatar_url)) {
+          const img = document.createElement('img');
+          img.src = person.avatar_url;
+          img.alt = person.nombre || person.username || '';
+          img.loading = 'lazy';
+          avatar.appendChild(img);
+        } else {
+          avatar.textContent = String(person.nombre || person.username || '?').substring(0, 2).toUpperCase();
+        }
+
+        const info = document.createElement('span');
+        info.className = 'ig-user-info';
+        const name = document.createElement('strong');
+        name.textContent = person.nombre || person.username || 'Usuario';
+        const handle = document.createElement('span');
+        handle.textContent = person.username ? `@${person.username}` : '';
+        info.append(name, handle);
+
+        row.append(avatar, info);
+        listBody.appendChild(row);
+      });
+    }
+
+    async function fetchProfilesByIds(ids: string[]): Promise<any[]> {
+      const unique = Array.from(new Set(ids.filter(Boolean)));
+      if (unique.length === 0) return [];
+
+      const chunks: string[][] = [];
+      for (let i = 0; i < unique.length; i += 100) {
+        chunks.push(unique.slice(i, i + 100));
+      }
+
+      const results = await Promise.all(
+        chunks.map((chunk) =>
+          supabase.from('profiles').select('id, nombre, username, avatar_url').in('id', chunk)
+        )
+      );
+
+      const byId = new Map<string, any>();
+      results.forEach((res) => {
+        (res.data || []).forEach((p: any) => byId.set(p.id, p));
+      });
+
+      return unique.map((id) => byId.get(id)).filter(Boolean);
+    }
+
+    async function openFollowList(kind: 'followers' | 'following'): Promise<void> {
+      if (!profileOwnerId) return;
+
+      openListDialog(kind === 'followers' ? 'Seguidores' : 'Seguidos');
+
+      const idColumn = kind === 'followers' ? 'follower_id' : 'following_id';
+      const filterColumn = kind === 'followers' ? 'following_id' : 'follower_id';
+
+      const { data, error } = await supabase
+        .from('follows')
+        .select(`${idColumn}, created_at`)
+        .eq(filterColumn, profileOwnerId)
+        .order('created_at', { ascending: false })
+        .limit(200);
+
+      if (error) {
+        console.warn('[perfil] No se pudo cargar la lista:', error.message);
+        renderUserList([], 'No se pudo cargar la lista.');
+        return;
+      }
+
+      const ids = (data || []).map((row: any) => row[idColumn]).filter(Boolean);
+      const people = await fetchProfilesByIds(ids as string[]);
+      renderUserList(people, kind === 'followers' ? 'Aún no tiene seguidores.' : 'Aún no sigue a nadie.');
+    }
+
+    listClose?.addEventListener('click', () => listDialog?.close());
+
+    document.querySelectorAll<HTMLButtonElement>('.ig-stat-btn[data-list]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playUiSound('tap');
+        const kind = btn.dataset.list === 'following' ? 'following' : 'followers';
+        void openFollowList(kind);
+      });
+    });
+
     // ── SEGUIDORES EN COMÚN ──
+    let mutualPeople: any[] = [];
+
     async function loadMutualFollowers(): Promise<void> {
       const box = document.getElementById('ig-mutuals');
       const avatars = document.getElementById('ig-mutual-avatars');
@@ -1195,18 +1399,13 @@ const followingCount = artist?.following ?? 0;
         );
         if (mutualIds.length === 0) return;
 
-        const previewIds = mutualIds.slice(0, 3);
-        const { data: profs } = await supabase
-          .from('profiles')
-          .select('id, nombre, username, avatar_url')
-          .in('id', previewIds);
-        if (!profs || profs.length === 0) return;
+        const profiles = await fetchProfilesByIds(mutualIds.slice(0, 100));
+        if (profiles.length === 0) return;
 
-        const byId = new Map(profs.map((p: any) => [p.id, p]));
-        const ordered = previewIds.map((id) => byId.get(id)).filter(Boolean) as any[];
+        mutualPeople = profiles;
 
-        // Avatares apilados
-        ordered.forEach((p) => {
+        // Iconos pequeños (máx. 4) apilados como Instagram
+        profiles.slice(0, 4).forEach((p) => {
           if (p.avatar_url && /^https?:\/\//.test(p.avatar_url)) {
             const img = document.createElement('img');
             img.src = p.avatar_url;
@@ -1222,35 +1421,31 @@ const followingCount = artist?.following ?? 0;
         });
 
         // Texto: "A, B y N más siguen este perfil"
-        const nameNodes: Array<HTMLAnchorElement | HTMLSpanElement> = ordered.slice(0, 2).map((p) => {
-          const display = (p.nombre || p.username || 'Usuario') as string;
-          if (p.username) {
-            const a = document.createElement('a');
-            a.href = `/artista/${p.username}`;
-            a.textContent = display;
-            return a;
-          }
-          const span = document.createElement('span');
-          span.textContent = display;
-          return span;
-        });
+        const nameLimit = mutualIds.length === 3 ? 3 : 2;
+        const names = profiles.slice(0, nameLimit).map((p) => p.nombre || p.username || 'Usuario');
+        const remaining = mutualIds.length - names.length;
 
-        const remaining = mutualIds.length - nameNodes.length;
-
-        nameNodes.forEach((node, i) => {
+        names.forEach((name, i) => {
           if (i > 0) {
-            textEl.appendChild(document.createTextNode(i === nameNodes.length - 1 && remaining === 0 ? ' y ' : ', '));
+            const isLast = i === names.length - 1;
+            textEl.appendChild(document.createTextNode(isLast && remaining === 0 ? ' y ' : ', '));
           }
-          textEl.appendChild(node);
+          const strong = document.createElement('strong');
+          strong.textContent = name;
+          textEl.appendChild(strong);
         });
 
-        const plural = nameNodes.length > 1 || remaining > 0;
-        const suffix = remaining > 0
-          ? ` y ${remaining} más ${plural ? 'siguen' : 'sigue'} este perfil`
-          : `${plural ? 'siguen' : 'sigue'} este perfil`;
-        textEl.appendChild(document.createTextNode(suffix));
+        if (remaining > 0) {
+          textEl.appendChild(document.createTextNode(` y ${remaining} más`));
+        }
+        textEl.appendChild(document.createTextNode(remaining > 0 || names.length > 1 ? ' siguen este perfil' : ' sigue este perfil'));
 
         box.hidden = false;
+        box.addEventListener('click', () => {
+          playUiSound('tap');
+          openListDialog('Seguidores en común');
+          renderUserList(mutualPeople, 'No hay seguidores en común.');
+        });
       } catch (err) {
         console.warn('[perfil] No se pudieron cargar los seguidores en común:', err);
       }
