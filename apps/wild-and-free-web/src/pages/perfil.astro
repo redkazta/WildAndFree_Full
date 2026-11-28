@@ -47,8 +47,10 @@ import Layout from '../layouts/Layout.astro';
               <h2 class="side-name" id="profile-name">Cargando...</h2>
               <p class="side-username" id="profile-username">@usuario</p>
               <div class="side-tags" id="profile-role-tags"></div>
+              <a href="#" id="public-profile-btn" class="erp-shortcut-btn">👤 Ver perfil público</a>
+              <a href="/configuracion" id="edit-profile-btn" class="erp-shortcut-btn">⚙️ Configuración</a>
+              <a href="/mensajes" class="erp-shortcut-btn">💬 Mensajes</a>
               <a href="/erp" id="erp-dashboard-btn" class="erp-shortcut-btn hidden">⚙️ Ir al ERP</a>
-              <a href="/configuracion" id="edit-profile-btn" class="erp-shortcut-btn">✏️ Editar perfil</a>
             </div>
 
             <!-- Bio Card -->
@@ -66,8 +68,8 @@ import Layout from '../layouts/Layout.astro';
                   <span class="stat-label">Siguiendo</span>
                 </div>
                 <div class="stat-item">
-                  <span class="stat-num" id="stat-partnean">0</span>
-                  <span class="stat-label">Partnean</span>
+                  <span class="stat-num" id="stat-followers">0</span>
+                  <span class="stat-label">Seguidores</span>
                 </div>
                 <div class="stat-item">
                   <span class="stat-num" id="stat-posts">0</span>
@@ -114,17 +116,6 @@ import Layout from '../layouts/Layout.astro';
                   <div id="composer-preview" class="hidden dash-preview"></div>
                 </div>
 
-                <!-- Mis Estadisticas -->
-                <div class="dash-card">
-                  <div class="dash-card-header">📊 Mis Estadísticas</div>
-                  <div style="display:flex;gap:20px;padding:8px 0;flex-wrap:wrap;">
-                    <div><span style="font-size:22px;font-weight:800;"><span id="stat-posts">0</span></span><br /><span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Posts</span></div>
-                    <div><span style="font-size:22px;font-weight:800;"><span id="stat-partnean">0</span></span><br /><span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Partnear</span></div>
-                  </div>
-                </div>
-
-                <!-- Editar perfil -->
-
                 <!-- Links Sociales -->
                 <div class="dash-card">
                   <div class="dash-card-header">🔗 Redes Sociales</div>
@@ -146,6 +137,7 @@ import Layout from '../layouts/Layout.astro';
                 <a href="#" class="dash-nav-item" data-nav="feed">📰 Mi Feed</a>
                 <a href="#" class="dash-nav-item" data-nav="likes">❤️ Mis Me Gusta</a>
                 <a href="#" class="dash-nav-item" data-nav="reposts">🔄 Mis Reposts</a>
+                <a href="/mensajes" class="dash-nav-item">💬 Mensajes</a>
                 <a href="#" id="dash-public-link" class="dash-nav-item">👤 Mi Perfil Público</a>
                 <a href="/configuracion" class="dash-nav-item">⚙️ Configuración</a>
               </div>
@@ -154,6 +146,7 @@ import Layout from '../layouts/Layout.astro';
             <!-- View containers -->
             <div id="view-container" class="hidden">
               <button id="view-back" class="dash-back">← Volver al Dashboard</button>
+              <h3 id="view-title" class="view-title"></h3>
               <div id="view-content"></div>
             </div>
 
@@ -248,6 +241,23 @@ import Layout from '../layouts/Layout.astro';
 
   /* ── DASHBOARD ── */
   #artist-dashboard.hidden, #view-container.hidden { display:none; }
+  #profile-nav-card.hidden { display:none; }
+  .view-title {
+    margin: 0 0 12px;
+    font-size: 0.75rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--text);
+  }
+  .dash-empty {
+    padding: 34px 16px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+  }
   .dash-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .dash-card-wide { grid-column:1/-1; }
   .dash-card { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; }
@@ -916,10 +926,13 @@ import Layout from '../layouts/Layout.astro';
   import { getRole } from '../lib/role.js';
   import { getUserTags } from '../lib/tags-gateway.js';
   import { initHighlights } from '../lib/highlights';
+  import { postTypePath, postShortId } from '../lib/slug';
+  import { showToast } from '../lib/toast';
 
   let currentUser: any = null;
   let currentProfile: any = null;
   let myPosts: any[] = [];
+  let isArtistUser = false;
 
   /* ── INIT ── */
   const initProfile = async () => {
@@ -968,14 +981,18 @@ import Layout from '../layouts/Layout.astro';
     if (bioEl) bioEl.textContent = profile.bio || 'Miembro de Wild Gvng • Amante del hip-hop urbano';
 
     // Enlace al perfil público (visible para todos)
+    const publicHref = profile.username
+      ? `/artista/${encodeURIComponent(profile.username)}`
+      : '/configuracion';
     const publicLink = document.getElementById('dash-public-link') as HTMLAnchorElement | null;
     if (publicLink) {
-      if (profile.username) {
-        publicLink.href = `/artista/${encodeURIComponent(profile.username)}`;
-      } else {
-        publicLink.href = '/configuracion';
-        publicLink.textContent = '👤 Configura tu perfil público';
-      }
+      publicLink.href = publicHref;
+      if (!profile.username) publicLink.textContent = '👤 Configura tu perfil público';
+    }
+    const publicBtn = document.getElementById('public-profile-btn') as HTMLAnchorElement | null;
+    if (publicBtn) {
+      publicBtn.href = publicHref;
+      if (!profile.username) publicBtn.textContent = '👤 Configura tu perfil público';
     }
 
     if (profile.avatar_url && avatarImg instanceof HTMLImageElement) {
@@ -1001,6 +1018,7 @@ import Layout from '../layouts/Layout.astro';
 
     // Show ERP button for admin/staff
     const { role: userRole } = await getRole();
+    isArtistUser = userRole === 'artist';
     const erpBtn = document.getElementById('erp-dashboard-btn');
     if (erpBtn) {
       if (userRole === 'admin' || userRole === 'staff') {
@@ -1011,7 +1029,7 @@ import Layout from '../layouts/Layout.astro';
     }
 
     // Check if user is artist and show dashboard
-    if (userRole === 'artist') {
+    if (isArtistUser) {
       const dashboard = document.getElementById('artist-dashboard');
       if (dashboard) {
         dashboard.classList.remove('hidden');
@@ -1033,10 +1051,8 @@ import Layout from '../layouts/Layout.astro';
       }
     }
 
-    // Fan / other roles: show a simpler version
-    if (userRole !== 'artist') {
-      // Remove the dash-card from composer and show simple info
-    }
+    // Estadísticas reales (seguidores, seguidos y posts)
+    void loadProfileStats(profile.id);
 
     // If no avatar, open dialog immediately
     if (!currentProfile.avatar_url) {
@@ -1047,10 +1063,7 @@ import Layout from '../layouts/Layout.astro';
       }, 600);
     }
 
-    // Load posts
-    loadMyPosts(profile.id);
-    loadLikedPosts();
-    loadRepostedPosts();
+    // La actividad se carga al abrir cada sección del dashboard
     initHighlights('highlights-row', profile.id);
   };
 
@@ -1385,6 +1398,343 @@ import Layout from '../layouts/Layout.astro';
     attachPostListeners(list);
   }
 
+  /* ── ACTIVIDAD REAL (crew_posts) ── */
+  type CrewCounts = { likes: number; comments: number; reposts: number };
+
+  async function loadProfileStats(profileId: string): Promise<void> {
+    if (!profileId) return;
+    const [followingRes, followersRes, postsRes] = await Promise.all([
+      supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', profileId),
+      supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', profileId),
+      supabase.from('crew_posts').select('*', { count: 'exact', head: true }).eq('author_id', profileId).eq('status', 'published'),
+    ]);
+    const setStat = (id: string, value: number | null) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(value ?? 0);
+    };
+    setStat('stat-following', followingRes.count);
+    setStat('stat-followers', followersRes.count);
+    setStat('stat-posts', postsRes.count);
+  }
+
+  async function fetchPostCounts(ids: string[]): Promise<Record<string, CrewCounts>> {
+    const counts: Record<string, CrewCounts> = {};
+    ids.forEach((id) => { counts[id] = { likes: 0, comments: 0, reposts: 0 }; });
+    if (ids.length === 0) return counts;
+
+    const [likesRes, commentsRes, repostsRes] = await Promise.all([
+      supabase.from('wall_likes').select('post_id').in('post_id', ids),
+      supabase.from('wall_comments').select('post_id').in('post_id', ids).is('deleted_at', null),
+      supabase.from('wall_reposts').select('post_id').in('post_id', ids),
+    ]);
+
+    (likesRes.data || []).forEach((row: any) => {
+      if (counts[row.post_id]) counts[row.post_id].likes += 1;
+    });
+    (commentsRes.data || []).forEach((row: any) => {
+      if (counts[row.post_id]) counts[row.post_id].comments += 1;
+    });
+    (repostsRes.data || []).forEach((row: any) => {
+      if (counts[row.post_id]) counts[row.post_id].reposts += 1;
+    });
+    return counts;
+  }
+
+  function postDate(post: any): string {
+    return post.published_at || post.created_at || new Date().toISOString();
+  }
+
+  function renderCrewCard(
+    post: any,
+    author: any,
+    counts: CrewCounts,
+    opts: { liked?: boolean; reposted?: boolean; canDelete?: boolean; context?: 'feed' | 'likes' | 'reposts' } = {}
+  ): HTMLElement {
+    const article = document.createElement('article');
+    article.className = 'fp';
+    article.setAttribute('data-post-id', post.id);
+
+    const top = document.createElement('div');
+    top.className = 'fp-top';
+
+    const av = document.createElement('div');
+    av.className = 'fp-av';
+    if (author?.avatar_url) {
+      av.style.backgroundImage = `url("${author.avatar_url}")`;
+      av.style.backgroundSize = 'cover';
+      av.style.backgroundPosition = 'center';
+    } else {
+      av.textContent = String(author?.nombre || author?.username || '?').substring(0, 2).toUpperCase();
+    }
+    top.appendChild(av);
+
+    const who = document.createElement('div');
+    who.className = 'fp-who';
+    const name = document.createElement('span');
+    name.className = 'fp-name';
+    name.textContent = author?.nombre || author?.username || 'Usuario';
+    const when = document.createElement('span');
+    when.className = 'fp-when';
+    when.textContent = timeAgo(postDate(post));
+    who.append(name, when);
+    top.appendChild(who);
+
+    const tag = document.createElement('span');
+    tag.className = 'fp-tag';
+    tag.textContent = post.post_type || 'general';
+    top.appendChild(tag);
+
+    article.appendChild(top);
+
+    if (post.content) {
+      const text = document.createElement('p');
+      text.className = 'fp-txt';
+      text.textContent = post.content;
+      article.appendChild(text);
+    }
+
+    if (post.image_url) {
+      const media = document.createElement('div');
+      media.className = 'fp-img';
+      const img = document.createElement('img');
+      img.src = post.image_url;
+      img.alt = '';
+      img.loading = 'lazy';
+      media.appendChild(img);
+      article.appendChild(media);
+    }
+
+    const acts = document.createElement('div');
+    acts.className = 'fp-acts';
+
+    const likeBtn = document.createElement('button');
+    likeBtn.type = 'button';
+    likeBtn.className = `fp-a like-btn${opts.liked ? ' liked' : ''}`;
+    const likeIcon = document.createElement('span');
+    likeIcon.className = 'like-icon';
+    likeIcon.textContent = opts.liked ? '♥' : '♡';
+    const likeCount = document.createElement('span');
+    likeCount.className = 'like-count';
+    likeCount.textContent = String(counts.likes);
+    likeBtn.append(likeIcon, likeCount);
+    acts.appendChild(likeBtn);
+
+    const postHref = `${postTypePath(post.post_type)}/${postShortId(post.id)}`;
+
+    const commentsLink = document.createElement('a');
+    commentsLink.className = 'fp-a';
+    commentsLink.href = postHref;
+    commentsLink.title = 'Ver comentarios';
+    const commentsIcon = document.createElement('span');
+    commentsIcon.textContent = '💬';
+    const commentsCount = document.createElement('span');
+    commentsCount.className = 'comment-count';
+    commentsCount.textContent = String(counts.comments);
+    commentsLink.append(commentsIcon, commentsCount);
+    acts.appendChild(commentsLink);
+
+    const repostBtn = document.createElement('button');
+    repostBtn.type = 'button';
+    repostBtn.className = `fp-a repost-btn${opts.reposted ? ' reposted' : ''}`;
+    const repostIcon = document.createElement('span');
+    repostIcon.className = 'repost-icon';
+    repostIcon.textContent = '🔄';
+    const repostCount = document.createElement('span');
+    repostCount.className = 'repost-count';
+    repostCount.textContent = String(counts.reposts);
+    repostBtn.append(repostIcon, repostCount);
+    acts.appendChild(repostBtn);
+
+    const openLink = document.createElement('a');
+    openLink.className = 'fp-a';
+    openLink.href = postHref;
+    openLink.textContent = 'Abrir ↗';
+    acts.appendChild(openLink);
+
+    if (opts.canDelete) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'fp-a delete-post-btn';
+      delBtn.setAttribute('data-id', post.id);
+      delBtn.title = 'Eliminar publicación';
+      delBtn.textContent = '🗑️';
+      acts.appendChild(delBtn);
+    }
+
+    article.appendChild(acts);
+
+    likeBtn.addEventListener('click', async () => {
+      if (!currentUser) return;
+      const wasLiked = likeBtn.classList.contains('liked');
+      const { data, error } = await supabase.rpc('toggle_like', {
+        p_post_id: post.id,
+        p_user_id: currentUser.id,
+      });
+      if (error) {
+        showToast('No se pudo actualizar el me gusta.', { type: 'error' });
+        return;
+      }
+      const liked = Boolean(data);
+      likeBtn.classList.toggle('liked', liked);
+      likeIcon.textContent = liked ? '♥' : '♡';
+      if (liked !== wasLiked) {
+        const current = Number(likeCount.textContent || '0') || 0;
+        likeCount.textContent = String(Math.max(0, current + (liked ? 1 : -1)));
+      }
+      if (opts.context === 'likes' && !liked) article.remove();
+    });
+
+    repostBtn.addEventListener('click', async () => {
+      if (!currentUser) return;
+      const wasReposted = repostBtn.classList.contains('reposted');
+      const { data, error } = await supabase.rpc('toggle_repost', {
+        p_post_id: post.id,
+        p_user_id: currentUser.id,
+      });
+      if (error) {
+        showToast('No se pudo actualizar el repost.', { type: 'error' });
+        return;
+      }
+      const reposted = Boolean(data);
+      repostBtn.classList.toggle('reposted', reposted);
+      if (reposted !== wasReposted) {
+        const current = Number(repostCount.textContent || '0') || 0;
+        repostCount.textContent = String(Math.max(0, current + (reposted ? 1 : -1)));
+      }
+      if (opts.context === 'reposts' && !reposted) article.remove();
+    });
+
+    return article;
+  }
+
+  async function fetchMyCrewPosts(profileId: string): Promise<any[]> {
+    const { data, error } = await supabase.rpc('get_crew_feed', {
+      p_author_id: profileId,
+      p_limit: 50,
+      p_offset: 0,
+      p_user_id: currentUser?.id || null,
+    });
+    if (error) {
+      console.warn('[perfil] feed:', error.message);
+      return [];
+    }
+    return data || [];
+  }
+
+  async function fetchCrewPostsByReaction(table: 'wall_likes' | 'wall_reposts'): Promise<{ posts: any[]; counts: Record<string, CrewCounts>; authors: Record<string, any> }> {
+    const empty = { posts: [], counts: {}, authors: {} };
+    if (!currentUser) return empty;
+
+    const { data: rows, error } = await supabase
+      .from(table)
+      .select('post_id')
+      .eq('user_id', currentUser.id);
+
+    if (error) {
+      console.warn('[perfil] reacciones:', error.message);
+      return empty;
+    }
+
+    const ids = Array.from(new Set((rows || []).map((r: any) => r.post_id).filter(Boolean)));
+    if (ids.length === 0) return empty;
+
+    const { data: posts } = await supabase
+      .from('crew_posts')
+      .select('*')
+      .in('id', ids)
+      .eq('status', 'published')
+      .order('published_at', { ascending: false });
+
+    const list = posts || [];
+    const counts = await fetchPostCounts(ids);
+    const authorIds = Array.from(new Set(list.map((p: any) => p.author_id).filter(Boolean)));
+    const authors: Record<string, any> = {};
+
+    if (authorIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, nombre, username, avatar_url')
+        .in('id', authorIds);
+      (profiles || []).forEach((p: any) => { authors[p.id] = p; });
+    }
+
+    return { posts: list, counts, authors };
+  }
+
+  async function openActivityView(kind: 'feed' | 'likes' | 'reposts'): Promise<void> {
+    if (!currentUser) return;
+
+    const navCard = document.getElementById('profile-nav-card');
+    const view = document.getElementById('view-container');
+    const content = document.getElementById('view-content');
+    const title = document.getElementById('view-title');
+    if (!view || !content) return;
+
+    navCard?.classList.add('hidden');
+    document.getElementById('artist-dashboard')?.classList.add('hidden');
+    view.classList.remove('hidden');
+
+    if (title) {
+      title.textContent = kind === 'feed' ? 'Mi Feed' : kind === 'likes' ? 'Mis Me Gusta' : 'Mis Reposts';
+    }
+    content.innerHTML = '<p class="dash-empty">Cargando…</p>';
+
+    let posts: any[] = [];
+    let counts: Record<string, CrewCounts> = {};
+    let authors: Record<string, any> = {};
+
+    if (kind === 'feed') {
+      posts = await fetchMyCrewPosts(currentUser.id);
+      posts.forEach((post: any) => {
+        counts[post.id] = {
+          likes: Number(post.likes_count) || 0,
+          comments: Number(post.comments_count) || 0,
+          reposts: Number(post.reposts_count) || 0,
+        };
+        authors[post.author_id] = {
+          id: post.author_id,
+          nombre: post.nombre,
+          username: post.username,
+          avatar_url: post.avatar_url,
+        };
+      });
+    } else {
+      const result = await fetchCrewPostsByReaction(kind === 'likes' ? 'wall_likes' : 'wall_reposts');
+      posts = result.posts;
+      counts = result.counts;
+      authors = result.authors;
+    }
+
+    content.innerHTML = '';
+
+    if (posts.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'dash-empty';
+      empty.textContent = kind === 'feed'
+        ? 'Aún no tienes publicaciones.'
+        : kind === 'likes'
+          ? 'Aún no tienes me gusta.'
+          : 'Aún no tienes reposts.';
+      content.appendChild(empty);
+      return;
+    }
+
+    const list = document.createElement('div');
+    list.className = 'feed-list';
+
+    posts.forEach((post: any) => {
+      const author = authors[post.author_id] || currentProfile;
+      list.appendChild(renderCrewCard(post, author, counts[post.id] || { likes: 0, comments: 0, reposts: 0 }, {
+        liked: kind === 'feed' ? Boolean(post.is_liked) : kind === 'likes',
+        reposted: kind === 'feed' ? Boolean(post.is_reposted) : kind === 'reposts',
+        canDelete: kind === 'feed',
+        context: kind,
+      }));
+    });
+
+    content.appendChild(list);
+  }
+
   /* ── POST INTERACTIONS ── */
   function attachPostListeners(container: Element) {
     // Like
@@ -1702,15 +2052,14 @@ import Layout from '../layouts/Layout.astro';
         }
       }
 
-      await supabase.from('artist_posts').insert({
-        artist_id: currentUser.id,
+      const { error: insertError } = await supabase.from('crew_posts').insert({
+        author_id: currentUser.id,
         content: text,
-        post_type: activeType,
+        post_type: 'general',
         image_url: imageUrl,
-        likes_count: 0,
-        comments_count: 0,
-        is_pinned: false
+        status: 'pending',
       });
+      if (insertError) throw insertError;
 
       if (msg) { msg.textContent = '✅ Publicado. Pendiente de aprobación'; msg.style.color = 'var(--success)'; }
       (document.getElementById('composer-text') as HTMLTextAreaElement)!.value = '';
@@ -1732,46 +2081,37 @@ import Layout from '../layouts/Layout.astro';
     if (target.classList.contains('delete-post-btn')) {
       const postId = target.getAttribute('data-id');
       if (!postId || !confirm('¿Eliminar esta publicación?')) return;
-      await supabase.from('artist_posts').delete().eq('id', postId);
-      target.closest('.feed-item')?.remove();
+      const { error } = await supabase
+        .from('crew_posts')
+        .delete()
+        .eq('id', postId)
+        .eq('author_id', currentUser?.id || '');
+      if (error) {
+        showToast('No se pudo eliminar la publicación.', { type: 'error' });
+        return;
+      }
+      target.closest('.fp, .feed-item')?.remove();
+      void loadProfileStats(currentUser?.id || '');
     }
   });
 
   // Dashboard navigation (feed, likes, reposts)
-  document.querySelectorAll('.dash-nav-item').forEach(item => {
-    item.addEventListener('click', async (e) => {
+  document.querySelectorAll('.dash-nav-item[data-nav]').forEach(item => {
+    item.addEventListener('click', (e) => {
       e.preventDefault();
       const nav = item.getAttribute('data-nav');
-      if (!nav) return;
-      document.getElementById('artist-dashboard')?.classList.add('hidden');
-      document.getElementById('view-container')?.classList.remove('hidden');
-      const vc = document.getElementById('view-content');
-      if (!vc) return;
-
-      if (nav === 'feed') {
-        const posts = await loadArtistPosts(currentUser?.id);
-        vc.innerHTML = posts?.length
-          ? posts.map(p => `
-            <div class="feed-item" data-post-id="${p.id}">
-              <p>${p.content || ''}</p>
-              ${p.image_url ? `<img src="${p.image_url}" style="max-height:200px;border-radius:8px;margin-top:8px;" />` : ''}
-              <div style="display:flex;gap:12px;margin-top:6px;font-size:11px;">
-                <span>❤️ ${p.likes_count || 0}</span>
-                <span>💬 ${p.comments_count || 0}</span>
-                <span style="color:var(--text-muted)">${p.post_type}</span>
-                <button class="delete-post-btn" data-id="${p.id}" style="margin-left:auto;background:none;border:none;color:var(--danger);cursor:pointer;">🗑️</button>
-              </div>
-            </div>
-          `).join('') : '<p style="color:var(--text-muted);text-align:center;padding:40px;">No tienes publicaciones aún.</p>';
-      } else {
-        vc.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:40px;">Próximamente.</p>';
+      if (nav === 'feed' || nav === 'likes' || nav === 'reposts') {
+        void openActivityView(nav);
       }
     });
   });
 
   document.getElementById('view-back')?.addEventListener('click', () => {
     document.getElementById('view-container')?.classList.add('hidden');
-    document.getElementById('artist-dashboard')?.classList.remove('hidden');
+    document.getElementById('profile-nav-card')?.classList.remove('hidden');
+    if (isArtistUser) {
+      document.getElementById('artist-dashboard')?.classList.remove('hidden');
+    }
   });
 
   // Save profile
