@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import { getAllPublicProfiles, getArtistPosts } from '../../data/artists';
 import type { Artist, ArtistPost } from '../../data/artists';
+import { postTypePath, postShortId } from '../../lib/slug';
 import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(
@@ -92,188 +93,87 @@ function timeAgo(dateStr: string): string {
   ) : (
   <div class="ap" data-artist-id={artist.id} data-artist-role={ownerRoleKey}>
 
-    <!-- PROFILE HEADER: horizontal split, large photo -->
-    <div class="ap-header">
-      <div class="ap-header-bg"></div>
-      <div class="ap-header-content">
-        <div class="ap-header-photo">
-          {artist.imagenes.profile ? (
-            <img src={artist.imagenes.profile} alt={artist.nombre} />
-          ) : (
-            <div class="ap-header-photo-initials">{artist.nombre.substring(0, 2).toUpperCase()}</div>
-          )}
-        </div>
-        <div class="ap-header-info">
-          <div class="ap-header-name-row">
-            <h1 class="ap-header-name">{artist.nombre}</h1>
-            {isArtistProfile && <span class="ap-header-verified">✓</span>}
-          </div>
-          <div class="ap-header-meta">
-            <span>📍 {artist.origen}</span>
-            {isArtistProfile && (
-              <>
-                <span class="dot">·</span>
-                <span>🔥 {artist.stats.partnean} Partnean</span>
-                <span class="dot">·</span>
-                <span>🎵 {artist.tracks.length} tracks</span>
-              </>
-            )}
-          </div>
-          {artist.tags && artist.tags.length > 0 && (
-            <div class="ap-header-tags">
-              {artist.tags.map((tag: any) => (
-                <span class={`tag-badge ${tag.animation && tag.animation !== 'none' ? `tag-anim-${tag.animation}` : ''}`} style={`--tag-c: ${tag.color}`}><span class="tag-badge-dot"></span>{tag.name}</span>
-              ))}
-            </div>
-          )}
-          <div class="ap-header-actions">
-            {isArtistProfile && <button class="btn-p btn-gold" id="partnear-btn">PARTNEAR</button>}
-            <button class="btn-p btn-ghost" id="share-btn">COMPARTIR</button>
-          </div>
-        </div>
+    <!-- HEADER ESTILO INSTAGRAM -->
+    <header class="ig-head">
+      <div class="ig-avatar">
+        {artist.imagenes.profile ? (
+          <img src={artist.imagenes.profile} alt={artist.nombre} />
+        ) : (
+          <span class="ig-avatar-initials">{artist.nombre.substring(0, 2).toUpperCase()}</span>
+        )}
       </div>
-    </div>
+
+      <div class="ig-info">
+        <div class="ig-top">
+          <h1 class="ig-username">{artist.slug}</h1>
+          {isArtistProfile && <span class="ap-header-verified">✓</span>}
+          <div class="ig-actions">
+            <a href="/configuracion" class="ig-btn ig-owner-only" hidden>Editar perfil</a>
+            {isArtistProfile && <button id="partnear-btn" class="ig-btn ig-btn--primary">Partnear</button>}
+            <button id="share-btn" class="ig-btn">Compartir</button>
+          </div>
+        </div>
+
+        <div class="ig-stats">
+          <span><b>{posts.length}</b> publicaciones</span>
+          <span><b>{artist.stats.partnean}</b> partnean</span>
+          <span><b>{artist.stats.seguidores}</b> seguidores</span>
+        </div>
+
+        <div class="ig-identity">
+          <strong>{artist.nombre}</strong>
+          <span class:list={["ig-chip", !isArtistProfile && "ig-chip--fan"]}>{isArtistProfile ? 'Artista' : 'Fan'}</span>
+        </div>
+        <p class="ig-bio">{artist.bio || 'Sin biografía aún.'}</p>
+        {artist.origen && <p class="ig-meta">📍 {artist.origen}</p>}
+        {artist.redes && Object.keys(artist.redes).length > 0 && (
+          <div class="ig-links">
+            {Object.entries(artist.redes).map(([name, url]: [string, string]) => (
+              <a href={url} target="_blank" rel="noopener">{name}</a>
+            ))}
+          </div>
+        )}
+      </div>
+    </header>
 
     <!-- Historias destacadas -->
     <div id="highlights-row" class="wg-highlights ap-highlights"></div>
 
-    <!-- BODY: 80% width, sidebar left + feed right -->
+    <!-- CONTENIDO -->
     <div class="ap-body">
       <div class="ap-body-inner">
-
-        <!-- SIDEBAR (left) -->
-        <aside class="ap-side">
-          <div class="ap-side-bio">
-            <p>{artist.bio || 'Sin biografía aún.'}</p>
-          </div>
-          {isArtistProfile && (
-            <div class="ap-side-section">
-              <h4 class="ap-side-title">Estadísticas</h4>
-              <div class="ap-side-stats">
-                <div class="ap-side-stat"><span class="num">{artist.stats.partnean}</span>Partnean</div>
-                <div class="ap-side-stat"><span class="num">{artist.stats.seguidores}</span>Seguidores</div>
-                <div class="ap-side-stat"><span class="num">{artist.stats.oyentes}</span>Oyentes</div>
-                <div class="ap-side-stat"><span class="num">{artist.tracks.length}</span>Tracks</div>
-              </div>
-            </div>
-          )}
-          {artist.redes && Object.keys(artist.redes).length > 0 && (
-            <div class="ap-side-section">
-              <h4 class="ap-side-title">Redes</h4>
-              <div class="ap-side-links">
-                {Object.entries(artist.redes).map(([name, url]: [string, string]) => (
-                  <a href={url} target="_blank" class="ap-side-link">{name}</a>
-                ))}
-              </div>
-            </div>
-          )}
-          {artist.tags && artist.tags.length > 0 && (
-            <div class="ap-side-section">
-              <h4 class="ap-side-title">Tags</h4>
-              <div class="ap-side-tags">
-                {artist.tags.map((tag: any) => (
-                  <span class={`tag-badge ${tag.animation && tag.animation !== 'none' ? `tag-anim-${tag.animation}` : ''}`} style={`--tag-c: ${tag.color}`}><span class="tag-badge-dot"></span>{tag.name}</span>
-                ))}
-              </div>
-            </div>
-          )}
-        </aside>
-
-        <!-- FEED (right) -->
         <main class="ap-feed">
+
           <div class="feed-tabs">
-            <button class="feed-tab active" data-tab="feed">Feed</button>
+            <button class="feed-tab active" data-tab="feed">Publicaciones</button>
             {isArtistProfile && <button class="feed-tab" data-tab="music">Música</button>}
             {isArtistProfile && <button class="feed-tab exclusive-tab" data-tab="exclusive">Exclusivo</button>}
           </div>
 
           <!-- Feed Tab -->
           <div class="feed-content active" id="tab-feed">
-            {posts.length === 0 && artist.tracks.length === 0 ? (
+            {posts.length === 0 ? (
               <div class="feed-empty">
                 <div class="empty-icon">📝</div>
                 <p class="empty-title">Aún no hay publicaciones</p>
                 <p class="empty-sub">{isArtistProfile ? 'Este artista no ha compartido contenido aún.' : 'Este usuario no ha compartido contenido aún.'}</p>
               </div>
             ) : (
-              <>
+              <div class="ig-grid">
                 {posts.map(p => (
-                  <article class="feed-post" key={p.id}>
-                    <div class="post-header">
-                      <div class="post-avatar-sm">
-                        {artist.imagenes.profile ? (
-                          <img src={artist.imagenes.profile} alt={artist.nombre} />
-                        ) : (
-                          <span>{artist.nombre.substring(0, 2).toUpperCase()}</span>
-                        )}
-                      </div>
-                      <div class="post-author">
-                        <strong>{artist.nombre}</strong>
-                        <span class="post-time">{timeAgo(p.created_at)}</span>
-                      </div>
-                    </div>
-                    <div class="post-body">
-                      <p>{p.content}</p>
-                      {p.image_url && (
-                        <div class="post-img-wrap">
-                          <img src={p.image_url} alt="" loading="lazy" />
-                        </div>
-                      )}
-                      {p.embed_url && (
-                        <div class="post-embed">
-                          <div class="embed-placeholder">
-                            <span class="embed-icon">🎵</span>
-                            <span class="embed-title">{p.embed_title || 'Escuchar'}</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    <div class="post-actions-bar">
-                      <button class="post-action like-btn" data-post-id={p.id}>
-                        <span class="action-icon">❤️</span>
-                        <span class="action-count">{p.likes_count}</span>
-                      </button>
-                      <button class="post-action comment-btn" data-post-id={p.id}>
-                        <span class="action-icon">💬</span>
-                        <span class="action-count">{p.comments_count}</span>
-                      </button>
-                      <button class="post-action repost-btn" data-post-id={p.id}>
-                        <span class="action-icon">🔄</span>
-                        <span class="action-count">0</span>
-                      </button>
-                      <button class="post-action share-btn" data-post-id={p.id}>
-                        <span class="action-icon">📤</span>
-                      </button>
-                    </div>
-                  </article>
+                  <a class="ig-cell" href={`${postTypePath(p.post_type)}/${postShortId(p.id)}`} title={p.content?.slice(0, 90)}>
+                    {p.image_url ? (
+                      <img src={p.image_url} alt="" loading="lazy" />
+                    ) : (
+                      <span class="ig-cell-text">{p.content}</span>
+                    )}
+                    <span class="ig-cell-overlay">
+                      <span>❤️ {p.likes_count}</span>
+                      <span>💬 {p.comments_count}</span>
+                    </span>
+                  </a>
                 ))}
-                {artist.tracks.map(t => (
-                  <article class="feed-post" key={t.title}>
-                    <div class="post-header">
-                      <div class="post-avatar-sm">
-                        {artist.imagenes.profile ? (
-                          <img src={artist.imagenes.profile} alt={artist.nombre} />
-                        ) : (
-                          <span>{artist.nombre.substring(0, 2).toUpperCase()}</span>
-                        )}
-                      </div>
-                      <div class="post-author">
-                        <strong>{artist.nombre}</strong>
-                        <span class="post-time">Track</span>
-                      </div>
-                    </div>
-                    <div class="post-body">
-                      <p>Nuevo track: <strong>{t.title}</strong></p>
-                      <div class="post-embed">
-                        <div class="embed-placeholder">
-                          <span class="embed-icon">🎵</span>
-                          <span class="embed-title">{t.title} · {t.duration}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </>
+              </div>
             )}
           </div>
 
@@ -722,6 +622,125 @@ function timeAgo(dateStr: string): string {
     .ap-side { position: static; }
     .exclusive-grid { grid-template-columns: 1fr; }
   }
+  /* ─── PERFIL ESTILO INSTAGRAM ─── */
+  .ig-head {
+    max-width: 1010px;
+    margin: 32px auto 0;
+    padding: 0 20px;
+    display: flex;
+    gap: 44px;
+    align-items: flex-start;
+  }
+  .ig-avatar {
+    width: 150px; height: 150px; border-radius: 50%;
+    border: 3px solid var(--primary);
+    background: var(--bg-card);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; flex-shrink: 0;
+    box-shadow: 0 0 40px rgba(201,131,0,0.15);
+  }
+  .ig-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .ig-avatar-initials { font-size: 3rem; font-weight: 900; color: var(--primary); }
+  .ig-info { flex: 1; min-width: 0; }
+  .ig-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ig-username { margin: 0; font-size: 1.7rem; font-weight: 900; letter-spacing: -0.02em; }
+  .ig-actions { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+  .ig-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 8px 16px; border-radius: 8px;
+    border: 1px solid var(--border-muted);
+    background: var(--bg-card); color: var(--text);
+    font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+    text-decoration: none; cursor: pointer; font-family: inherit;
+    transition: all 0.15s ease;
+  }
+  .ig-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .ig-btn[hidden] { display: none !important; }
+  .ig-btn--primary { background: var(--primary); border-color: var(--primary); color: #000; }
+  .ig-btn--primary:hover { filter: brightness(1.08); color: #000; }
+  .ig-stats { display: flex; gap: 22px; margin-top: 12px; font-size: 13px; color: var(--text-secondary); flex-wrap: wrap; }
+  .ig-stats b { color: var(--text); font-weight: 900; }
+  .ig-identity { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; }
+  .ig-chip {
+    padding: 2px 8px; border-radius: 99px;
+    background: var(--primary-soft, rgba(201,131,0,0.15)); color: var(--primary);
+    font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .ig-chip--fan { background: rgba(255,255,255,0.08); color: var(--text-muted); }
+  .ig-bio { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: var(--text-secondary); max-width: 580px; }
+  .ig-meta { margin: 6px 0 0; font-size: 11px; color: var(--text-muted); }
+  .ig-links { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; font-weight: 700; }
+  .ig-links a { color: var(--primary); text-decoration: none; }
+  .ig-links a:hover { text-decoration: underline; }
+
+  .ig-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .ig-cell {
+    position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 6px;
+    background: var(--bg-card); border: 1px solid var(--border-faint);
+    display: flex; align-items: center; justify-content: center;
+    text-decoration: none;
+  }
+  .ig-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ig-cell-text {
+    padding: 14px; font-size: 12px; line-height: 1.5; color: var(--text-secondary);
+    display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .ig-cell-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    gap: 16px; background: rgba(0,0,0,0.5); color: #fff; font-size: 12px; font-weight: 800;
+    opacity: 0; transition: opacity 0.18s ease;
+  }
+  .ig-cell:hover .ig-cell-overlay { opacity: 1; }
+
+  .ap-highlights { max-width: 1010px; padding: 0 20px; }
+  .ap-body { max-width: 1010px; padding: 0 20px 60px; margin-top: 26px; }
+  .ap-body-inner { display: block; }
+  .ap-feed { width: 100%; }
+
+  /* Tabs estilo Instagram */
+  .feed-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin: 6px 0 18px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+  }
+  .feed-tab {
+    flex: 0 0 auto;
+    padding: 10px 0;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .feed-tab.active {
+    color: var(--text);
+    border-bottom-color: var(--primary);
+    background: transparent;
+  }
+
+  @media (max-width: 768px) {
+    .ig-head { gap: 16px; margin-top: 18px; padding: 0 16px; }
+    .ig-avatar { width: 88px; height: 88px; border-width: 2px; }
+    .ig-avatar-initials { font-size: 1.8rem; }
+    .ig-username { font-size: 1.2rem; }
+    .ig-actions { margin-left: 0; width: 100%; margin-top: 12px; }
+    .ig-actions .ig-btn { flex: 1; }
+    .ig-stats { gap: 14px; font-size: 11px; }
+    .ig-identity { margin-top: 10px; }
+    .ig-bio { font-size: 12px; }
+    .ap-highlights { padding: 0 16px; }
+    .ap-body { padding: 0 12px 40px; margin-top: 18px; }
+    .ig-grid { gap: 3px; }
+  }
 </style>
 
 <script>
@@ -736,6 +755,15 @@ function timeAgo(dateStr: string): string {
     const root = document.querySelector('.ap') as HTMLElement | null;
     const profileOwnerRole = (root?.dataset.artistRole || 'fan').toLowerCase();
     const profileOwnerId = root?.dataset.artistId;
+
+    // Si es tu propio perfil, mostrar acciones de dueño
+    if (currentUserId && profileOwnerId && currentUserId === profileOwnerId) {
+      document.querySelectorAll('.ig-owner-only').forEach((el) => {
+        (el as HTMLElement).hidden = false;
+      });
+      const partnearBtn = document.getElementById('partnear-btn');
+      if (partnearBtn) partnearBtn.style.display = 'none';
+    }
 
     // Si es tu propio perfil y eres admin/staff, atajo al ERP
     if (currentUserId && profileOwnerId === currentUserId && ['admin', 'staff'].includes(profileOwnerRole)) {
