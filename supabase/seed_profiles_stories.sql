@@ -24,12 +24,12 @@ DECLARE
     'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=240&h=240&fit=crop&q=80'
   ];
   bios TEXT[] := ARRAY[
-    'Freestyler de Torreón. La calle es el escenario y la rima la única ley.',
-    'Productor y beatmaker. Buscando texturas nuevas para la Banda Salvaje.',
-    'Miembro de Wild Gvng. Amor por el hip-hop y la cultura underground.',
-    'Escribo lo que otros callan. La pluma también es un arma.',
-    'Del barrio para el mundo. Si no es real, no cuenta.',
-    'Fan de la vieja escuela, aquí por la música y la crew.'
+    'Freestyler de Torreón. La calle es el escenario y la rima la única ley. Crew: @redkazta y @axelanistrox.',
+    'Productor y beatmaker. Buscando texturas nuevas para la Banda Salvaje. En el estudio con @redkazta.',
+    'Miembro de Wild Gvng. Amor por el hip-hop y la cultura underground. Escucha a @axelanistrox.',
+    'Escribo lo que otros callan. La pluma también es un arma. Con @angel en el mic.',
+    'Del barrio para el mundo. Si no es real, no cuenta. Siempre con @redkazta.',
+    'Fan de la vieja escuela, aquí por la música y la crew. Siguiendo a @jangelcastanedap.'
   ];
   story_imgs TEXT[] := ARRAY[
     'https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=700&q=80',
@@ -153,6 +153,26 @@ BEGIN
     END IF;
   END LOOP;
 END $$;
+
+-- Bios del seed: agrega las menciones @usuario solo si la bio sigue intacta
+-- (no pisa bios que el usuario ya personalizó).
+UPDATE public.profiles p
+SET bio = v.nueva
+FROM (VALUES
+  ('Freestyler de Torreón. La calle es el escenario y la rima la única ley.',
+   'Freestyler de Torreón. La calle es el escenario y la rima la única ley. Crew: @redkazta y @axelanistrox.'),
+  ('Productor y beatmaker. Buscando texturas nuevas para la Banda Salvaje.',
+   'Productor y beatmaker. Buscando texturas nuevas para la Banda Salvaje. En el estudio con @redkazta.'),
+  ('Miembro de Wild Gvng. Amor por el hip-hop y la cultura underground.',
+   'Miembro de Wild Gvng. Amor por el hip-hop y la cultura underground. Escucha a @axelanistrox.'),
+  ('Escribo lo que otros callan. La pluma también es un arma.',
+   'Escribo lo que otros callan. La pluma también es un arma. Con @angel en el mic.'),
+  ('Del barrio para el mundo. Si no es real, no cuenta.',
+   'Del barrio para el mundo. Si no es real, no cuenta. Siempre con @redkazta.'),
+  ('Fan de la vieja escuela, aquí por la música y la crew.',
+   'Fan de la vieja escuela, aquí por la música y la crew. Siguiendo a @jangelcastanedap.')
+) AS v(vieja, nueva)
+WHERE p.bio = v.vieja;
 
 -- Verificación
 SELECT

@@ -78,6 +78,55 @@ function timeAgo(dateStr: string): string {
   if (days < 7) return `${days}d`;
   return `${Math.floor(days / 7)}sem`;
 }
+
+// ── Bio con menciones @usuario ──
+// Solo se enlazan usuarios que existen en el roster público.
+const usernameMap = new Map<string, string>();
+profiles.forEach((p: Artist) => {
+  if (p.slug) usernameMap.set(p.slug.toLowerCase(), p.slug);
+});
+
+type BioPart = { text: string; username?: string };
+
+function parseBioMentions(bio: string): BioPart[] {
+  const parts: BioPart[] = [];
+  const re = /@([a-zA-Z0-9._-]{2,30})/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(bio)) !== null) {
+    const canonical = usernameMap.get(match[1].toLowerCase());
+    if (!canonical) continue;
+    if (match.index > lastIndex) {
+      parts.push({ text: bio.slice(lastIndex, match.index) });
+    }
+    parts.push({ text: `@${canonical}`, username: canonical });
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < bio.length) {
+    parts.push({ text: bio.slice(lastIndex) });
+  }
+  return parts;
+}
+
+const bioText = (artist?.bio || '').trim();
+const bioParts = bioText ? parseBioMentions(bioText) : [];
+
+function displayHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  }
+}
+
+const linkItems = Object.entries(artist?.redes || {}).map(([name, url]: [string, string]) => ({
+  name,
+  url,
+  host: displayHost(url),
+}));
+
+const followerCount = artist?.followers ?? 0;
+const followingCount = artist?.following ?? 0;
 ---
 
 <Layout config={{ name: `Wild Gvng - ${artist.nombre}`, primary_color: "#C98300", secondary_color: "#8A0303" }}>
@@ -106,33 +155,49 @@ function timeAgo(dateStr: string): string {
       <div class="ig-info">
         <div class="ig-top">
           <h1 class="ig-username">{artist.slug}</h1>
-          {isArtistProfile && <span class="ap-header-verified">✓</span>}
-          <div class="ig-actions">
-            <a href="/configuracion" class="ig-btn ig-owner-only" hidden>Editar perfil</a>
-            {isArtistProfile && <button id="partnear-btn" class="ig-btn ig-btn--primary">Partnear</button>}
-            <button id="share-btn" class="ig-btn">Compartir</button>
-          </div>
+          {isArtistProfile && <span class="ap-header-verified" title="Artista verificado">✓</span>}
+        </div>
+
+        <div class="ig-actions">
+          <button id="follow-btn" class="ig-btn ig-btn--primary" hidden>Seguir</button>
+          <button id="message-btn" class="ig-btn" hidden>Mensaje</button>
+          <a href="/configuracion" class="ig-btn ig-owner-only" hidden>Editar perfil</a>
+          <button id="share-btn" class="ig-btn">Compartir</button>
         </div>
 
         <div class="ig-stats">
           <span><b>{posts.length}</b> publicaciones</span>
-          <span><b>{artist.stats.partnean}</b> partnean</span>
-          <span><b>{artist.stats.seguidores}</b> seguidores</span>
+          <span><b id="followers-count">{followerCount}</b> seguidores</span>
+          <span><b id="following-count">{followingCount}</b> seguidos</span>
         </div>
 
         <div class="ig-identity">
           <strong>{artist.nombre}</strong>
           <span class:list={["ig-chip", !isArtistProfile && "ig-chip--fan"]}>{isArtistProfile ? 'Artista' : 'Fan'}</span>
         </div>
-        <p class="ig-bio">{artist.bio || 'Sin biografía aún.'}</p>
+
+        {bioParts.length > 0 ? (
+          <p class="ig-bio">{bioParts.map(part => part.username ? (
+            <a class="ig-mention" href={`/artista/${part.username}`}>{part.text}</a>
+          ) : part.text)}</p>
+        ) : (
+          <p class="ig-bio">Sin biografía aún.</p>
+        )}
+
         {artist.origen && <p class="ig-meta">📍 {artist.origen}</p>}
-        {artist.redes && Object.keys(artist.redes).length > 0 && (
+
+        {linkItems.length > 0 && (
           <div class="ig-links">
-            {Object.entries(artist.redes).map(([name, url]: [string, string]) => (
-              <a href={url} target="_blank" rel="noopener">{name}</a>
+            {linkItems.map(item => (
+              <a href={item.url} target="_blank" rel="noopener" title={item.name}>🔗 {item.host}</a>
             ))}
           </div>
         )}
+
+        <div id="ig-mutuals" class="ig-mutuals" hidden>
+          <div id="ig-mutual-avatars" class="ig-mutual-avatars"></div>
+          <p id="ig-mutual-text" class="ig-mutual-text"></p>
+        </div>
       </div>
     </header>
 
@@ -637,18 +702,28 @@ function timeAgo(dateStr: string): string {
     background: var(--bg-card);
     display: flex; align-items: center; justify-content: center;
     overflow: hidden; flex-shrink: 0;
-    box-shadow: 0 0 40px rgba(201,131,0,0.15);
+    box-shadow: 0 0 40px var(--primary-soft, rgba(201,131,0,0.15));
   }
   .ig-avatar img { width: 100%; height: 100%; object-fit: cover; }
   .ig-avatar-initials { font-size: 3rem; font-weight: 900; color: var(--primary); }
-  .ig-info { flex: 1; min-width: 0; }
-  .ig-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .ig-username { margin: 0; font-size: 1.7rem; font-weight: 900; letter-spacing: -0.02em; }
-  .ig-actions { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+  .ig-info {
+    flex: 1; min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+  .ig-top { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ig-username {
+    margin: 0; font-size: 1.7rem; font-weight: 900;
+    letter-spacing: -0.02em; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ig-actions { grid-column: 2; grid-row: 1; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
   .ig-btn {
     display: inline-flex; align-items: center; justify-content: center;
-    padding: 8px 16px; border-radius: 8px;
-    border: 1px solid var(--border-muted);
+    padding: 8px 18px; border-radius: 8px;
+    border: 1px solid var(--border);
     background: var(--bg-card); color: var(--text);
     font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
     text-decoration: none; cursor: pointer; font-family: inherit;
@@ -658,20 +733,60 @@ function timeAgo(dateStr: string): string {
   .ig-btn[hidden] { display: none !important; }
   .ig-btn--primary { background: var(--primary); border-color: var(--primary); color: #000; }
   .ig-btn--primary:hover { filter: brightness(1.08); color: #000; }
-  .ig-stats { display: flex; gap: 22px; margin-top: 12px; font-size: 13px; color: var(--text-secondary); flex-wrap: wrap; }
+  .ig-btn--following { background: var(--bg-card); border-color: var(--border); color: var(--text-muted); }
+  .ig-btn--following:hover { border-color: var(--danger); color: var(--danger); }
+  .ig-stats {
+    grid-column: 1 / -1;
+    display: flex; gap: 22px; margin-top: 14px;
+    font-size: 13px; color: var(--text-secondary); flex-wrap: wrap;
+  }
   .ig-stats b { color: var(--text); font-weight: 900; }
-  .ig-identity { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; }
+  .ig-identity { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 14px; }
   .ig-chip {
     padding: 2px 8px; border-radius: 99px;
     background: var(--primary-soft, rgba(201,131,0,0.15)); color: var(--primary);
     font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;
   }
-  .ig-chip--fan { background: rgba(255,255,255,0.08); color: var(--text-muted); }
-  .ig-bio { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: var(--text-secondary); max-width: 580px; }
-  .ig-meta { margin: 6px 0 0; font-size: 11px; color: var(--text-muted); }
-  .ig-links { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; font-weight: 700; }
+  .ig-chip--fan { background: var(--bg-hover); color: var(--text-muted); }
+  .ig-bio {
+    grid-column: 1 / -1;
+    margin: 8px 0 0; font-size: 13px; line-height: 1.6;
+    color: var(--text-secondary); max-width: 580px;
+    white-space: pre-line; overflow-wrap: anywhere;
+  }
+  .ig-mention { color: var(--primary); font-weight: 700; text-decoration: none; }
+  .ig-mention:hover { text-decoration: underline; }
+  .ig-meta { grid-column: 1 / -1; margin: 6px 0 0; font-size: 11px; color: var(--text-muted); }
+  .ig-links {
+    grid-column: 1 / -1;
+    display: flex; gap: 14px; flex-wrap: wrap;
+    margin-top: 8px; font-size: 12px; font-weight: 700;
+  }
   .ig-links a { color: var(--primary); text-decoration: none; }
   .ig-links a:hover { text-decoration: underline; }
+
+  .ig-mutuals {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 12px;
+  }
+  .ig-mutuals[hidden] { display: none; }
+  .ig-mutual-avatars { display: flex; flex-shrink: 0; }
+  .ig-mutual-avatars img,
+  .ig-mutual-avatars span {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid var(--bg);
+    background: var(--bg-card);
+    object-fit: cover; display: block;
+    margin-left: -8px;
+    color: var(--primary); font-size: 8px; font-weight: 900;
+    line-height: 22px; text-align: center;
+    box-sizing: content-box;
+  }
+  .ig-mutual-avatars > :first-child { margin-left: 0; }
+  .ig-mutual-text { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+  .ig-mutual-text a { color: var(--text); font-weight: 700; text-decoration: none; }
+  .ig-mutual-text a:hover { text-decoration: underline; }
 
   .ig-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   .ig-cell {
@@ -728,15 +843,34 @@ function timeAgo(dateStr: string): string {
   }
 
   @media (max-width: 768px) {
-    .ig-head { gap: 16px; margin-top: 18px; padding: 0 16px; }
-    .ig-avatar { width: 88px; height: 88px; border-width: 2px; }
+    .ig-head {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      row-gap: 0;
+      column-gap: 16px;
+      align-items: center;
+      margin-top: 18px;
+      padding: 0 16px;
+    }
+    .ig-avatar {
+      grid-column: 1; grid-row: 1;
+      width: 88px; height: 88px; border-width: 2px;
+      align-self: center;
+    }
     .ig-avatar-initials { font-size: 1.8rem; }
+    .ig-info { display: contents; }
+    .ig-top { grid-column: 2; grid-row: 1; align-self: center; }
     .ig-username { font-size: 1.2rem; }
-    .ig-actions { margin-left: 0; width: 100%; margin-top: 12px; }
+    .ig-actions { grid-column: 1 / -1; grid-row: 2; justify-content: stretch; margin-top: 14px; }
     .ig-actions .ig-btn { flex: 1; }
-    .ig-stats { gap: 14px; font-size: 11px; }
-    .ig-identity { margin-top: 10px; }
+    .ig-stats {
+      grid-column: 1 / -1; grid-row: 3;
+      gap: 10px; margin-top: 16px;
+      justify-content: space-between; font-size: 11px;
+    }
+    .ig-identity { margin-top: 12px; }
     .ig-bio { font-size: 12px; }
+    .ig-links { font-size: 11px; }
     .ap-highlights { padding: 0 16px; }
     .ap-body { padding: 0 12px 40px; margin-top: 18px; }
     .ig-grid { gap: 3px; }
@@ -746,6 +880,8 @@ function timeAgo(dateStr: string): string {
 <script>
   import { supabase } from '../../lib/supabase';
   import { initHighlights } from '../../lib/highlights';
+  import { playUiSound } from '../../lib/reaction-sounds';
+  import { showToast } from '../../lib/toast';
 
   (async function() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -757,26 +893,26 @@ function timeAgo(dateStr: string): string {
     const profileOwnerId = root?.dataset.artistId;
 
     // Si es tu propio perfil, mostrar acciones de dueño
-    if (currentUserId && profileOwnerId && currentUserId === profileOwnerId) {
+    const isOwner = Boolean(currentUserId && profileOwnerId && currentUserId === profileOwnerId);
+    if (isOwner) {
       document.querySelectorAll('.ig-owner-only').forEach((el) => {
         (el as HTMLElement).hidden = false;
       });
-      const partnearBtn = document.getElementById('partnear-btn');
-      if (partnearBtn) partnearBtn.style.display = 'none';
     }
 
     // Si es tu propio perfil y eres admin/staff, atajo al ERP
     if (currentUserId && profileOwnerId === currentUserId && ['admin', 'staff'].includes(profileOwnerRole)) {
       const erpShortcut = document.createElement('a');
       erpShortcut.href = '/erp';
-      erpShortcut.className = 'ap-header-erp-btn';
-      erpShortcut.textContent = '⚙️ Ir al ERP';
-      document.querySelector('.ap-header-actions')?.appendChild(erpShortcut);
+      erpShortcut.className = 'ig-btn';
+      erpShortcut.textContent = '⚙️ ERP';
+      document.querySelector('.ig-actions')?.appendChild(erpShortcut);
     }
 
     // Tabs
     document.querySelectorAll('.feed-tab').forEach(tab => {
       tab.addEventListener('click', function() {
+        playUiSound('tap');
         document.querySelectorAll('.feed-tab').forEach(t => t.classList.remove('active'));
         document.querySelectorAll('.feed-content').forEach(c => c.classList.remove('active'));
         this.classList.add('active');
@@ -785,33 +921,197 @@ function timeAgo(dateStr: string): string {
       });
     });
 
-    // Partnear button
-    const partnearBtn = document.getElementById('partnear-btn');
-    if (partnearBtn) {
-      partnearBtn.addEventListener('click', async () => {
-        if (!currentUserId) {
-          window.location.href = '/login';
-          return;
+    // Compartir: solo copia el enlace
+    const shareBtn = document.getElementById('share-btn');
+    if (shareBtn) {
+      shareBtn.addEventListener('click', async () => {
+        playUiSound('share');
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          showToast('Enlace copiado');
+        } catch {
+          showToast('No se pudo copiar el enlace', { type: 'error' });
         }
-        const active = partnearBtn.classList.toggle('active');
-        partnearBtn.textContent = active ? 'PARTNEANDO' : 'PARTNEAR';
-        partnearBtn.classList.toggle('btn-gold', !active);
-        partnearBtn.classList.toggle('btn-ghost', active);
       });
     }
 
-    // Share
-    document.getElementById('share-btn')?.addEventListener('click', () => {
-      if (navigator.share) {
-        navigator.share({ url: window.location.href, title: document.title });
-      } else {
-        navigator.clipboard?.writeText(window.location.href);
-        const btn = document.getElementById('share-btn');
-        const orig = btn?.textContent;
-        if (btn) btn.textContent = 'COPIADO';
-        setTimeout(() => { if (btn) btn.textContent = orig; }, 2000);
+    // ── SEGUIR / DEJAR DE SEGUIR ──
+    const followBtn = document.getElementById('follow-btn') as HTMLButtonElement | null;
+    const messageBtn = document.getElementById('message-btn') as HTMLButtonElement | null;
+    const followersCountEl = document.getElementById('followers-count');
+    const followingCountEl = document.getElementById('following-count');
+
+    let isFollowing = false;
+
+    function renderFollowState(): void {
+      if (!followBtn) return;
+      followBtn.textContent = isFollowing ? 'Siguiendo' : 'Seguir';
+      followBtn.classList.toggle('ig-btn--primary', !isFollowing);
+      followBtn.classList.toggle('ig-btn--following', isFollowing);
+      followBtn.setAttribute('aria-pressed', String(isFollowing));
+    }
+
+    function setFollowerCount(next: number): void {
+      if (followersCountEl) followersCountEl.textContent = String(Math.max(0, next));
+    }
+
+    function getFollowerCountValue(): number {
+      return parseInt(followersCountEl?.textContent || '0', 10) || 0;
+    }
+
+    // Invitados: solo Compartir. Con sesión y sin ser el dueño: Seguir + Mensaje.
+    if (currentUserId && profileOwnerId && currentUserId !== profileOwnerId) {
+      if (followBtn) followBtn.hidden = false;
+      if (messageBtn) messageBtn.hidden = false;
+
+      try {
+        const { data: existing } = await supabase
+          .from('follows')
+          .select('following_id')
+          .eq('follower_id', currentUserId)
+          .eq('following_id', profileOwnerId)
+          .maybeSingle();
+        isFollowing = Boolean(existing);
+      } catch (err) {
+        console.warn('[perfil] No se pudo leer el follow:', err);
       }
-    });
+      renderFollowState();
+
+      if (followBtn) {
+        followBtn.addEventListener('click', async () => {
+          if (!currentUserId || !profileOwnerId) return;
+
+          const next = !isFollowing;
+          const previousCount = getFollowerCountValue();
+
+          // Optimista: la UI responde al instante
+          isFollowing = next;
+          renderFollowState();
+          playUiSound(next ? 'pop' : 'toggle');
+          setFollowerCount(previousCount + (next ? 1 : -1));
+
+          const { error } = next
+            ? await supabase.from('follows').insert({ follower_id: currentUserId, following_id: profileOwnerId })
+            : await supabase.from('follows').delete().eq('follower_id', currentUserId).eq('following_id', profileOwnerId);
+
+          if (error) {
+            isFollowing = !next;
+            renderFollowState();
+            setFollowerCount(previousCount);
+            playUiSound('error');
+            showToast('No se pudo actualizar. Intenta de nuevo.', { type: 'error' });
+          }
+        });
+      }
+
+      if (messageBtn) {
+        messageBtn.addEventListener('click', () => {
+          playUiSound('tap');
+          showToast('La mensajería interna estará disponible pronto.');
+        });
+      }
+    }
+
+    // Conteos frescos: el HTML es estático y puede venir desactualizado
+    async function refreshFollowCounts(): Promise<void> {
+      if (!profileOwnerId) return;
+      try {
+        const [followersRes, followingRes] = await Promise.all([
+          supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', profileOwnerId),
+          supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', profileOwnerId),
+        ]);
+        if (typeof followersRes.count === 'number') setFollowerCount(followersRes.count);
+        if (followingCountEl && typeof followingRes.count === 'number') {
+          followingCountEl.textContent = String(followingRes.count);
+        }
+      } catch (err) {
+        console.warn('[perfil] No se pudieron refrescar los conteos:', err);
+      }
+    }
+    void refreshFollowCounts();
+
+    // ── SEGUIDORES EN COMÚN ──
+    async function loadMutualFollowers(): Promise<void> {
+      const box = document.getElementById('ig-mutuals');
+      const avatars = document.getElementById('ig-mutual-avatars');
+      const textEl = document.getElementById('ig-mutual-text');
+      if (!box || !avatars || !textEl) return;
+      if (!currentUserId || !profileOwnerId || currentUserId === profileOwnerId) return;
+
+      try {
+        const [meRes, ownerRes] = await Promise.all([
+          supabase.from('follows').select('following_id').eq('follower_id', currentUserId),
+          supabase.from('follows').select('follower_id').eq('following_id', profileOwnerId),
+        ]);
+
+        const iFollow = new Set((meRes.data || []).map((r: any) => r.following_id));
+        const theirFollowers = (ownerRes.data || []).map((r: any) => r.follower_id);
+        const mutualIds = Array.from(new Set(theirFollowers as string[])).filter(
+          (id) => iFollow.has(id) && id !== currentUserId
+        );
+        if (mutualIds.length === 0) return;
+
+        const previewIds = mutualIds.slice(0, 3);
+        const { data: profs } = await supabase
+          .from('profiles')
+          .select('id, nombre, username, avatar_url')
+          .in('id', previewIds);
+        if (!profs || profs.length === 0) return;
+
+        const byId = new Map(profs.map((p: any) => [p.id, p]));
+        const ordered = previewIds.map((id) => byId.get(id)).filter(Boolean) as any[];
+
+        // Avatares apilados
+        ordered.forEach((p) => {
+          if (p.avatar_url && /^https?:\/\//.test(p.avatar_url)) {
+            const img = document.createElement('img');
+            img.src = p.avatar_url;
+            img.alt = p.nombre || p.username || '';
+            img.loading = 'lazy';
+            avatars.appendChild(img);
+          } else {
+            const span = document.createElement('span');
+            const name = (p.nombre || p.username || '?') as string;
+            span.textContent = name.substring(0, 2).toUpperCase();
+            avatars.appendChild(span);
+          }
+        });
+
+        // Texto: "A, B y N más siguen este perfil"
+        const nameNodes: Array<HTMLAnchorElement | HTMLSpanElement> = ordered.slice(0, 2).map((p) => {
+          const display = (p.nombre || p.username || 'Usuario') as string;
+          if (p.username) {
+            const a = document.createElement('a');
+            a.href = `/artista/${p.username}`;
+            a.textContent = display;
+            return a;
+          }
+          const span = document.createElement('span');
+          span.textContent = display;
+          return span;
+        });
+
+        const remaining = mutualIds.length - nameNodes.length;
+
+        nameNodes.forEach((node, i) => {
+          if (i > 0) {
+            textEl.appendChild(document.createTextNode(i === nameNodes.length - 1 && remaining === 0 ? ' y ' : ', '));
+          }
+          textEl.appendChild(node);
+        });
+
+        const plural = nameNodes.length > 1 || remaining > 0;
+        const suffix = remaining > 0
+          ? ` y ${remaining} más ${plural ? 'siguen' : 'sigue'} este perfil`
+          : `${plural ? 'siguen' : 'sigue'} este perfil`;
+        textEl.appendChild(document.createTextNode(suffix));
+
+        box.hidden = false;
+      } catch (err) {
+        console.warn('[perfil] No se pudieron cargar los seguidores en común:', err);
+      }
+    }
+    void loadMutualFollowers();
 
     // --- FEED INTERACTIONS (Likes, Comments, Reposts) ---
     async function toggleLike(postId: string, btn: HTMLElement) {
@@ -979,43 +1279,8 @@ function timeAgo(dateStr: string): string {
       if (postId) btn.addEventListener('click', () => openComments(postId));
     });
 
-    // Follow button - check if user already follows this artist
-    const artistId = document.querySelector('[data-artist-id]')?.getAttribute('data-artist-id');
-    if (currentUserId && artistId && artistId !== currentUserId) {
-      const { data: existingFollow } = await supabase
-        .from('follows')
-        .select('id')
-        .eq('follower_id', currentUserId)
-        .eq('following_id', artistId)
-        .single();
-
-      const partnearBtn = document.getElementById('partnear-btn');
-      if (partnearBtn && existingFollow) {
-        partnearBtn.classList.add('active');
-        partnearBtn.textContent = 'PARTNEANDO';
-        partnearBtn.classList.remove('btn-gold');
-        partnearBtn.classList.add('btn-ghost');
-      }
-
-      if (partnearBtn) {
-        partnearBtn.addEventListener('click', async () => {
-          const isActive = partnearBtn.classList.contains('active');
-          if (isActive) {
-            await supabase.from('follows').delete().eq('follower_id', currentUserId).eq('following_id', artistId);
-            partnearBtn.classList.remove('active');
-            partnearBtn.textContent = 'PARTNEAR';
-            partnearBtn.classList.add('btn-gold');
-            partnearBtn.classList.remove('btn-ghost');
-          } else {
-            await supabase.from('follows').insert({ follower_id: currentUserId, following_id: artistId });
-            partnearBtn.classList.add('active');
-            partnearBtn.textContent = 'PARTNEANDO';
-            partnearBtn.classList.remove('btn-gold');
-            partnearBtn.classList.add('btn-ghost');
-          }
-        });
-      }
-    }
+    // id del dueño para las queries de contenido exclusivo
+    const artistId = profileOwnerId;
 
     // ── GET USER ROLE ──
     let userRole: string | null = null;

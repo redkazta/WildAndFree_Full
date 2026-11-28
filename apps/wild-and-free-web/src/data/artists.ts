@@ -20,6 +20,8 @@ export interface Artist {
   redes?: Record<string, string>;
   tags?: { name: string; color: string; animation: string }[];
   role?: string;
+  followers?: number;
+  following?: number;
 }
 
 export interface ArtistPost {
@@ -139,6 +141,24 @@ export async function getAllPublicProfiles(): Promise<Artist[]> {
       }
     }
 
+    // Fetch follow counts (tabla follows). Si aún no existe, se ignora.
+    const { data: followsData } = await supabase
+      .from("follows")
+      .select("follower_id, following_id");
+
+    const followerCounts: Record<string, number> = {};
+    const followingCounts: Record<string, number> = {};
+    if (followsData) {
+      for (const row of followsData) {
+        if (row.following_id) {
+          followerCounts[row.following_id] = (followerCounts[row.following_id] || 0) + 1;
+        }
+        if (row.follower_id) {
+          followingCounts[row.follower_id] = (followingCounts[row.follower_id] || 0) + 1;
+        }
+      }
+    }
+
     // Fetch tracks
     const { data: tracksData } = await supabase
       .from("artist_tracks")
@@ -179,6 +199,8 @@ export async function getAllPublicProfiles(): Promise<Artist[]> {
       const artist = mapProfileToArtist(p);
       artist.role = roleByUser[p.id] || p.role || 'fan';
       artist.stats.partnean = partnearCounts[p.id] || 0;
+      artist.followers = followerCounts[p.id] || 0;
+      artist.following = followingCounts[p.id] || 0;
       artist.tracks = (tracksByArtist[p.id] || []).map((t: any) => ({
         title: t.title,
         duration: t.duration,
