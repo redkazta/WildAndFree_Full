@@ -422,7 +422,8 @@ function renderCrewPost(p: any, meta: { reactions: Record<string, number>; comme
       <div class="feed-actions-main">
         <div class="reaction-wrap">
           <button class="action-btn reaction-main-btn ${isReacted ? 'action-btn--active' : ''}" data-action="reaction-toggle" style="${myReactionMeta ? `color:${myReactionMeta.color}` : ''}" data-reaction-active="${meta.myReaction || ''}">
-            ${myReactionMeta ? `<span class="reaction-btn-emoji">${myReactionMeta.emoji}</span>` : ''}
+            <span class="reaction-btn-emoji" style="${myReactionMeta ? '' : 'display:none'}">${myReactionMeta ? myReactionMeta.emoji : ''}</span>
+            <svg class="reaction-btn-neutral" style="${myReactionMeta ? 'display:none' : ''}" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 14.5s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>
             <span class="reaction-btn-label">${myReactionMeta ? myReactionMeta.label : 'Reaccionar'}</span>
             <span class="reaction-btn-count">${totalReactions > 0 ? totalReactions : ''}</span>
           </button>
@@ -589,16 +590,17 @@ function applyReactionResult(postId: string, active: string, total: number): voi
   mainBtn.style.color = meta ? meta.color : '';
 
   let emojiEl = mainBtn.querySelector('.reaction-btn-emoji') as HTMLElement | null;
-  if (meta) {
-    if (!emojiEl) {
-      emojiEl = document.createElement('span');
-      emojiEl.className = 'reaction-btn-emoji';
-      mainBtn.insertBefore(emojiEl, mainBtn.firstChild);
+  const neutralEl = mainBtn.querySelector('.reaction-btn-neutral') as HTMLElement | null;
+  if (emojiEl) {
+    if (meta) {
+      emojiEl.textContent = meta.emoji;
+      emojiEl.style.display = '';
+    } else {
+      emojiEl.textContent = '';
+      emojiEl.style.display = 'none';
     }
-    emojiEl.textContent = meta.emoji;
-  } else if (emojiEl) {
-    emojiEl.remove();
   }
+  if (neutralEl) neutralEl.style.display = meta ? 'none' : '';
   const labelEl = mainBtn.querySelector('.reaction-btn-label');
   if (labelEl) labelEl.textContent = meta ? meta.label : 'Reaccionar';
   const countEl = mainBtn.querySelector('.reaction-btn-count');

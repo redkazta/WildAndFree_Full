@@ -250,6 +250,13 @@
 }
 /* La etiqueta de reacción se compacta en móvil para ahorrar espacio */
 @media (max-width: 640px) {
+  .feed-head {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  #feed-filters {
+    flex-wrap: wrap;
+  }
   .reaction-btn-label {
     display: none;
   }
@@ -266,6 +273,15 @@
   .action-btn--go span,
   .eye-btn .eye-stats {
     font-size: 11px;
+  }
+}
+@media (max-width: 430px) {
+  .action-btn[data-action="share"] span,
+  .action-btn--go span {
+    display: none;
+  }
+  .feed-card-actions {
+    padding: 10px 12px;
   }
 }
 .action-btn:hover {
@@ -788,6 +804,11 @@
 .reaction-btn-emoji {
   font-size: 15px;
   line-height: 1;
+}
+.reaction-btn-neutral {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
 }
 .reaction-btn-label {
   font-size: 12px;

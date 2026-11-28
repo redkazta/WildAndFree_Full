@@ -154,12 +154,12 @@ const uniqueSizesJson = JSON.stringify(uniqueSizes);
 <Layout config={config}>
   <div class="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-20">
     <div class="max-w-6xl mx-auto px-4 md:px-8 pt-8">
-      <nav class="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+      <nav class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
         <a href="/tienda" class="hover:text-[var(--primary)] transition-colors">Tienda</a>
         <span>/</span>
         {product && <span class="text-[var(--text)]">{product.category}</span>}
         <span>/</span>
-        <span class="text-[var(--primary)]">{product?.name || 'Producto'}</span>
+        <span class="text-[var(--primary)] break-words">{product?.name || 'Producto'}</span>
       </nav>
     </div>
 
