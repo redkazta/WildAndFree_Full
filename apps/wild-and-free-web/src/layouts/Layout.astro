@@ -881,6 +881,10 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 						<a href="/mensajes" class="p-2.5 text-[var(--text)] hover:text-[var(--primary)] hover:bg-[var(--bg-hover)] rounded-lg transition-all" aria-label="Mensajes" title="Mensajes">
 							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 						</a>
+						<form action="/buscar" method="get" role="search" class="hidden lg:flex items-center gap-1.5 h-9 px-2.5 mr-1 bg-[var(--bg-card)] border border-[var(--border)] rounded-full focus-within:border-[var(--primary)] transition-colors">
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" class="text-[var(--text-muted)] flex-shrink-0"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+							<input type="search" name="q" placeholder="Buscar usuario" aria-label="Buscar usuario" autocomplete="off" class="w-[120px] xl:w-[170px] bg-transparent border-0 outline-none text-[10px] font-bold text-[var(--text)] placeholder:text-[var(--text-muted)]" />
+						</form>
 						<div class="relative group/pop">
 							<button class="popover-trigger p-2.5 text-[var(--text)] hover:text-[var(--primary)] hover:bg-[var(--bg-hover)] rounded-lg transition-all" data-target="location-popover">
 								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>

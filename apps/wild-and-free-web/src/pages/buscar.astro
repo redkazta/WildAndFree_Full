@@ -1,0 +1,449 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout config={{
+  name: 'Wild Gvng - Buscar usuarios',
+  primary_color: '#C98300',
+  secondary_color: '#8A0303'
+}}>
+  <main class="us" id="us-root" data-boot="0">
+    <header class="us-head">
+      <p class="us-kicker">Comunidad</p>
+      <h1 class="us-title">Buscar usuario</h1>
+      <form class="us-form" id="us-form" action="/buscar" method="get" role="search">
+        <svg class="us-form-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+        <input class="us-input" id="us-input" type="search" name="q" placeholder="Nombre o @usuario" autocomplete="off" aria-label="Buscar usuario" />
+        <button class="us-submit" type="submit">Buscar</button>
+      </form>
+      <p class="us-hint">Encuentra artistas y fans de la crew. Los admins no aparecen en los resultados.</p>
+    </header>
+
+    <section class="us-results" id="us-results" aria-live="polite" aria-busy="true">
+      {Array.from({ length: 6 }).map(() => (
+        <div class="us-card us-card--sk" aria-hidden="true">
+          <span class="us-av us-sk pf-skeleton"></span>
+          <span class="us-info">
+            <span class="us-sk-line pf-skeleton"></span>
+            <span class="us-sk-line us-sk-line--short pf-skeleton"></span>
+          </span>
+        </div>
+      ))}
+    </section>
+  </main>
+</Layout>
+
+<style is:global>
+  .us {
+    max-width: 760px;
+    margin: 26px auto 60px;
+    padding: 0 16px;
+  }
+
+  .us-kicker {
+    margin: 0 0 4px;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+  .us-title {
+    margin: 0 0 16px;
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  .us-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 8px 0 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    transition: border-color 0.18s ease;
+  }
+  .us-form:focus-within { border-color: var(--primary); }
+  .us-form-icon { color: var(--text-muted); flex-shrink: 0; }
+  .us-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .us-input::placeholder { color: var(--text-muted); font-weight: 500; }
+  .us-submit {
+    height: 38px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #000;
+    font: inherit;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .us-submit:hover { filter: brightness(1.06); }
+
+  .us-hint {
+    margin: 10px 4px 22px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  .us-results { display: flex; flex-direction: column; gap: 8px; }
+
+  .us-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-faint);
+    border-radius: 14px;
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+  a.us-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-1px);
+  }
+
+  .us-av {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--bg);
+    border: 1px solid var(--border-faint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--primary);
+  }
+  .us-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .us-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .us-info strong {
+    font-size: 13px;
+    font-weight: 900;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .us-info span {
+    font-size: 11px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .us-role {
+    flex-shrink: 0;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-muted);
+    font-size: 8px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .us-role--artist {
+    border-color: color-mix(in srgb, var(--primary) 50%, transparent);
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  .us-empty {
+    padding: 38px 16px;
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  .us-empty strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 14px; }
+  .us-error { border-color: var(--secondary); }
+  .us-retry {
+    margin-top: 12px;
+    padding: 9px 16px;
+    border: 1px solid var(--primary);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--primary);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+
+  /* Skeletons */
+  .us-card--sk { pointer-events: none; }
+  .us-sk { border-radius: 50%; }
+  .us-info .us-sk-line {
+    display: block;
+    width: 58%;
+    height: 11px;
+    border-radius: 6px;
+    background: var(--bg);
+  }
+  .us-info .us-sk-line--short { width: 34%; height: 9px; }
+  .pf-skeleton { position: relative; overflow: hidden; }
+  .pf-skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+    animation: us-shimmer 1.2s infinite;
+  }
+  @keyframes us-shimmer { 100% { transform: translateX(100%); } }
+
+  @media (max-width: 560px) {
+    .us { margin-top: 18px; }
+    .us-form { height: 48px; }
+    .us-submit { padding: 0 14px; }
+    .us-role { display: none; }
+  }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase';
+
+  type Person = {
+    id: string;
+    nombre: string | null;
+    username: string | null;
+    avatar_url: string | null;
+    role: string | null;
+  };
+
+  function initials(person: Person): string {
+    const base = (person.nombre || person.username || '?').trim();
+    return base.slice(0, 2).toUpperCase() || '?';
+  }
+
+  function isAdminLike(person: Person): boolean {
+    const role = String(person.role || '').toLowerCase();
+    return role === 'admin' || role === 'owner';
+  }
+
+  function renderSkeletons(box: HTMLElement, count = 6): void {
+    box.setAttribute('aria-busy', 'true');
+    box.innerHTML = '';
+    for (let i = 0; i < count; i += 1) {
+      const card = document.createElement('div');
+      card.className = 'us-card us-card--sk';
+      card.setAttribute('aria-hidden', 'true');
+
+      const avatar = document.createElement('span');
+      avatar.className = 'us-av us-sk pf-skeleton';
+
+      const info = document.createElement('span');
+      info.className = 'us-info';
+      const lineOne = document.createElement('span');
+      lineOne.className = 'us-sk-line pf-skeleton';
+      const lineTwo = document.createElement('span');
+      lineTwo.className = 'us-sk-line us-sk-line--short pf-skeleton';
+      info.append(lineOne, lineTwo);
+
+      card.append(avatar, info);
+      box.appendChild(card);
+    }
+  }
+
+  function buildCard(person: Person): HTMLElement {
+    const card = document.createElement('a');
+    card.className = 'us-card';
+    card.href = `/artista/${encodeURIComponent(person.username || '')}`;
+
+    const avatar = document.createElement('span');
+    avatar.className = 'us-av';
+    const url = person.avatar_url || '';
+    if (/^https?:\/\//.test(url)) {
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = person.nombre || person.username || '';
+      img.loading = 'lazy';
+      avatar.appendChild(img);
+    } else {
+      avatar.textContent = initials(person);
+    }
+
+    const info = document.createElement('span');
+    info.className = 'us-info';
+    const name = document.createElement('strong');
+    name.textContent = person.nombre || person.username || 'Usuario';
+    const user = document.createElement('span');
+    user.textContent = person.username ? `@${person.username}` : '';
+    info.append(name, user);
+
+    const role = document.createElement('span');
+    const roleKey = String(person.role || 'fan').toLowerCase();
+    role.className = `us-role${roleKey === 'artist' ? ' us-role--artist' : ''}`;
+    role.textContent = roleKey === 'artist' ? 'Artista' : roleKey === 'staff' ? 'Staff' : 'Fan';
+
+    card.append(avatar, info, role);
+    return card;
+  }
+
+  function showEmpty(box: HTMLElement, term: string): void {
+    box.setAttribute('aria-busy', 'false');
+    box.innerHTML = '';
+    const empty = document.createElement('div');
+    empty.className = 'us-empty';
+    const title = document.createElement('strong');
+    title.textContent = term ? 'Sin resultados' : 'Aún no hay usuarios';
+    const text = document.createElement('span');
+    text.textContent = term
+      ? `No encontramos a nadie que coincida con "${term}".`
+      : 'Cuando la crew tenga perfiles públicos aparecerán aquí.';
+    empty.append(title, text);
+    box.appendChild(empty);
+  }
+
+  function showError(box: HTMLElement, retry: () => void): void {
+    box.setAttribute('aria-busy', 'false');
+    box.innerHTML = '';
+    const error = document.createElement('div');
+    error.className = 'us-empty us-error';
+    const title = document.createElement('strong');
+    title.textContent = 'No se pudo buscar';
+    const text = document.createElement('span');
+    text.textContent = 'Revisa tu conexión e inténtalo de nuevo.';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'us-retry';
+    button.textContent = 'Reintentar';
+    button.addEventListener('click', retry);
+    error.append(title, text, button);
+    box.appendChild(error);
+  }
+
+  async function fallbackSearch(term: string): Promise<Person[] | null> {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, nombre, username, avatar_url, role')
+      .not('username', 'is', null)
+      .order('nombre', { ascending: true })
+      .limit(100);
+
+    if (error) return null;
+
+    const needle = term.trim().toLowerCase();
+    return ((data || []) as Person[])
+      .filter((person) => !isAdminLike(person))
+      .filter((person) => {
+        if (!needle) return true;
+        return `${person.nombre || ''} ${person.username || ''}`.toLowerCase().includes(needle);
+      })
+      .slice(0, 30);
+  }
+
+  export function initUserSearch(): void {
+    const root = document.getElementById('us-root') as HTMLElement | null;
+    const inputEl = document.getElementById('us-input') as HTMLInputElement | null;
+    const formEl = document.getElementById('us-form') as HTMLFormElement | null;
+    const boxEl = document.getElementById('us-results');
+    if (!root || !inputEl || !formEl || !boxEl) return;
+    if (root.dataset.boot === '1') return;
+    root.dataset.boot = '1';
+
+    const input = inputEl;
+    const form = formEl;
+    const box = boxEl;
+    let timer = 0;
+    let requestToken = 0;
+
+    function syncUrl(term: string): void {
+      const url = new URL(window.location.href);
+      if (term) url.searchParams.set('q', term);
+      else url.searchParams.delete('q');
+      window.history.replaceState(null, '', url.toString());
+    }
+
+    async function runSearch(term: string): Promise<void> {
+      const token = ++requestToken;
+      renderSkeletons(box);
+
+      const { data, error } = await supabase.rpc('search_public_profiles', {
+        p_query: term,
+        p_limit: 30,
+      });
+
+      let people: Person[] | null = null;
+      if (!error) {
+        people = ((data || []) as Person[]).filter((person) => !isAdminLike(person));
+      } else {
+        console.warn('[buscar] RPC no disponible, usando perfiles:', error.message);
+        people = await fallbackSearch(term);
+      }
+
+      if (token !== requestToken) return;
+
+      if (!people) {
+        showError(box, () => { void runSearch(input.value); });
+        return;
+      }
+
+      box.setAttribute('aria-busy', 'false');
+      box.innerHTML = '';
+      if (people.length === 0) {
+        showEmpty(box, term);
+        return;
+      }
+      people.forEach((person) => box.appendChild(buildCard(person)));
+    }
+
+    input.addEventListener('input', () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const term = input.value.trim();
+        syncUrl(term);
+        void runSearch(term);
+      }, 260);
+    });
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      window.clearTimeout(timer);
+      const term = input.value.trim();
+      syncUrl(term);
+      void runSearch(term);
+    });
+
+    const initial = new URLSearchParams(window.location.search).get('q') || '';
+    input.value = initial;
+    void runSearch(initial.trim());
+  }
+
+  function boot(): void {
+    initUserSearch();
+  }
+
+  boot();
+  document.addEventListener('astro:page-load', boot);
+</script>

@@ -61,6 +61,12 @@ const isActive = (href: string) => {
       </button>
     </div>
 
+    <!-- Buscar usuarios -->
+    <form action="/buscar" method="get" role="search" class="mb-5 flex items-center gap-2 h-10 px-3 bg-[var(--bg-card)] border border-[var(--border)] rounded-xl focus-within:border-[var(--primary)] transition-colors">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" class="flex-shrink-0 text-[var(--text-muted)]"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" name="q" placeholder="Buscar usuario" aria-label="Buscar usuario" autocomplete="off" class="w-full min-w-0 bg-transparent border-0 outline-none text-[11px] font-bold text-[var(--text)] placeholder:text-[var(--text-muted)]" />
+    </form>
+
     <!-- Nav -->
     <nav class="flex flex-col gap-3 max-h-[52vh] overflow-y-auto pr-1">
       <div class="flex flex-col gap-0.5">
