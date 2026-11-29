@@ -282,6 +282,9 @@ const updateAuthUI = async () => {
     (window as any).requireRole = requireRole;
     document.documentElement.setAttribute("data-role", role || "");
 
+    const erpLink = document.getElementById("wg-erp-link");
+    if (erpLink) erpLink.hidden = !(session && ["admin", "staff"].includes(role));
+
     if (session && authContainer) {
       // Show profile IMMEDIATELY using session data (name from email, guest role)
       // then update in background when profile loads

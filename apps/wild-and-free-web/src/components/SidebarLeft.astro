@@ -134,6 +134,10 @@ const isActive = (href: string) => {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="flex-shrink-0 opacity-60"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         Mi Perfil
       </a>
+      <a href="/erp" id="sidebar-erp-link" hidden class="flex items-center gap-3 py-2.5 px-3 rounded-lg text-xs font-bold uppercase tracking-wider text-[var(--primary)] bg-[var(--primary-soft)] hover:brightness-110 transition-all">
+        <span class="text-[15px] leading-none">📊</span>
+        <span class="truncate">Panel ERP</span>
+      </a>
       <a href="/configuracion" class:list={[
         'flex items-center gap-3 py-2.5 px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-all',
         currentPath === '/configuracion'
@@ -150,8 +154,13 @@ const isActive = (href: string) => {
   </div>
 </aside>
 
+<style>
+  #sidebar-erp-link[hidden] { display: none !important; }
+</style>
+
 	<script>
 		import { supabase } from '../lib/supabase';
+		import { getRole } from '../lib/role';
 		// Theme toggle logic — fully self-contained, no library needed
 		function initTheme() {
 			const toggle = document.getElementById('theme-toggle');
@@ -209,4 +218,18 @@ const isActive = (href: string) => {
 
 		initTheme();
 		document.addEventListener('astro:after-swap', initTheme);
+
+		// Enlace al ERP solo para admin/staff
+		async function initErpLink() {
+			const link = document.getElementById('sidebar-erp-link');
+			if (!link) return;
+			try {
+				const { role, session } = await getRole();
+				link.hidden = !(session && ['admin', 'staff'].includes(role));
+			} catch {
+				link.hidden = true;
+			}
+		}
+		void initErpLink();
+		document.addEventListener('astro:page-load', () => void initErpLink());
 	</script>
