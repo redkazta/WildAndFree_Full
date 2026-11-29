@@ -3,6 +3,11 @@
 
 import { supabase } from './supabase';
 import { openStoryViewer, type StoryGroup, type StoryItem, type StoryUser } from './story-viewer';
+import {
+  requestStoryNotificationPermission,
+  storyNotificationPermission,
+  storyNotificationsSupported,
+} from './story-notifications';
 
 const STYLE_ID = 'wg-story-feed-style';
 const PROFILE_FIELDS = 'id, username, nombre, avatar_url';
@@ -32,7 +37,13 @@ function ensureStyles(): void {
   margin: 0; font-size: 10px; font-weight: 900; letter-spacing: .3em;
   text-transform: uppercase; color: var(--text-muted);
 }
+.sf-head-right { display: flex; align-items: center; gap: 8px; }
 .sf-head span { font-size: 8px; color: var(--primary); font-weight: 900; }
+.sf-bell {
+  border: none; background: none; padding: 2px; cursor: pointer;
+  font-size: 13px; line-height: 1; font-family: inherit;
+}
+.sf-bell:hover { transform: scale(1.12); }
 .sf-row {
   display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px;
   scroll-snap-type: x mandatory; scrollbar-width: none;
@@ -138,11 +149,19 @@ function renderShelf(meId: string): void {
   }
 
   const totalUsers = groups.length;
+  const canAskNotifications =
+    groups.some((group) => group.user.id === meId) &&
+    storyNotificationsSupported() &&
+    storyNotificationPermission() === 'default';
+
   rootEl.hidden = false;
   rootEl.innerHTML = `
     <div class="sf-head">
       <h2>📸 Historias</h2>
-      <span>${totalUsers}</span>
+      <div class="sf-head-right">
+        ${canAskNotifications ? '<button type="button" class="sf-bell" data-story-notify title="Activar avisos de likes" aria-label="Activar avisos de likes">🔔</button>' : ''}
+        <span>${totalUsers}</span>
+      </div>
     </div>
     <div class="sf-row" role="list">
       ${groups.map((group) => {
@@ -295,6 +314,14 @@ export async function initStoryFeed(containerId = 'story-feed'): Promise<void> {
     rootEl.dataset.bound = '1';
     rootEl.addEventListener('click', (event) => {
       const target = event.target as Element | null;
+      const notifyBtn = target?.closest('[data-story-notify]') as HTMLElement | null;
+      if (notifyBtn) {
+        event.preventDefault();
+        void requestStoryNotificationPermission().then(() => {
+          if (rootEl) void loadAndRender(meId);
+        });
+        return;
+      }
       const item = target?.closest('[data-story-user]') as HTMLElement | null;
       if (!item) return;
       const userId = item.dataset.storyUser;

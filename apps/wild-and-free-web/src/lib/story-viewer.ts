@@ -4,6 +4,11 @@
 import { supabase } from './supabase';
 import { showToast } from './toast';
 import { playUiSound } from './reaction-sounds';
+import {
+  requestStoryNotificationPermission,
+  storyNotificationPermission,
+  storyNotificationsSupported,
+} from './story-notifications';
 
 export type StoryItem = {
   id: string;
@@ -53,6 +58,10 @@ let paused = false;
 let onCloseCb: (() => void) | null = null;
 let previousBodyOverflow = '';
 let lastSwipeAt = 0;
+let viewersTick: number | undefined;
+let likeChannel: any = null;
+let likeChannelStoryId: string | null = null;
+const viewersCache = new Map<string, { at: number; viewers: any[] }>();
 
 function esc(value: string): string {
   return String(value || '')
@@ -175,6 +184,8 @@ function ensureStyles(): void {
 }
 .sv-action[hidden] { display: none !important; }
 .sv-action.sv-liked { background: #ff3040; color: #fff; }
+.sv-action.sv-like-static { pointer-events: none; opacity: .85; }
+.sv-viewed { font-size: 9px; font-weight: 700; color: var(--primary, #C98300); margin-top: 1px; }
 .sv-share-menu {
   position: absolute; right: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 12;
   min-width: 210px; padding: 6px; border-radius: 12px;
@@ -257,6 +268,7 @@ function ensureViewer(): Refs {
           <button type="button" class="sv-action" data-sv-like>❤️ <span data-sv-like-count>0</span></button>
           <button type="button" class="sv-action" data-sv-share>↗ Compartir</button>
           <button type="button" class="sv-action" data-sv-views hidden>👁 <span data-sv-view-count>0</span></button>
+          <button type="button" class="sv-action" data-sv-notify hidden>🔔 Avisos</button>
         </div>
         <div class="sv-share-menu" data-sv-share-menu hidden>
           <button type="button" data-sv-share-message>Enviar por mensaje</button>
@@ -305,6 +317,7 @@ function ensureViewer(): Refs {
     shareBtn: $('[data-sv-share]'),
     viewsBtn: $('[data-sv-views]'),
     viewCount: $('[data-sv-view-count]'),
+    notifyBtn: $('[data-sv-notify]'),
     shareMenu: $('[data-sv-share-menu]'),
     picker: $('[data-sv-picker]'),
     pickerList: $('[data-sv-picker-list]'),
@@ -353,6 +366,12 @@ function ensureViewer(): Refs {
   r.likeBtn.addEventListener('click', () => void toggleLike());
   r.shareBtn.addEventListener('click', () => toggleShareMenu());
   r.viewsBtn.addEventListener('click', () => void openViews());
+  r.notifyBtn.addEventListener('click', (event: Event) => {
+    event.stopPropagation();
+    void requestStoryNotificationPermission().then(() => {
+      if (refs) refs.notifyBtn.hidden = storyNotificationPermission() !== 'default';
+    });
+  });
 
   r.replyInput.addEventListener('focus', pauseTimer);
   r.replyInput.addEventListener('blur', () => { if (paused) resumeTimer(); });
@@ -473,17 +492,33 @@ async function renderStory(): Promise<void> {
   }).join('');
 
   r.replyForm.hidden = !meId || isOwn;
-  r.likeBtn.hidden = isOwn;
+  r.likeBtn.hidden = false;
+  r.likeBtn.classList.toggle('sv-like-static', isOwn);
   r.viewsBtn.hidden = !isOwn;
   r.likeBtn.classList.remove('sv-liked');
   r.likeCount.textContent = '0';
   r.viewCount.textContent = '0';
+
+  const notifSupported = storyNotificationsSupported();
+  const notifPermission = storyNotificationPermission();
+  r.notifyBtn.hidden = !isOwn || !notifSupported || notifPermission !== 'default';
+  if (isOwn && notifSupported && notifPermission === 'default') {
+    try {
+      if (!sessionStorage.getItem('wg-story-notif-hint')) {
+        sessionStorage.setItem('wg-story-notif-hint', '1');
+        showToast('Activa 🔔 Avisos para enterarte de los likes');
+      }
+    } catch (_err) { /* noop */ }
+  }
+
+  closeSheets();
   hideShareMenu();
   paused = false;
 
   if (meId && !isOwn) void markViewed(story);
   if (meId) void loadLikeState(story, token);
   if (isOwn) void loadViewCount(story, token);
+  subscribeStoryLikes(story);
 
   startTimer();
 }
@@ -541,6 +576,48 @@ async function loadViewCount(story: StoryItem, token: number): Promise<void> {
     refs.viewCount.textContent = String(count || 0);
   } catch (err) {
     console.warn('[stories] No se pudieron cargar las vistas:', err);
+  }
+}
+
+function stopLikeChannel(): void {
+  if (likeChannel) {
+    try { void supabase.removeChannel(likeChannel); } catch (_err) { /* noop */ }
+    likeChannel = null;
+  }
+  likeChannelStoryId = null;
+}
+
+function subscribeStoryLikes(story: StoryItem): void {
+  stopLikeChannel();
+  if (!story?.id) return;
+  likeChannelStoryId = story.id;
+
+  try {
+    likeChannel = supabase
+      .channel(`wg-sv-likes-${story.id}-${Math.random().toString(36).slice(2, 8)}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'story_likes', filter: `story_id=eq.${story.id}` },
+        (payload: any) => {
+          if (likeChannelStoryId !== story.id) return;
+          if (payload?.new?.user_id === meId) return;
+          likeCount += 1;
+          if (refs) refs.likeCount.textContent = String(likeCount);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'story_likes', filter: `story_id=eq.${story.id}` },
+        (payload: any) => {
+          if (likeChannelStoryId !== story.id) return;
+          if (payload?.old?.user_id === meId) return;
+          likeCount = Math.max(0, likeCount - 1);
+          if (refs) refs.likeCount.textContent = String(likeCount);
+        }
+      )
+      .subscribe();
+  } catch (err) {
+    console.warn('[stories] Realtime de likes no disponible:', err);
   }
 }
 
@@ -755,9 +832,19 @@ async function openViews(): Promise<void> {
   const story = currentStory();
   if (!story || !refs || !group || meId !== group.user.id) return;
 
-  refs.viewersList.innerHTML = '<p class="sv-empty">Cargando vistas…</p>';
   refs.viewers.hidden = false;
   pauseTimer();
+  stopViewersTick();
+
+  const cached = viewersCache.get(story.id);
+  if (cached && Date.now() - cached.at < 15000) {
+    refs.viewersCount.textContent = String(cached.viewers.length);
+    refs.viewCount.textContent = String(cached.viewers.length);
+    renderViewersList(cached.viewers);
+    return;
+  }
+
+  refs.viewersList.innerHTML = '<p class="sv-empty">Cargando vistas…</p>';
 
   const { data, error } = await supabase.rpc('get_story_viewers', { p_story_id: story.id });
   if (error) {
@@ -766,6 +853,7 @@ async function openViews(): Promise<void> {
   }
 
   const viewers = (data || []) as any[];
+  viewersCache.set(story.id, { at: Date.now(), viewers });
   refs.viewersCount.textContent = String(viewers.length);
   refs.viewCount.textContent = String(viewers.length);
 
@@ -774,6 +862,36 @@ async function openViews(): Promise<void> {
     return;
   }
 
+  renderViewersList(viewers);
+}
+
+function plural(value: number, singular: string, pluralWord: string): string {
+  return `${value} ${value === 1 ? singular : pluralWord}`;
+}
+
+function formatViewedAt(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return '';
+  const total = Math.max(0, Math.floor((Date.now() - then) / 1000));
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+
+  const parts: string[] = [];
+  if (days) parts.push(plural(days, 'día', 'días'));
+  if (hours) parts.push(plural(hours, 'hora', 'horas'));
+  if (minutes) parts.push(plural(minutes, 'minuto', 'minutos'));
+  if (seconds || parts.length === 0) parts.push(plural(seconds, 'segundo', 'segundos'));
+
+  const phrase = parts.length === 1
+    ? parts[0]
+    : `${parts.slice(0, -1).join(' ')} y ${parts[parts.length - 1]}`;
+  return `Visto hace ${phrase}`;
+}
+
+function renderViewersList(viewers: any[]): void {
+  if (!refs) return;
   refs.viewersList.innerHTML = viewers.map((viewer) => `
     <div class="sv-user-row">
       ${viewer.avatar_url
@@ -781,15 +899,39 @@ async function openViews(): Promise<void> {
         : `<span class="sv-user-av">${esc((viewer.nombre || viewer.username || '?').slice(0, 2).toUpperCase())}</span>`}
       <span class="sv-user-info">
         <strong>${esc(viewer.nombre || viewer.username || 'Usuario')}</strong>
-        <span>@${esc(viewer.username || '')} · ${esc(timeAgo(viewer.viewed_at))}</span>
+        <span>@${esc(viewer.username || '')}</span>
+        <span class="sv-viewed" data-sv-viewed-at="${esc(viewer.viewed_at)}">${esc(formatViewedAt(viewer.viewed_at))}</span>
       </span>
     </div>`).join('');
+  startViewersTick();
+}
+
+function updateViewersTimes(): void {
+  if (!refs) return;
+  refs.viewersList.querySelectorAll<HTMLElement>('[data-sv-viewed-at]').forEach((el) => {
+    const iso = el.dataset.svViewedAt;
+    if (iso) el.textContent = formatViewedAt(iso);
+  });
+}
+
+function startViewersTick(): void {
+  stopViewersTick();
+  updateViewersTimes();
+  viewersTick = window.setInterval(updateViewersTimes, 1000);
+}
+
+function stopViewersTick(): void {
+  if (viewersTick) {
+    window.clearInterval(viewersTick);
+    viewersTick = undefined;
+  }
 }
 
 function closeSheets(): void {
   if (!refs) return;
   refs.picker.hidden = true;
   refs.viewers.hidden = true;
+  stopViewersTick();
 }
 
 function startTimer(): void {
@@ -848,6 +990,8 @@ function goPrev(): void {
 
 function closeViewer(): void {
   stopTimer();
+  stopLikeChannel();
+  stopViewersTick();
   closeSheets();
   hideShareMenu();
   if (refs) {

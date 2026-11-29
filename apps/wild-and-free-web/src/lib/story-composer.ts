@@ -588,6 +588,7 @@ async function publishStory(): Promise<void> {
     if (error || !data) throw error || new Error('No se pudo guardar la historia');
 
     playUiSound('success');
+    window.dispatchEvent(new CustomEvent('wg:story-created'));
     await onPublished?.(data as StoryRecord);
     closeComposer();
   } catch (error: any) {

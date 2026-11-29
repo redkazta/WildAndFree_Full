@@ -369,6 +369,7 @@ async function handleUpload(event: Event): Promise<void> {
   }
 
   await loadStoriesGrid();
+  window.dispatchEvent(new CustomEvent('wg:story-created'));
   void refs;
 }
 

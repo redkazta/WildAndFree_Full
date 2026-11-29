@@ -74,6 +74,8 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
 		<link rel="icon" type="image/png" href="/wg_logo.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<meta name="theme-color" content="#C98300" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{config.name}</title>
 		<slot name="head" />
@@ -955,6 +957,7 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 			import { initLayout } from '../lib/layout';
 			import { showToast } from '../lib/toast';
 			import { playUiSound } from '../lib/reaction-sounds';
+			import { initStoryNotifications } from '../lib/story-notifications';
 
 			// Disponible también para scripts inline (páginas con define:vars)
 			(window as any).WGToast = showToast;
@@ -998,8 +1001,15 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 			}, true);
 
 			initLayout();
+			void initStoryNotifications();
+			if ('serviceWorker' in navigator) {
+				window.addEventListener('load', () => {
+					navigator.serviceWorker.register('/sw.js').catch(() => {});
+				});
+			}
 			document.addEventListener('astro:after-swap', () => {
 				import('../lib/layout').then(({ initLayout }) => initLayout());
+				void initStoryNotifications();
 			});
 		</script>
 		<Analytics />

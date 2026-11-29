@@ -93,7 +93,21 @@ $$;
 REVOKE ALL ON FUNCTION public.get_story_viewers(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_story_viewers(UUID) TO authenticated;
 
--- 5) Aprovechar para que staff/admin reconozca los nombres nuevos de rol
+-- 5) Realtime para likes en vivo (notificaciones)
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime')
+     AND NOT EXISTS (
+       SELECT 1 FROM pg_publication_tables
+       WHERE pubname = 'supabase_realtime'
+         AND schemaname = 'public'
+         AND tablename = 'story_likes'
+     ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.story_likes;
+  END IF;
+END $$;
+
+-- 6) Aprovechar para que staff/admin reconozca los nombres nuevos de rol
 CREATE OR REPLACE FUNCTION public.is_staff_or_admin()
 RETURNS BOOLEAN
 LANGUAGE sql
