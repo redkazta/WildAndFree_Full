@@ -13,6 +13,7 @@ type Story = {
   caption?: string | null;
   text_content?: string | null;
   background?: string | null;
+  expires_at?: string | null;
   created_at: string;
 };
 
@@ -32,6 +33,8 @@ let pendingTitle = '';
 let modalRefs: Record<string, HTMLElement> | null = null;
 let viewerStories: Story[] = [];
 let viewerIndex = 0;
+let avatarEl: HTMLElement | null = null;
+let activeStories: Story[] = [];
 
 function esc(value: string): string {
   return String(value || '')
@@ -125,6 +128,16 @@ function ensureStyles(): void {
 .wg-hl-viewer-progress span { flex: 1; height: 2px; border-radius: 2px; background: rgba(255,255,255,.3); }
 .wg-hl-viewer-progress span.active { background: #fff; }
 .wg-hl-viewer-x { position: absolute; top: 16px; right: 16px; border: none; background: none; color: #fff; font-size: 28px; cursor: pointer; z-index: 3; }
+.ig-avatar-wrap--story { cursor: pointer; }
+.ig-avatar-wrap--story::before {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary, #C98300), var(--secondary, #8A0303));
+  z-index: 0;
+}
+.ig-avatar-wrap--story .ig-avatar { position: relative; z-index: 1; }
+@media (max-width: 768px) {
+  .ig-avatar-wrap--story::before { inset: -3px; }
+}
 @media (max-width: 600px) {
   .wg-hl-viewer-stage { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; }
   .wg-hl-viewer-text { font-size: 20px; padding: 20px; }
@@ -492,6 +505,48 @@ async function addStoryToHighlight(story: StoryRecord): Promise<void> {
 
   showToast('Historia publicada');
   await refreshRow();
+  await refreshActiveStories();
+}
+
+async function refreshActiveStories(): Promise<void> {
+  if (!avatarEl || !targetUserId) return;
+
+  const { data, error } = await supabase
+    .from('stories')
+    .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at')
+    .eq('user_id', targetUserId)
+    .gt('expires_at', new Date().toISOString())
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    console.warn('[highlights] No se pudieron cargar las historias activas:', error.message);
+    activeStories = [];
+    applyStoryRing();
+    return;
+  }
+
+  activeStories = (data || []) as Story[];
+  applyStoryRing();
+}
+
+function applyStoryRing(): void {
+  if (!avatarEl) return;
+  const wrap = avatarEl.closest('.ig-avatar-wrap') as HTMLElement | null;
+  const hasStories = activeStories.length > 0;
+  wrap?.classList.toggle('ig-avatar-wrap--story', hasStories);
+  avatarEl.title = hasStories ? 'Ver historias' : '';
+  avatarEl.style.cursor = hasStories ? 'pointer' : '';
+}
+
+function openStoriesViewer(stories: Story[]): void {
+  const playable = stories.filter((story) => Boolean(story.media_url || story.text_content));
+  if (!playable.length) return;
+
+  viewerStories = playable;
+  viewerIndex = 0;
+  const refs = ensureModal();
+  renderViewerStory();
+  refs.viewer.hidden = false;
 }
 
 async function openHighlight(highlightId: string): Promise<void> {
@@ -516,11 +571,7 @@ async function openHighlight(highlightId: string): Promise<void> {
     return;
   }
 
-  viewerStories = playable;
-  viewerIndex = 0;
-  const refs = ensureModal();
-  renderViewerStory();
-  refs.viewer.hidden = false;
+  openStoriesViewer(playable);
 }
 
 function renderViewerStory(): void {
@@ -593,5 +644,16 @@ export async function initHighlights(containerId: string, userId: string): Promi
   const me = data?.session?.user?.id || null;
   isOwner = Boolean(me && me === userId);
 
+  avatarEl = document.getElementById('ig-avatar');
+  if (avatarEl && avatarEl.dataset.storyBound !== '1') {
+    avatarEl.dataset.storyBound = '1';
+    avatarEl.addEventListener('click', () => {
+      if (activeStories.length === 0) return;
+      playUiSound('tap');
+      openStoriesViewer(activeStories);
+    });
+  }
+
+  await refreshActiveStories();
   await refreshRow();
 }

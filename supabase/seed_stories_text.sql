@@ -38,9 +38,9 @@ BEGIN
       INSERT INTO public.stories (user_id, media_url, text_content, background, created_at, expires_at)
       VALUES
         (r.id, NULL, textos[((i - 1) % 6) + 1], fondos[((i - 1) % 6) + 1],
-         NOW() - INTERVAL '2 days', NOW() + INTERVAL '22 hours'),
+         NOW() - INTERVAL '3 hours', NOW() + INTERVAL '21 hours'),
         (r.id, NULL, textos[(i % 6) + 1], fondos[(i % 6) + 1],
-         NOW() - INTERVAL '1 day', NOW() + INTERVAL '23 hours');
+         NOW() - INTERVAL '1 hour', NOW() + INTERVAL '23 hours');
 
       SELECT s.media_url INTO v_cover
       FROM public.stories s
