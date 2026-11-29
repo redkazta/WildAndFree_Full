@@ -136,7 +136,9 @@ function ensureStyles(): void {
   color: var(--primary, #C98300); font-size: 10px; font-weight: 900;
 }
 .sv-user { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.sv-user strong { color: #fff; font-size: 12px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sv-user strong, .sv-user a { color: #fff; font-size: 12px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+.sv-user a { cursor: pointer; }
+.sv-user a:hover, .sv-user a:focus-visible { text-decoration: underline; outline: none; }
 .sv-user span { color: rgba(255,255,255,.65); font-size: 10px; font-weight: 600; }
 .sv-icon-btn {
   margin-left: auto; width: 38px; height: 38px; border-radius: 50%;
@@ -273,7 +275,7 @@ function ensureViewer(): Refs {
       <div class="sv-top" data-sv-top>
         <div class="sv-avatar" data-sv-avatar></div>
         <div class="sv-user">
-          <strong data-sv-name></strong>
+          <a data-sv-name href="#"></a>
           <span data-sv-time></span>
         </div>
         <button type="button" class="sv-icon-btn" data-sv-close aria-label="Cerrar">✕</button>
@@ -355,6 +357,15 @@ function ensureViewer(): Refs {
   $('[data-sv-close]').addEventListener('click', (e) => { e.stopPropagation(); closeViewer(); });
   $('[data-sv-prev]').addEventListener('click', (e) => { e.stopPropagation(); goPrev(); });
   $('[data-sv-next]').addEventListener('click', (e) => { e.stopPropagation(); goNext(); });
+
+  // Tap en el nombre del autor: cerrar el visor y abrir su perfil.
+  r.name.addEventListener('click', (event: MouseEvent) => {
+    event.stopPropagation();
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const anchor = r.name as HTMLAnchorElement;
+    if (!anchor.getAttribute('href') || anchor.getAttribute('href') === '#') return;
+    closeViewer();
+  });
 
   r.stage.addEventListener('click', (event: MouseEvent) => {
     if (Date.now() - lastSwipeAt < 450) return;
@@ -535,7 +546,17 @@ async function renderStory(): Promise<void> {
 
   r.avatar.style.backgroundImage = group.user.avatar_url ? `url("${group.user.avatar_url}")` : '';
   r.avatar.textContent = group.user.avatar_url ? '' : ownerName.slice(0, 2).toUpperCase();
-  r.name.textContent = username;
+
+  const nameEl = r.name as HTMLAnchorElement;
+  nameEl.textContent = username;
+  if (group.user.username) {
+    nameEl.href = `/artista/${encodeURIComponent(group.user.username)}`;
+    nameEl.setAttribute('aria-label', `Ver perfil de @${group.user.username}`);
+  } else {
+    nameEl.removeAttribute('href');
+    nameEl.removeAttribute('aria-label');
+  }
+
   r.time.textContent = timeAgo(story.created_at);
   r.date.textContent = new Date(story.created_at).toLocaleDateString('es-MX', {
     day: '2-digit', month: 'short', year: 'numeric',
