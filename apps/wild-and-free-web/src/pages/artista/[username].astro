@@ -1371,6 +1371,10 @@ const followingCount = artist?.following ?? 0;
         .replace(/"/g, '&quot;');
     }
 
+    function escapeRegExp(value: string): string {
+      return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
     let profileAudio: HTMLAudioElement | null = null;
 
     function playProfileAudio(url: string, btn: HTMLElement): void {
@@ -1785,11 +1789,15 @@ const followingCount = artist?.following ?? 0;
           return { items: [], consumed: 0 };
         }
 
-        const items = data || [];
+        const rows = data || [];
+        // El ilike trae de más (@jangelcastanedap también matchea
+        // @jangelcastanedaperez). Solo dejamos menciones exactas.
+        const mentionRe = new RegExp(`@${escapeRegExp(username)}(?![a-zA-Z0-9._-])`, 'i');
+        const items = rows.filter((p: any) => mentionRe.test(String(p.content || '')));
         const counts = await fetchActivityCounts(items.map((p: any) => p.id));
         return {
           items: items.map((p: any) => ({ ...p, ...counts[p.id] })),
-          consumed: items.length,
+          consumed: rows.length,
         };
       }
 
@@ -2439,8 +2447,8 @@ const followingCount = artist?.following ?? 0;
       }
     }
 
-    // Show exclusive tab only when the OWNER can publish exclusive content,
-    // the visitor has permission OR is the owner, y además hay contenido real.
+    // Show exclusive tab only when there is published content the visitor can see
+    // (owner included). Un perfil sin exclusivos nunca muestra el candado.
     const exclusiveTab = document.querySelector('.exclusive-tab');
     if (exclusiveTab) {
       const ownerCanPublishExclusive = ['admin', 'staff', 'artist'].includes(profileOwnerRole);
@@ -2460,7 +2468,7 @@ const followingCount = artist?.following ?? 0;
         hasExclusiveContent = (count || 0) > 0;
       }
 
-      if (ownerCanPublishExclusive && canViewExclusive && (hasExclusiveContent || isOwner)) {
+      if (ownerCanPublishExclusive && canViewExclusive && hasExclusiveContent) {
         exclusiveTab.classList.remove('hidden-tab');
       } else {
         exclusiveTab.classList.add('hidden-tab');
