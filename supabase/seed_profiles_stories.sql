@@ -214,6 +214,98 @@ FROM (VALUES
 ) AS v(vieja, nueva)
 WHERE p.bio = v.vieja;
 
+-- Refuerzo: más historias, destacadas y publicaciones de ejemplo
+DO $$
+DECLARE
+  r RECORD;
+  i INTEGER := 0;
+  v_hl UUID;
+  more_story_imgs TEXT[] := ARRAY[
+    'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=700&q=80',
+    'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=700&q=80',
+    'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=700&q=80'
+  ];
+  more_post_imgs TEXT[] := ARRAY[
+    'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1493676304819-0d7a8d026dcf?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1521337581100-8ca9a73a5f79?w=800&h=800&fit=crop&q=80'
+  ];
+  more_posts TEXT[] := ARRAY[
+    'Ensayo abierto para la crew. Nos vemos el viernes. #WildGvng',
+    'Nuevas fechas y nuevo merch en camino. #WildGvngMX',
+    'Con @redkazta y @axelanistrox en el estudio. #Torreón',
+    'Gracias por el apoyo en el último show. #BandaSalvaje'
+  ];
+BEGIN
+  FOR r IN SELECT id FROM public.profiles ORDER BY created_at LOOP
+    i := i + 1;
+
+    -- 3 historias extra (hasta 6 por usuario)
+    IF (SELECT count(*) FROM public.stories WHERE user_id = r.id) < 6 THEN
+      INSERT INTO public.stories (user_id, media_url, created_at) VALUES
+        (r.id, more_story_imgs[((i - 1) % 3) + 1], NOW() - INTERVAL '30 hours'),
+        (r.id, more_story_imgs[(i % 3) + 1], NOW() - INTERVAL '18 hours'),
+        (r.id, more_story_imgs[((i + 1) % 3) + 1], NOW() - INTERVAL '4 hours');
+    END IF;
+
+    -- 4 publicaciones extra (hasta 8 por usuario)
+    IF (SELECT count(*) FROM public.crew_posts WHERE author_id = r.id) < 8 THEN
+      INSERT INTO public.crew_posts (author_id, content, image_url, post_type, status, published_at) VALUES
+        (r.id, more_posts[((i - 1) % 4) + 1], more_post_imgs[((i - 1) % 4) + 1], 'general', 'published', NOW() - INTERVAL '20 days'),
+        (r.id, more_posts[(i % 4) + 1], more_post_imgs[(i % 4) + 1], 'general', 'published', NOW() - INTERVAL '15 days'),
+        (r.id, more_posts[((i + 1) % 4) + 1], more_post_imgs[((i + 1) % 4) + 1], 'promotion', 'published', NOW() - INTERVAL '10 days'),
+        (r.id, more_posts[((i + 2) % 4) + 1], more_post_imgs[((i + 2) % 4) + 1], 'announcement', 'published', NOW() - INTERVAL '3 days');
+    END IF;
+
+    -- Destacadas extra: Backstage
+    IF NOT EXISTS (SELECT 1 FROM public.highlights WHERE user_id = r.id AND title = 'Backstage') THEN
+      v_hl := NULL;
+      INSERT INTO public.highlights (user_id, title, cover_url)
+      SELECT r.id, 'Backstage', s.media_url
+      FROM public.stories s
+      WHERE s.user_id = r.id
+      ORDER BY s.created_at ASC
+      OFFSET 1 LIMIT 1
+      RETURNING id INTO v_hl;
+
+      IF v_hl IS NOT NULL THEN
+        INSERT INTO public.highlight_stories (highlight_id, story_id, position)
+        SELECT v_hl, id, (row_number() OVER (ORDER BY created_at))::int - 1
+        FROM (
+          SELECT id, created_at FROM public.stories
+          WHERE user_id = r.id
+          ORDER BY created_at ASC
+          OFFSET 1 LIMIT 2
+        ) s;
+      END IF;
+    END IF;
+
+    -- Destacadas extra: Crew
+    IF NOT EXISTS (SELECT 1 FROM public.highlights WHERE user_id = r.id AND title = 'Crew') THEN
+      v_hl := NULL;
+      INSERT INTO public.highlights (user_id, title, cover_url)
+      SELECT r.id, 'Crew', s.media_url
+      FROM public.stories s
+      WHERE s.user_id = r.id
+      ORDER BY s.created_at DESC
+      LIMIT 1
+      RETURNING id INTO v_hl;
+
+      IF v_hl IS NOT NULL THEN
+        INSERT INTO public.highlight_stories (highlight_id, story_id, position)
+        SELECT v_hl, id, (row_number() OVER (ORDER BY created_at))::int - 1
+        FROM (
+          SELECT id, created_at FROM public.stories
+          WHERE user_id = r.id
+          ORDER BY created_at DESC
+          LIMIT 2
+        ) s;
+      END IF;
+    END IF;
+  END LOOP;
+END $$;
+
 -- Verificación
 SELECT
   (SELECT count(*) FROM public.profiles) AS perfiles,

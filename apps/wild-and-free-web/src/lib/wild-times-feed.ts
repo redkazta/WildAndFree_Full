@@ -235,11 +235,14 @@ export async function loadCrewFeed(filter = 'all', showSkeleton = true): Promise
 
     let myReactionByPost: Record<string, string> = {};
     let userReposts = new Set<string>();
+    let userSaves = new Set<string>();
     if (session?.user?.id) {
       const { data: myLikes } = await supabase.from('wall_likes').select('post_id, reaction_type').in('post_id', postIds).eq('user_id', session.user.id);
       const { data: myReposts } = await supabase.from('wall_reposts').select('post_id').in('post_id', postIds).eq('user_id', session.user.id);
+      const { data: mySaves } = await supabase.from('saved_posts').select('post_id').in('post_id', postIds).eq('user_id', session.user.id);
       if (myLikes) myLikes.forEach((l: any) => { myReactionByPost[l.post_id] = l.reaction_type || 'like'; });
       if (myReposts) myReposts.forEach((r: any) => userReposts.add(r.post_id));
+      if (mySaves) mySaves.forEach((s: any) => userSaves.add(s.post_id));
     }
 
     // reactionCounts[postId][reactionType] = n
@@ -281,6 +284,7 @@ export async function loadCrewFeed(filter = 'all', showSkeleton = true): Promise
         totalReactions,
         myReaction: myReactionByPost[p.id] || null,
         isReposted: userReposts.has(p.id),
+        isSaved: userSaves.has(p.id),
         canViewReactions,
       });
     }).join('') + `</div>`;
@@ -323,11 +327,14 @@ export async function loadCrewPost(postId: string): Promise<void> {
 
     let myReaction: string | null = null;
     let isReposted = false;
+    let isSaved = false;
     if (session?.user?.id) {
       const { data: myLikes } = await supabase.from('wall_likes').select('reaction_type').eq('post_id', postId).eq('user_id', session.user.id).maybeSingle();
       const { data: myRepost } = await supabase.from('wall_reposts').select('post_id').eq('post_id', postId).eq('user_id', session.user.id).maybeSingle();
+      const { data: mySave } = await supabase.from('saved_posts').select('post_id').eq('post_id', postId).eq('user_id', session.user.id).maybeSingle();
       myReaction = myLikes?.reaction_type || null;
       isReposted = !!myRepost;
+      isSaved = !!mySave;
     }
 
     const reactions: Record<string, number> = {};
@@ -354,6 +361,7 @@ export async function loadCrewPost(postId: string): Promise<void> {
       totalReactions,
       myReaction,
       isReposted,
+      isSaved,
       canViewReactions,
     }) + `</div>`;
 
@@ -365,7 +373,7 @@ export async function loadCrewPost(postId: string): Promise<void> {
   }
 }
 
-function renderCrewPost(p: any, meta: { reactions: Record<string, number>; comments: number; reposts: number; totalReactions: number; myReaction: string | null; isReposted: boolean; canViewReactions: boolean }): string {
+function renderCrewPost(p: any, meta: { reactions: Record<string, number>; comments: number; reposts: number; totalReactions: number; myReaction: string | null; isReposted: boolean; isSaved: boolean; canViewReactions: boolean }): string {
   const author = p.author || {};
   const avatar = author.avatar_url || '';
   const name = author.nombre || author.username || 'Crew';
@@ -459,6 +467,10 @@ function renderCrewPost(p: any, meta: { reactions: Record<string, number>; comme
           </button>
           <div class="share-menu" role="menu"></div>
         </div>
+        <button type="button" class="action-btn action-btn--icononly ${meta.isSaved ? 'action-btn--active' : ''}" data-action="save" data-post-id="${p.id}" aria-label="${meta.isSaved ? 'Quitar de guardados' : 'Guardar'}" title="${meta.isSaved ? 'Quitar de guardados' : 'Guardar'}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="${meta.isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.5"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>${meta.isSaved ? 'Guardado' : 'Guardar'}</span>
+        </button>
         <button class="action-btn ml-auto action-btn--go" data-action="go-post" data-link="${postUrl}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
           <span>Ir a publicación</span>
@@ -690,6 +702,40 @@ async function handleAction(btnLike: HTMLElement | Event): Promise<void> {
   } else if (action === 'opinions') {
     const postTitle = postEl.querySelector('.feed-card-title')?.textContent || 'Publicación';
     await openReactionsDialog(postId, postTitle);
+  } else if (action === 'save') {
+    const { data: existing } = await supabase
+      .from('saved_posts')
+      .select('post_id')
+      .eq('user_id', session.user.id)
+      .eq('post_id', postId)
+      .maybeSingle();
+
+    if (existing) {
+      const { error } = await supabase
+        .from('saved_posts')
+        .delete()
+        .eq('user_id', session.user.id)
+        .eq('post_id', postId);
+      if (error) {
+        showToast('No se pudo quitar de guardados.', { type: 'error' });
+        return;
+      }
+    } else {
+      const { error } = await supabase
+        .from('saved_posts')
+        .insert({ user_id: session.user.id, post_id: postId });
+      if (error) {
+        showToast('No se pudo guardar la publicación.', { type: 'error' });
+        return;
+      }
+    }
+
+    const nowSaved = !existing;
+    btn.classList.toggle('action-btn--active', nowSaved);
+    btn.querySelector('svg')?.setAttribute('fill', nowSaved ? 'currentColor' : 'none');
+    const label = btn.querySelector('span');
+    if (label) label.textContent = nowSaved ? 'Guardado' : 'Guardar';
+    playUiSound(nowSaved ? 'pop' : 'toggle');
   } else if (action === 'go-post') {
     window.location.href = btn.dataset.link || `${postTypePath('')}/${postShortId(postId)}`;
   } else if (action === 'share') {

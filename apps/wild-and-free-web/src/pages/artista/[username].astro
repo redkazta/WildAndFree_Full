@@ -153,13 +153,17 @@ const followingCount = artist?.following ?? 0;
     <!-- HEADER ESTILO INSTAGRAM -->
     <header class="ig-head">
       <div class="ig-avatar-wrap">
-        <div class="ig-avatar">
+        <div class="ig-avatar" id="ig-avatar">
           {artist.imagenes.profile ? (
             <img src={artist.imagenes.profile} alt={artist.nombre} />
           ) : (
             <span class="ig-avatar-initials">{artist.nombre.substring(0, 2).toUpperCase()}</span>
           )}
         </div>
+        <button type="button" class="ig-avatar-edit ig-owner-only" id="ig-avatar-edit" hidden title="Cambiar foto de perfil" aria-label="Cambiar foto de perfil">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/></svg>
+        </button>
+        <input type="file" id="ig-avatar-input" accept="image/png,image/jpeg,image/webp" hidden />
         <button type="button" class="ig-note" id="ig-note" hidden>
           <span class="ig-note-emoji" aria-hidden="true">💭</span>
           <span class="ig-note-text" id="ig-note-text">{artist.note || 'Nota...'}</span>
@@ -179,7 +183,7 @@ const followingCount = artist?.following ?? 0;
         </div>
 
         <div class="ig-stats">
-          <span><b>{posts.length}</b> publicaciones</span>
+          <span><b id="posts-count">{posts.length}</b> publicaciones</span>
           <button type="button" class="ig-stat-btn" data-list="followers"><b id="followers-count">{followerCount}</b> seguidores</button>
           <button type="button" class="ig-stat-btn" data-list="following"><b id="following-count">{followingCount}</b> seguidos</button>
         </div>
@@ -209,7 +213,7 @@ const followingCount = artist?.following ?? 0;
 
         <div class="ig-actions">
           <a href="/configuracion" class="ig-btn ig-owner-only" hidden>Editar perfil</a>
-          <a href="/perfil" class="ig-btn ig-owner-only" hidden>Ver archivo</a>
+          <button type="button" id="ig-archive-btn" class="ig-btn ig-owner-only" hidden>Ver archivo</button>
           <button id="follow-btn" class="ig-btn ig-btn--primary" hidden>Seguir</button>
           <button id="message-btn" class="ig-btn" hidden>Mensaje</button>
           <button id="share-btn" class="ig-btn">Compartir</button>
@@ -250,8 +254,17 @@ const followingCount = artist?.following ?? 0;
         <main class="ap-feed">
 
           <div class="feed-tabs">
-            <button class="feed-tab active" data-tab="feed" title="Publicaciones" aria-label="Publicaciones">
+            <button class="feed-tab active" data-activity="posts" title="Publicaciones" aria-label="Publicaciones">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            </button>
+            <button class="feed-tab ig-owner-only" data-activity="saved" title="Guardados" aria-label="Guardados" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            </button>
+            <button class="feed-tab ig-owner-only" data-activity="reposts" title="Reposts" aria-label="Reposts" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            </button>
+            <button class="feed-tab" data-activity="tagged" title="Etiquetas" aria-label="Etiquetas">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
             </button>
             {isArtistProfile && (
               <button class="feed-tab" data-tab="music" title="Música" aria-label="Música">
@@ -265,31 +278,15 @@ const followingCount = artist?.following ?? 0;
             )}
           </div>
 
-          <!-- Feed Tab -->
-          <div class="feed-content active" id="tab-feed">
-            {posts.length === 0 ? (
-              <div class="feed-empty">
-                <div class="empty-icon">📝</div>
-                <p class="empty-title">Aún no hay publicaciones</p>
-                <p class="empty-sub">{isArtistProfile ? 'Este artista no ha compartido contenido aún.' : 'Este usuario no ha compartido contenido aún.'}</p>
-              </div>
-            ) : (
-              <div class="ig-grid">
-                {posts.map(p => (
-                  <a class="ig-cell" href={`${postTypePath(p.post_type)}/${postShortId(p.id)}`} title={p.content?.slice(0, 90)}>
-                    {p.image_url ? (
-                      <img src={p.image_url} alt="" loading="lazy" />
-                    ) : (
-                      <span class="ig-cell-text">{p.content}</span>
-                    )}
-                    <span class="ig-cell-overlay">
-                      <span>❤️ {p.likes_count}</span>
-                      <span>💬 {p.comments_count}</span>
-                    </span>
-                  </a>
-                ))}
-              </div>
-            )}
+          <!-- Actividad del perfil -->
+          <div class="feed-content active" id="tab-activity">
+            <div class="ig-grid" id="ig-activity-grid"></div>
+            <div id="ig-activity-empty" class="feed-empty" hidden>
+              <div class="empty-icon">📝</div>
+              <p class="empty-title">Sin publicaciones</p>
+              <p class="empty-sub">Aquí aparecerá la actividad de este perfil.</p>
+            </div>
+            <div id="ig-activity-sentinel" class="ig-activity-sentinel" aria-hidden="true"></div>
           </div>
 
           <!-- Exclusive Content Tab -->
@@ -761,6 +758,18 @@ const followingCount = artist?.following ?? 0;
   }
   .ig-avatar img { width: 100%; height: 100%; object-fit: cover; }
   .ig-avatar-initials { font-size: 3rem; font-weight: 900; color: var(--primary); }
+  .ig-avatar-edit {
+    position: absolute; right: 2px; bottom: 2px;
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--primary); border: 2px solid var(--bg);
+    color: #000; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 3;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+    transition: transform 0.15s;
+    font-family: inherit;
+  }
+  .ig-avatar-edit:hover { transform: scale(1.08); }
+  .ig-avatar-edit[hidden] { display: none !important; }
 
   /* Burbuja de nota sobre la foto */
   .ig-note {
@@ -840,9 +849,9 @@ const followingCount = artist?.following ?? 0;
   .ig-stat-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
   .ig-identity { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 14px; }
   .ig-chip {
-    padding: 2px 8px; border-radius: 99px;
+    padding: 3px 10px; border-radius: 99px;
     background: var(--primary-soft, rgba(201,131,0,0.15)); color: var(--primary);
-    font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;
+    font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;
   }
   .ig-chip--fan { background: var(--bg-hover); color: var(--text-muted); }
   .ig-bio {
@@ -933,12 +942,14 @@ const followingCount = artist?.following ?? 0;
     cursor: pointer;
   }
   .feed-tab svg { width: 23px; height: 23px; }
+  .feed-tab[hidden] { display: none !important; }
   .feed-tab:hover { color: var(--text); }
   .feed-tab.active {
     color: var(--text);
     border-bottom-color: var(--text);
     background: transparent;
   }
+  .ig-activity-sentinel { height: 1px; }
 
   /* Diálogo de nota */
   .ig-note-dialog {
@@ -1115,6 +1126,37 @@ const followingCount = artist?.following ?? 0;
     font-size: 11px; color: var(--text-muted);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
+
+  /* Grid de actividad creado por JS */
+  .ig-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .ig-cell {
+    position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 6px;
+    background: var(--bg-card); border: 1px solid var(--border-faint);
+    display: flex; align-items: center; justify-content: center;
+    text-decoration: none;
+  }
+  .ig-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ig-cell-text {
+    padding: 14px; font-size: 12px; line-height: 1.5; color: var(--text-secondary);
+    display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .ig-cell-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    gap: 16px; background: rgba(0,0,0,0.5); color: #fff; font-size: 12px; font-weight: 800;
+    opacity: 0; transition: opacity 0.18s ease;
+  }
+  .ig-cell:hover .ig-cell-overlay { opacity: 1; }
+  .ig-cell.pf-skeleton { background: var(--bg-card); border-color: var(--border-faint); }
+  .ig-cell.pf-skeleton::after {
+    content: '';
+    position: absolute; inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, var(--bg-hover), transparent);
+    animation: pf-shimmer 1.2s infinite;
+  }
+  @keyframes pf-shimmer { 100% { transform: translateX(100%); } }
+  .ig-mention { color: var(--primary); font-weight: 700; text-decoration: none; }
+  .ig-mention:hover { text-decoration: underline; }
 </style>
 
 <script>
@@ -1122,6 +1164,8 @@ const followingCount = artist?.following ?? 0;
   import { initHighlights } from '../../lib/highlights';
   import { playUiSound } from '../../lib/reaction-sounds';
   import { showToast } from '../../lib/toast';
+  import { renderMentions } from '../../lib/mentions';
+  import { postTypePath, postShortId } from '../../lib/slug';
 
   (async function() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -1140,6 +1184,55 @@ const followingCount = artist?.following ?? 0;
       });
       const shareBtnOwner = document.getElementById('share-btn');
       if (shareBtnOwner) shareBtnOwner.hidden = true;
+
+      // Lápiz para cambiar la foto de perfil
+      const avatarEdit = document.getElementById('ig-avatar-edit');
+      const avatarInput = document.getElementById('ig-avatar-input') as HTMLInputElement | null;
+      avatarEdit?.addEventListener('click', () => avatarInput?.click());
+      avatarInput?.addEventListener('change', async () => {
+        const file = avatarInput.files?.[0];
+        if (!file || !currentUserId) return;
+
+        const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+        const path = `${currentUserId}/avatar-${Date.now()}.${ext}`;
+        const { error: uploadError } = await supabase.storage
+          .from('avatars')
+          .upload(path, file, { upsert: true });
+
+        if (uploadError) {
+          playUiSound('error');
+          showToast('No se pudo subir la foto.', { type: 'error' });
+          return;
+        }
+
+        const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path);
+        const { error: updateError } = await supabase
+          .from('profiles')
+          .update({ avatar_url: publicUrl })
+          .eq('id', currentUserId);
+
+        if (updateError) {
+          playUiSound('error');
+          showToast('No se pudo guardar la foto.', { type: 'error' });
+          return;
+        }
+
+        const avatarBox = document.getElementById('ig-avatar');
+        if (avatarBox) {
+          let img = avatarBox.querySelector('img');
+          if (!img) {
+            img = document.createElement('img');
+            img.alt = '';
+            avatarBox.appendChild(img);
+          }
+          img.src = publicUrl;
+          avatarBox.querySelector('.ig-avatar-initials')?.remove();
+        }
+
+        avatarInput.value = '';
+        playUiSound('success');
+        showToast('Foto actualizada');
+      });
     }
 
     // ── NOTA SOBRE LA FOTO ──
@@ -1198,17 +1291,304 @@ const followingCount = artist?.following ?? 0;
       document.querySelector('.ig-actions')?.appendChild(erpShortcut);
     }
 
-    // Tabs
-    document.querySelectorAll('.feed-tab').forEach(tab => {
-      tab.addEventListener('click', function() {
+    // ── BIO CON MENCIONES (siempre al día) ──
+    const bioEl = document.querySelector('.ig-bio') as HTMLElement | null;
+    if (bioEl && profileOwnerId) {
+      const { data: freshProfile } = await supabase
+        .from('profiles')
+        .select('bio')
+        .eq('id', profileOwnerId)
+        .maybeSingle();
+      const freshBio = (freshProfile?.bio || '').trim();
+      if (freshBio) renderMentions(bioEl, freshBio);
+    }
+
+    // Contador de publicaciones en vivo
+    const postsCountEl = document.getElementById('posts-count');
+    if (postsCountEl && profileOwnerId) {
+      const { count } = await supabase
+        .from('crew_posts')
+        .select('*', { count: 'exact', head: true })
+        .eq('author_id', profileOwnerId)
+        .eq('status', 'published');
+      if (typeof count === 'number') postsCountEl.textContent = String(count);
+    }
+
+    // Tabs de contenido
+    type ActivityKind = 'posts' | 'saved' | 'reposts' | 'tagged';
+
+    const activityGrid = document.getElementById('ig-activity-grid');
+    const activityEmpty = document.getElementById('ig-activity-empty');
+    const activitySentinel = document.getElementById('ig-activity-sentinel');
+    const PAGE_SIZE = 3;
+
+    let activityKind: ActivityKind = 'posts';
+    let activityOffset = 0;
+    let activityLoading = false;
+    let activityDone = false;
+    let activityToken = 0;
+
+    const ACTIVITY_EMPTY: Record<ActivityKind, { icon: string; title: string; sub: string }> = {
+      posts: { icon: '📝', title: 'Sin publicaciones', sub: 'Aún no hay publicaciones en este perfil.' },
+      saved: { icon: '🔖', title: 'Sin guardados', sub: 'Guarda publicaciones para verlas aquí.' },
+      reposts: { icon: '🔄', title: 'Sin reposts', sub: 'Cuando repostees algo aparecerá aquí.' },
+      tagged: { icon: '🏷️', title: 'Sin etiquetas', sub: 'Aquí aparecerán las publicaciones donde te mencionen.' },
+    };
+
+    function activitySkeletons(count = PAGE_SIZE): void {
+      if (!activityGrid) return;
+      for (let i = 0; i < count; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'ig-cell pf-skeleton';
+        activityGrid.appendChild(cell);
+      }
+    }
+
+    function clearActivitySkeletons(): void {
+      activityGrid?.querySelectorAll('.pf-skeleton').forEach((el) => el.remove());
+    }
+
+    function showActivityEmpty(kind: ActivityKind): void {
+      if (!activityEmpty) return;
+      const meta = ACTIVITY_EMPTY[kind];
+      activityEmpty.innerHTML = '';
+
+      const icon = document.createElement('div');
+      icon.className = 'empty-icon';
+      icon.textContent = meta.icon;
+
+      const title = document.createElement('p');
+      title.className = 'empty-title';
+      title.textContent = meta.title;
+
+      const sub = document.createElement('p');
+      sub.className = 'empty-sub';
+      sub.textContent = meta.sub;
+
+      activityEmpty.append(icon, title, sub);
+      activityEmpty.hidden = false;
+    }
+
+    function renderActivityCell(post: any): HTMLElement {
+      const cell = document.createElement('a');
+      cell.className = 'ig-cell';
+      cell.href = `${postTypePath(post.post_type)}/${postShortId(post.id)}`;
+      cell.title = (post.content || '').slice(0, 90);
+
+      if (post.image_url) {
+        const img = document.createElement('img');
+        img.src = post.image_url;
+        img.alt = '';
+        img.loading = 'lazy';
+        cell.appendChild(img);
+      } else {
+        const text = document.createElement('span');
+        text.className = 'ig-cell-text';
+        text.textContent = post.content || 'Publicación';
+        cell.appendChild(text);
+      }
+
+      const overlay = document.createElement('span');
+      overlay.className = 'ig-cell-overlay';
+      const likes = document.createElement('span');
+      likes.textContent = `❤️ ${Number(post.likes_count) || 0}`;
+      const comments = document.createElement('span');
+      comments.textContent = `💬 ${Number(post.comments_count) || 0}`;
+      overlay.append(likes, comments);
+      cell.appendChild(overlay);
+
+      return cell;
+    }
+
+    async function fetchActivityCounts(ids: string[]): Promise<Record<string, { likes_count: number; comments_count: number }>> {
+      const result: Record<string, { likes_count: number; comments_count: number }> = {};
+      ids.forEach((id) => { result[id] = { likes_count: 0, comments_count: 0 }; });
+      if (ids.length === 0) return result;
+
+      const [likes, comments] = await Promise.all([
+        supabase.from('wall_likes').select('post_id').in('post_id', ids),
+        supabase.from('wall_comments').select('post_id').in('post_id', ids).is('deleted_at', null),
+      ]);
+
+      (likes.data || []).forEach((row: any) => {
+        if (result[row.post_id]) result[row.post_id].likes_count += 1;
+      });
+      (comments.data || []).forEach((row: any) => {
+        if (result[row.post_id]) result[row.post_id].comments_count += 1;
+      });
+
+      return result;
+    }
+
+    async function fetchActivityPage(
+      kind: ActivityKind,
+      offset: number,
+      limit: number
+    ): Promise<{ items: any[]; consumed: number }> {
+      if (!profileOwnerId) return { items: [], consumed: 0 };
+
+      if (kind === 'posts') {
+        const { data, error } = await supabase.rpc('get_crew_feed', {
+          p_author_id: profileOwnerId,
+          p_limit: limit,
+          p_offset: offset,
+          p_user_id: currentUserId || null,
+        });
+        if (error) {
+          console.warn('[perfil] posts:', error.message);
+          return { items: [], consumed: 0 };
+        }
+        const items = data || [];
+        return { items, consumed: items.length };
+      }
+
+      if (kind === 'tagged') {
+        const username = root?.dataset.artistUsername || '';
+        if (!username) return { items: [], consumed: 0 };
+
+        const { data, error } = await supabase
+          .from('crew_posts')
+          .select('*')
+          .eq('status', 'published')
+          .ilike('content', `%@${username}%`)
+          .order('published_at', { ascending: false })
+          .range(offset, offset + limit - 1);
+
+        if (error) {
+          console.warn('[perfil] tagged:', error.message);
+          return { items: [], consumed: 0 };
+        }
+
+        const items = data || [];
+        const counts = await fetchActivityCounts(items.map((p: any) => p.id));
+        return {
+          items: items.map((p: any) => ({ ...p, ...counts[p.id] })),
+          consumed: items.length,
+        };
+      }
+
+      const table = kind === 'saved' ? 'saved_posts' : 'wall_reposts';
+      const { data: rows, error } = await supabase
+        .from(table)
+        .select('post_id, created_at')
+        .eq('user_id', profileOwnerId)
+        .order('created_at', { ascending: false })
+        .range(offset, offset + limit - 1);
+
+      if (error) {
+        console.warn('[perfil] ' + kind + ':', error.message);
+        return { items: [], consumed: 0 };
+      }
+
+      const ids = (rows || []).map((r: any) => r.post_id).filter(Boolean);
+      if (ids.length === 0) return { items: [], consumed: 0 };
+
+      const { data: posts } = await supabase
+        .from('crew_posts')
+        .select('*')
+        .in('id', ids)
+        .eq('status', 'published');
+
+      const byId = new Map((posts || []).map((p: any) => [p.id, p]));
+      const ordered = ids.map((id: string) => byId.get(id)).filter(Boolean) as any[];
+      const counts = await fetchActivityCounts(ids);
+
+      return {
+        items: ordered.map((p) => ({ ...p, ...counts[p.id] })),
+        consumed: ids.length,
+      };
+    }
+
+    async function loadActivity(kind: ActivityKind, reset: boolean): Promise<void> {
+      if (!activityGrid) return;
+
+      if (reset) {
+        activityToken++;
+        activityKind = kind;
+        activityOffset = 0;
+        activityDone = false;
+        activityLoading = false;
+        activityGrid.innerHTML = '';
+        if (activityEmpty) activityEmpty.hidden = true;
+        activitySkeletons();
+      }
+
+      if (activityLoading || activityDone) return;
+      activityLoading = true;
+      const token = activityToken;
+
+      if (activityGrid.querySelectorAll('.pf-skeleton').length === 0) {
+        activitySkeletons();
+      }
+
+      const { items, consumed } = await fetchActivityPage(kind, activityOffset, PAGE_SIZE);
+      if (token !== activityToken) return;
+
+      clearActivitySkeletons();
+
+      if (items.length === 0) {
+        activityDone = true;
+        activityLoading = false;
+        if (activityOffset === 0) showActivityEmpty(kind);
+        return;
+      }
+
+      items.forEach((post) => activityGrid.appendChild(renderActivityCell(post)));
+      activityOffset += consumed;
+      if (consumed < PAGE_SIZE) activityDone = true;
+      activityLoading = false;
+
+      if (!activityDone) {
+        requestAnimationFrame(() => {
+          if (!activitySentinel) return;
+          const rect = activitySentinel.getBoundingClientRect();
+          if (rect.top < window.innerHeight + 300) void loadActivity(kind, false);
+        });
+      }
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('.feed-tab[data-activity]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const kind = tab.dataset.activity as ActivityKind | undefined;
+        if (!kind) return;
         playUiSound('tap');
-        document.querySelectorAll('.feed-tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.feed-content').forEach(c => c.classList.remove('active'));
-        this.classList.add('active');
-        const target = document.getElementById('tab-' + this.dataset.tab);
+        document.querySelectorAll('.feed-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        document.querySelectorAll('.feed-content').forEach((c) => c.classList.remove('active'));
+        document.getElementById('tab-activity')?.classList.add('active');
+        void loadActivity(kind, true);
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('.feed-tab[data-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        playUiSound('tap');
+        document.querySelectorAll('.feed-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        document.querySelectorAll('.feed-content').forEach((c) => c.classList.remove('active'));
+        const target = document.getElementById('tab-' + tab.dataset.tab);
         if (target) target.classList.add('active');
       });
     });
+
+    document.getElementById('ig-archive-btn')?.addEventListener('click', () => {
+      const savedTab = document.querySelector<HTMLButtonElement>('.feed-tab[data-activity="saved"]');
+      if (savedTab) {
+        savedTab.click();
+        savedTab.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+
+    if (activitySentinel) {
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting) && !activityLoading && !activityDone) {
+          void loadActivity(activityKind, false);
+        }
+      }, { rootMargin: '300px' });
+      observer.observe(activitySentinel);
+    }
+
+    void loadActivity('posts', true);
 
     // Compartir: solo copia el enlace
     const shareBtn = document.getElementById('share-btn');
