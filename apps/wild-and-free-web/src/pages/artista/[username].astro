@@ -1517,6 +1517,15 @@ const followingCount = artist?.following ?? 0;
         playUiSound('success');
         showToast('Foto actualizada');
       });
+    } else {
+      // En perfiles ajenos, nunca mostrar acciones de dueño (aunque el DOM
+      // venga de una navegación previa o de caché).
+      document.querySelectorAll('.ig-owner-only').forEach((el) => {
+        (el as HTMLElement).hidden = true;
+      });
+      document.querySelectorAll('.feed-tab[data-activity="saved"], .feed-tab[data-activity="reposts"]').forEach((tab) => {
+        tab.classList.remove('active');
+      });
     }
 
     // ── NOTA SOBRE LA FOTO ──
@@ -1726,18 +1735,26 @@ const followingCount = artist?.following ?? 0;
       if (!profileOwnerId) return { items: [], consumed: 0 };
 
       if (kind === 'posts') {
-        const { data, error } = await supabase.rpc('get_crew_feed', {
-          p_author_id: profileOwnerId,
-          p_limit: limit,
-          p_offset: offset,
-          p_user_id: currentUserId || null,
-        });
+        // Consulta directa: más confiable que el RPC para la rejilla del perfil.
+        const { data, error } = await supabase
+          .from('crew_posts')
+          .select('*')
+          .eq('author_id', profileOwnerId)
+          .eq('status', 'published')
+          .order('published_at', { ascending: false })
+          .range(offset, offset + limit - 1);
+
         if (error) {
           console.warn('[perfil] posts:', error.message);
           return { items: [], consumed: 0 };
         }
+
         const items = data || [];
-        return { items, consumed: items.length };
+        const counts = await fetchActivityCounts(items.map((p: any) => p.id));
+        return {
+          items: items.map((p: any) => ({ ...p, ...counts[p.id] })),
+          consumed: items.length,
+        };
       }
 
       if (kind === 'tagged') {
