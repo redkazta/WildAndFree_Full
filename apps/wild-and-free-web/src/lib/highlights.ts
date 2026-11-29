@@ -354,7 +354,13 @@ async function handleUpload(event: Event): Promise<void> {
     .upload(path, file, { contentType: file.type, upsert: false });
 
   if (uploadError) {
-    showToast('No se pudo subir la imagen', { type: 'error' });
+    const message = uploadError.message || '';
+    showToast(
+      /bucket/i.test(message) || /not found/i.test(message)
+        ? 'Falta el bucket "stories" en Supabase. Corre 20261202_storage_buckets.sql'
+        : 'No se pudo subir la imagen',
+      { type: 'error' }
+    );
     return;
   }
 

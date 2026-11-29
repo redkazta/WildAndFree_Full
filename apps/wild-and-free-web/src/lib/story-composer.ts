@@ -67,6 +67,9 @@ function ensureStyles(): void {
   background: #000; border-radius: 16px; overflow: hidden; touch-action: none; }
 .wg-story-stage video,
 .wg-story-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wg-story-stage video[hidden],
+.wg-story-photo[hidden],
+.wg-story-gradient[hidden] { display: none !important; }
 .wg-story-stage video.mirror { transform: scaleX(-1); }
 .wg-story-gradient { position: absolute; inset: 0; }
 .wg-story-overlays { position: absolute; inset: 0; }
@@ -118,9 +121,45 @@ function ensureStyles(): void {
 .wg-story-gradients button { flex: 0 0 auto; width: 54px; height: 54px; border-radius: 10px;
   border: 2px solid rgba(255,255,255,.35); cursor: pointer; }
 @media (max-width: 600px) {
-  .wg-story { padding: 8px; gap: 8px; }
-  .wg-story-stage { width: min(96vw, calc(66dvh * 9 / 16)); }
-  .wg-story-toolbar button { min-width: 48px; padding: 6px 8px; }
+  .wg-story { display: block; padding: 0; gap: 0; }
+  .wg-story-stage {
+    width: 100vw; height: 100dvh; max-height: none;
+    aspect-ratio: auto; border-radius: 0;
+  }
+  .wg-story-top { top: calc(10px + env(safe-area-inset-top)); }
+  .wg-story-shutter { bottom: calc(104px + env(safe-area-inset-bottom)); }
+  .wg-story-hint { bottom: calc(174px + env(safe-area-inset-bottom)); }
+  .wg-story-panel { bottom: calc(104px + env(safe-area-inset-bottom)); left: 8px; right: 8px; }
+  .wg-story-toolbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: flex; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start;
+    max-width: none; gap: 6px;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, rgba(0,0,0,.88), rgba(0,0,0,.35));
+  }
+  .wg-story-toolbar button { flex: 0 0 auto; min-width: 54px; padding: 7px 8px; }
+  .wg-story-toolbar button span { font-size: 8px; }
+}
+@media (min-width: 900px) {
+  .wg-story {
+    display: grid; grid-template-columns: minmax(0, 500px) 220px;
+    gap: 24px; align-items: center; justify-content: center; padding: 28px;
+  }
+  .wg-story-stage {
+    width: min(500px, calc((100dvh - 56px) * 9 / 16));
+    max-height: calc(100dvh - 56px);
+    border-radius: 20px;
+    box-shadow: 0 30px 90px rgba(0,0,0,.65);
+  }
+  .wg-story-toolbar {
+    flex-direction: column; align-items: stretch; max-width: 220px; gap: 8px;
+  }
+  .wg-story-toolbar button {
+    flex-direction: row; justify-content: flex-start; gap: 10px;
+    min-width: 0; padding: 11px 14px; font-size: 12px;
+  }
+  .wg-story-toolbar button span { font-size: 10px; }
+  .wg-story-toolbar button.is-primary { order: 99; }
 }
 `;
   document.head.appendChild(style);
@@ -255,13 +294,23 @@ function ensureComposer(): void {
       showToast('Solo se aceptan imágenes', { type: 'error' });
       return;
     }
+    if (file.size > 20 * 1024 * 1024) {
+      showToast('La imagen no puede pesar más de 20 MB', { type: 'error' });
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       photoDataUrl = String(reader.result || '');
       stopCamera();
       showBackground('image');
       setHint('Agrega texto o stickers, o publica así');
+      playUiSound('pop');
     };
+    reader.onerror = () => {
+      showToast('No se pudo leer la imagen', { type: 'error' });
+      setHint('Elige otra foto o usa la cámara');
+    };
+    setHint('Cargando foto…');
     reader.readAsDataURL(file);
   });
 
@@ -561,7 +610,13 @@ async function publishStory(): Promise<void> {
       .from('stories')
       .upload(path, blob, { contentType: 'image/jpeg', upsert: false });
 
-    if (uploadError) throw uploadError;
+    if (uploadError) {
+      const message = uploadError.message || '';
+      if (/bucket/i.test(message) || /not found/i.test(message)) {
+        throw new Error('Falta el bucket "stories" en Supabase. Corre la migración 20261202_storage_buckets.sql');
+      }
+      throw uploadError;
+    }
 
     const { data: publicData } = supabase.storage.from('stories').getPublicUrl(path);
     const mediaUrl = publicData?.publicUrl || null;
@@ -636,6 +691,7 @@ export function openStoryComposer(
 
   root.hidden = false;
   document.body.style.overflow = 'hidden';
+  window.requestAnimationFrame(() => renderOverlays());
 
   const isTouch = window.matchMedia('(pointer: coarse)').matches;
   if (isTouch) {
