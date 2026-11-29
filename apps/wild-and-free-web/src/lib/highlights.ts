@@ -67,6 +67,19 @@ function ensureStyles(): void {
   align-items: center; gap: 8px; padding: 0; border: none; background: none;
   color: inherit; font: inherit; cursor: pointer;
 }
+.wg-hl-item--sk { pointer-events: none; }
+.wg-hl-skel {
+  background: linear-gradient(90deg, rgba(255,255,255,0.05) 20%, rgba(255,255,255,0.18) 50%, rgba(255,255,255,0.05) 80%);
+  background-size: 220% 100%;
+  animation: wg-hl-shimmer 1.2s linear infinite;
+}
+.wg-hl-skel-label {
+  width: 58px; height: 9px; border-radius: 6px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.05) 20%, rgba(255,255,255,0.16) 50%, rgba(255,255,255,0.05) 80%);
+  background-size: 220% 100%;
+  animation: wg-hl-shimmer 1.2s linear infinite;
+}
+@keyframes wg-hl-shimmer { 0% { background-position: 140% 0; } 100% { background-position: -140% 0; } }
 .wg-hl-ring {
   width: 76px; height: 76px; border-radius: 50%; padding: 3px;
   background: linear-gradient(135deg, var(--primary, #C98300), var(--secondary, #8A0303));
@@ -430,6 +443,15 @@ async function loadHighlights(userId: string): Promise<Highlight[]> {
   return (data || []) as Highlight[];
 }
 
+function renderSkeletonRow(): void {
+  if (!container) return;
+  const item = `<div class="wg-hl-item wg-hl-item--sk">
+      <span class="wg-hl-ring wg-hl-skel"></span>
+      <span class="wg-hl-skel-label"></span>
+    </div>`;
+  container.innerHTML = `<div class="wg-hl-row">${item.repeat(6)}</div>`;
+}
+
 function renderRow(highlights: Highlight[]): void {
   if (!container) return;
 
@@ -739,6 +761,7 @@ export async function initHighlights(containerId: string, userId: string): Promi
   targetUserId = userId;
   ensureStyles();
   ensureModal();
+  renderSkeletonRow();
 
   const { data } = await supabase.auth.getSession();
   const me = data?.session?.user?.id || null;
