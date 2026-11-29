@@ -8,6 +8,7 @@ import {
   storyNotificationPermission,
   storyNotificationsSupported,
 } from './story-notifications';
+import { getSeenStoryIdsLocal } from './story-seen';
 
 const STYLE_ID = 'wg-story-feed-style';
 const PROFILE_FIELDS = 'id, username, nombre, avatar_url';
@@ -128,7 +129,7 @@ async function fetchActiveStories(userIds: string[]): Promise<StoryItem[]> {
 }
 
 async function fetchSeenIds(storyIds: string[], meId: string): Promise<Set<string>> {
-  const seen = new Set<string>();
+  const seen = getSeenStoryIdsLocal(storyIds);
   if (!storyIds.length) return seen;
 
   for (let i = 0; i < storyIds.length; i += 100) {

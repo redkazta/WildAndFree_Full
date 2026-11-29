@@ -6,6 +6,7 @@ import { showToast } from './toast';
 import { playUiSound } from './reaction-sounds';
 import { openStoryComposer, type StoryRecord } from './story-composer';
 import { openStoryViewer, type StoryUser } from './story-viewer';
+import { getSeenStoryIdsLocal } from './story-seen';
 
 type Story = {
   id: string;
@@ -39,6 +40,7 @@ let activeStories: Story[] = [];
 let ownerProfile: StoryUser | null = null;
 let viewerId: string | null = null;
 let activeStoriesSeen = false;
+let seenHighlightIds = new Set<string>();
 
 function esc(value: string): string {
   return String(value || '')
@@ -73,6 +75,9 @@ function ensureStyles(): void {
   width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
   border: 3px solid var(--bg, #000); display: block;
 }
+.wg-hl-ring--seen { background: rgba(255, 255, 255, 0.7); }
+[data-theme="light"] .wg-hl-ring--seen { background: rgba(0, 0, 0, 0.3); }
+.wg-hl-ring--seen img, .wg-hl-ring--seen .wg-hl-placeholder { opacity: 0.82; }
 .wg-hl-placeholder {
   width: 100%; height: 100%; border-radius: 50%; border: 3px solid var(--bg, #000);
   background: var(--bg-card, #111); display: flex; align-items: center; justify-content: center;
@@ -450,7 +455,7 @@ function renderRow(highlights: Highlight[]): void {
     .map(
       (highlight) => `
       <button type="button" class="wg-hl-item" data-hl-open="${esc(highlight.id)}">
-        <span class="wg-hl-ring">
+        <span class="wg-hl-ring${seenHighlightIds.has(highlight.id) ? ' wg-hl-ring--seen' : ''}">
           ${highlight.cover_url ? `<img src="${esc(highlight.cover_url)}" alt="${esc(highlight.title)}" loading="lazy" />` : '<span class="wg-hl-placeholder">★</span>'}
         </span>
         <span class="wg-hl-label">${esc(highlight.title)}</span>
@@ -477,7 +482,49 @@ function renderRow(highlights: Highlight[]): void {
 
 async function refreshRow(): Promise<void> {
   const highlights = await loadHighlights(targetUserId);
+  await loadSeenHighlights(highlights);
   renderRow(highlights);
+}
+
+async function loadSeenHighlights(highlights: Highlight[]): Promise<void> {
+  seenHighlightIds = new Set();
+  if (!viewerId || viewerId === targetUserId || highlights.length === 0) return;
+
+  const { data: items, error } = await supabase
+    .from('highlight_stories')
+    .select('highlight_id, story_id')
+    .in('highlight_id', highlights.map((highlight) => highlight.id));
+
+  if (error || !items || items.length === 0) return;
+
+  const byHighlight = new Map<string, string[]>();
+  const allStoryIds: string[] = [];
+  items.forEach((item: any) => {
+    if (!item.highlight_id || !item.story_id) return;
+    if (!byHighlight.has(item.highlight_id)) byHighlight.set(item.highlight_id, []);
+    byHighlight.get(item.highlight_id)!.push(item.story_id);
+    allStoryIds.push(item.story_id);
+  });
+
+  const uniqueStoryIds = Array.from(new Set(allStoryIds));
+  const seen = getSeenStoryIdsLocal(uniqueStoryIds);
+
+  for (let i = 0; i < uniqueStoryIds.length; i += 100) {
+    const chunk = uniqueStoryIds.slice(i, i + 100);
+    const { data: views } = await supabase
+      .from('story_views')
+      .select('story_id')
+      .eq('viewer_id', viewerId)
+      .in('story_id', chunk);
+    (views || []).forEach((row: any) => seen.add(row.story_id));
+  }
+
+  byHighlight.forEach((storyIdsForHighlight, highlightId) => {
+    const unique = Array.from(new Set(storyIdsForHighlight));
+    if (unique.length > 0 && unique.every((storyId) => seen.has(storyId))) {
+      seenHighlightIds.add(highlightId);
+    }
+  });
 }
 
 async function addStoryToHighlight(story: StoryRecord): Promise<void> {
@@ -547,15 +594,17 @@ async function refreshActiveStories(): Promise<void> {
   activeStoriesSeen = false;
   if (viewerId && viewerId !== targetUserId && activeStories.length > 0) {
     try {
+      const storyIds = activeStories.map((story) => story.id);
+      const seen = getSeenStoryIdsLocal(storyIds);
       const { data: views, error } = await supabase
         .from('story_views')
         .select('story_id')
         .eq('viewer_id', viewerId)
-        .in('story_id', activeStories.map((story) => story.id));
+        .in('story_id', storyIds);
       if (!error) {
-        const seen = new Set((views || []).map((row: any) => row.story_id));
-        activeStoriesSeen = activeStories.every((story) => seen.has(story.id));
+        (views || []).forEach((row: any) => seen.add(row.story_id));
       }
+      activeStoriesSeen = activeStories.every((story) => seen.has(story.id));
     } catch (err) {
       console.warn('[highlights] No se pudieron leer las vistas:', err);
     }

@@ -9,6 +9,7 @@ import {
   storyNotificationPermission,
   storyNotificationsSupported,
 } from './story-notifications';
+import { markStorySeenLocal } from './story-seen';
 
 export type StoryItem = {
   id: string;
@@ -64,6 +65,8 @@ let viewersTick: number | undefined;
 let likeChannel: any = null;
 let likeChannelStoryId: string | null = null;
 const viewersCache = new Map<string, { at: number; viewers: any[] }>();
+const mediaAspectCache = new Map<string, number>();
+let currentMediaAspect = 9 / 16;
 
 function esc(value: string): string {
   return String(value || '')
@@ -146,8 +149,8 @@ function ensureStyles(): void {
   color: rgba(255,255,255,.9); font-size: 10px; font-weight: 700;
 }
 .sv-caption {
-  position: absolute; left: 12px; right: 12px; bottom: 118px; z-index: 6;
-  padding: 9px 12px; border-radius: 10px; background: rgba(0,0,0,.55);
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 118px; z-index: 6;
+  width: min(92%, 620px); padding: 9px 12px; border-radius: 10px; background: rgba(0,0,0,.55);
   color: #fff; font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .sv-nav {
@@ -159,7 +162,8 @@ function ensureStyles(): void {
 .sv-prev { left: 8px; }
 .sv-next { right: 8px; }
 .sv-bottom {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 9;
+  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 9;
+  width: min(100%, 620px);
   display: flex; flex-direction: column; gap: 8px;
   padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
   background: linear-gradient(to top, rgba(0,0,0,.8), transparent);
@@ -229,12 +233,14 @@ function ensureStyles(): void {
 @media (min-width: 768px) {
   .sv-root { padding: 24px; }
   .sv-stage {
-    width: auto;
-    height: min(760px, calc(100dvh - 48px));
-    aspect-ratio: 9 / 16;
-    max-width: min(440px, 92vw);
+    width: var(--sv-w, min(430px, 92vw));
+    height: var(--sv-h, min(760px, calc(100dvh - 48px)));
+    aspect-ratio: auto;
+    max-width: calc(100vw - 48px);
+    max-height: calc(100dvh - 48px);
     border-radius: 20px;
     box-shadow: 0 30px 90px rgba(0,0,0,.65);
+    transition: width .18s ease, height .18s ease;
   }
   .sv-top { padding-top: calc(24px + env(safe-area-inset-top)); }
   .sv-date { top: calc(74px + env(safe-area-inset-top)); }
@@ -441,6 +447,10 @@ function ensureViewer(): Refs {
     if (event.key === 'ArrowLeft') { goPrev(); }
   });
 
+  window.addEventListener('resize', () => {
+    if (root && !root.hidden) applyStageSize(currentMediaAspect);
+  });
+
   return r;
 }
 
@@ -468,6 +478,51 @@ export async function openStoryViewer(nextGroup: StoryGroup, options: ViewerOpti
   await renderStory();
 }
 
+function getMediaAspect(url: string): Promise<number> {
+  const cached = mediaAspectCache.get(url);
+  if (cached) return Promise.resolve(cached);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const aspect = img.naturalWidth > 0 && img.naturalHeight > 0
+        ? img.naturalWidth / img.naturalHeight
+        : 9 / 16;
+      mediaAspectCache.set(url, aspect);
+      resolve(aspect);
+    };
+    img.onerror = () => resolve(9 / 16);
+    img.src = url;
+  });
+}
+
+function applyStageSize(aspect: number): void {
+  if (!refs) return;
+  currentMediaAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 9 / 16;
+
+  const isDesktop = window.matchMedia('(min-width: 768px)').matches;
+  if (!isDesktop) {
+    refs.stage.style.removeProperty('--sv-w');
+    refs.stage.style.removeProperty('--sv-h');
+    return;
+  }
+
+  const maxW = Math.min(window.innerWidth * 0.9, 1100);
+  const maxH = Math.min(window.innerHeight * 0.86, 820);
+  let width: number;
+  let height: number;
+
+  if (currentMediaAspect >= 1.02) {
+    width = Math.min(maxW, maxH * currentMediaAspect);
+    height = width / currentMediaAspect;
+  } else {
+    height = Math.min(maxH, maxW / currentMediaAspect);
+    width = height * currentMediaAspect;
+  }
+
+  refs.stage.style.setProperty('--sv-w', `${Math.round(width)}px`);
+  refs.stage.style.setProperty('--sv-h', `${Math.round(height)}px`);
+}
+
 async function renderStory(): Promise<void> {
   const r = refs;
   const story = currentStory();
@@ -487,12 +542,17 @@ async function renderStory(): Promise<void> {
   });
 
   if (story.media_url) {
+    const aspect = await getMediaAspect(story.media_url);
+    if (token !== renderToken) return;
+    applyStageSize(aspect);
     r.img.src = story.media_url;
+    r.img.style.objectFit = (window.matchMedia('(max-width: 600px)').matches && aspect > 1.05) ? 'contain' : 'cover';
     r.img.hidden = false;
     r.text.hidden = true;
     r.text.textContent = '';
     r.text.style.background = '';
   } else {
+    applyStageSize(9 / 16);
     r.img.hidden = true;
     r.img.removeAttribute('src');
     r.text.hidden = false;
@@ -542,18 +602,27 @@ async function renderStory(): Promise<void> {
 
 async function markViewed(story: StoryItem): Promise<void> {
   if (!meId || !group || meId === group.user.id) return;
+
+  // Respaldo inmediato local: el anillo blanco no depende de la red.
+  markStorySeenLocal(story.id);
+  window.dispatchEvent(new CustomEvent('wg:story-viewed', {
+    detail: { storyId: story.id, userId: group.user.id },
+  }));
+
   try {
     const { error } = await supabase.from('story_views').upsert(
       { story_id: story.id, viewer_id: meId },
       { onConflict: 'story_id,viewer_id', ignoreDuplicates: true }
     );
     if (error) {
-      console.warn('[stories] No se pudo registrar la vista:', error.message);
-      return;
+      // Fallback por si el ON CONFLICT no está disponible en el proyecto.
+      const { error: insertError } = await supabase
+        .from('story_views')
+        .insert({ story_id: story.id, viewer_id: meId });
+      if (insertError && insertError.code !== '23505') {
+        console.warn('[stories] No se pudo registrar la vista:', error.message, insertError.message);
+      }
     }
-    window.dispatchEvent(new CustomEvent('wg:story-viewed', {
-      detail: { storyId: story.id, userId: group.user.id },
-    }));
   } catch (err) {
     console.warn('[stories] Vista no registrada:', err);
   }
