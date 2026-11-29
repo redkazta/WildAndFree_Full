@@ -161,6 +161,7 @@ const followingCount = artist?.following ?? 0;
           )}
         </div>
         <button type="button" class="ig-note" id="ig-note" hidden>
+          <span class="ig-note-emoji" aria-hidden="true">💭</span>
           <span class="ig-note-text" id="ig-note-text">{artist.note || 'Nota...'}</span>
           <span class="ig-note-plus" aria-hidden="true">+</span>
         </button>
@@ -763,19 +764,31 @@ const followingCount = artist?.following ?? 0;
 
   /* Burbuja de nota sobre la foto */
   .ig-note {
-    position: absolute; top: -16px; left: 50%; transform: translateX(-50%);
+    position: absolute; top: -24px; left: 50%;
+    transform: translateX(-50%) rotate(5deg);
+    transform-origin: 25% 100%;
     display: inline-flex; align-items: center; gap: 5px;
-    max-width: 172px; padding: 5px 11px;
-    border: none; border-radius: 999px;
+    max-width: 180px; padding: 6px 12px;
+    border: none; border-radius: 16px;
     background: var(--text); color: var(--bg);
     font-family: inherit; font-size: 11px; font-weight: 800;
     cursor: default; z-index: 2;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.3);
   }
+  .ig-note::before,
+  .ig-note::after {
+    content: '';
+    position: absolute;
+    background: var(--text);
+    border-radius: 50%;
+  }
+  .ig-note::before { width: 8px; height: 8px; left: 20px; bottom: -7px; }
+  .ig-note::after { width: 5px; height: 5px; left: 13px; bottom: -15px; }
   .ig-note[hidden] { display: none !important; }
   .ig-note[data-owner="true"] { cursor: pointer; }
+  .ig-note-emoji { font-size: 12px; line-height: 1; }
   .ig-note-text {
-    max-width: 132px;
+    max-width: 126px;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .ig-note-plus {
@@ -1031,8 +1044,8 @@ const followingCount = artist?.following ?? 0;
       width: 88px; height: 88px; border-width: 2px;
     }
     .ig-avatar-initials { font-size: 1.8rem; }
-    .ig-note { top: -12px; padding: 4px 10px; font-size: 10px; max-width: 130px; }
-    .ig-note-text { max-width: 82px; }
+    .ig-note { top: -14px; padding: 4px 10px; font-size: 10px; max-width: 150px; }
+    .ig-note-text { max-width: 88px; }
     .ig-info { display: contents; }
     .ig-top { grid-column: 2; grid-row: 1; align-self: center; }
     .ig-username { font-size: 1.2rem; }
@@ -1050,6 +1063,57 @@ const followingCount = artist?.following ?? 0;
     .ap-body { padding: 0 12px 40px; margin-top: 18px; }
     .ig-grid { gap: 3px; }
     .feed-tabs { gap: 32px; }
+  }
+</style>
+
+<style is:global>
+  /* Estilos para contenido creado por JS (no lleva el scope data-astro-cid) */
+  .ig-mutual-avatars { display: flex; flex-shrink: 0; }
+  .ig-mutual-avatars img,
+  .ig-mutual-avatars span {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid var(--bg);
+    background: var(--bg-card);
+    object-fit: cover; display: block; flex-shrink: 0;
+    margin-left: -9px;
+    color: var(--primary); font-size: 8px; font-weight: 900;
+    line-height: 24px; text-align: center;
+    box-sizing: content-box;
+  }
+  .ig-mutual-avatars > :first-child { margin-left: 0; }
+  .ig-mutual-text { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+  .ig-mutual-text strong { color: var(--text); font-weight: 800; }
+
+  .ig-list-empty {
+    margin: 0; padding: 30px 12px;
+    text-align: center;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .ig-user-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    text-decoration: none; color: var(--text);
+  }
+  .ig-user-row:hover { background: var(--bg-hover); }
+  .ig-user-av {
+    width: 40px; height: 40px; flex-shrink: 0;
+    border-radius: 50%; overflow: hidden;
+    border: 1px solid var(--border-faint);
+    background: var(--bg-card);
+    color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 900;
+  }
+  .ig-user-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ig-user-info { min-width: 0; display: flex; flex-direction: column; }
+  .ig-user-info strong {
+    font-size: 13px; font-weight: 800;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ig-user-info span {
+    font-size: 11px; color: var(--text-muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
 </style>
 
@@ -1420,8 +1484,8 @@ const followingCount = artist?.following ?? 0;
           }
         });
 
-        // Texto: "A, B y N más siguen este perfil"
-        const nameLimit = mutualIds.length === 3 ? 3 : 2;
+        // Texto: "A, B, C y N más siguen este perfil"
+        const nameLimit = 3;
         const names = profiles.slice(0, nameLimit).map((p) => p.nombre || p.username || 'Usuario');
         const remaining = mutualIds.length - names.length;
 
