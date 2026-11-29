@@ -21,6 +21,7 @@ const modules = [
   { id: 'versus', label: 'Versus', icon: '⚔️', href: '/erp/versus' },
   { id: 'radio', label: 'Radio', icon: '📻', href: '/erp/radio' },
   { id: 'correos', label: 'Correos', icon: '📧', href: '/erp/correos' },
+  { id: 'logs', label: 'Logs', icon: '📋', href: '/erp/logs' },
 ];
 
 // Dropdowns: módulos con sub-módulos
@@ -997,6 +998,7 @@ function isDropdownActive(dropdown: { id: string; items: { id: string }[] }): bo
       'versus': 'versus.manage',
       'configuracion': 'config.view',
       'correos': 'config.manage',
+      'logs': 'config.view',
       'pedidos': 'orders.view',
       'radio': 'content.view'
     };

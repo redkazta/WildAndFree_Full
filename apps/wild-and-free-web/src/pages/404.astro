@@ -1,0 +1,113 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout config={{
+  name: 'Wild Gvng - Página no encontrada',
+  primary_color: '#C98300',
+  secondary_color: '#8A0303'
+}}>
+  <main class="nf">
+    <div class="nf-card">
+      <p class="nf-kicker">Error 404</p>
+      <h1 class="nf-title">Aquí no hay <span>nada</span></h1>
+      <p class="nf-text">
+        La página que buscas no existe, cambió de lugar o se fue de gira.
+        El error quedó registrado para que la crew lo revise.
+      </p>
+      <div class="nf-actions">
+        <a class="nf-btn nf-btn--primary" href="/">Ir al inicio</a>
+        <a class="nf-btn" href="/the-wild-times">The Wild Times</a>
+        <a class="nf-btn" href="/buscar">Buscar usuario</a>
+      </div>
+      <p class="nf-path" id="nf-path"></p>
+    </div>
+  </main>
+</Layout>
+
+<style is:global>
+  .nf {
+    min-height: calc(100vh - 80px);
+    display: grid;
+    place-items: center;
+    padding: 30px 16px 70px;
+    background: var(--bg);
+  }
+  .nf-card {
+    width: min(620px, 100%);
+    padding: 44px 28px;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    background:
+      radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 60%),
+      var(--bg-card);
+    text-align: center;
+  }
+  .nf-kicker {
+    margin: 0 0 6px;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+  .nf-title {
+    margin: 0;
+    font-size: clamp(2rem, 8vw, 3.4rem);
+    font-weight: 900;
+    line-height: 0.95;
+    text-transform: uppercase;
+    letter-spacing: -0.04em;
+    color: var(--text);
+  }
+  .nf-title span { color: var(--primary); }
+  .nf-text {
+    margin: 14px auto 22px;
+    max-width: 460px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+  .nf-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .nf-btn {
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    transition: all 0.16s;
+  }
+  .nf-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .nf-btn--primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #000;
+  }
+  .nf-btn--primary:hover { filter: brightness(1.06); color: #000; }
+  .nf-path {
+    margin: 22px 0 0;
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script>
+  import { logError } from '../lib/error-log';
+
+  const path = `${window.location.pathname}${window.location.search}`;
+  const pathEl = document.getElementById('nf-path');
+  if (pathEl) pathEl.textContent = path;
+  logError({ status: 404, message: 'Página no encontrada' });
+</script>

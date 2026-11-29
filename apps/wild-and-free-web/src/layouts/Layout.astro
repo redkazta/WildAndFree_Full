@@ -960,6 +960,7 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 
 		<script>
 			import { initLayout } from '../lib/layout';
+			import { installErrorLogger } from '../lib/error-log';
 			import { showToast } from '../lib/toast';
 			import { playUiSound } from '../lib/reaction-sounds';
 			import { initStoryNotifications } from '../lib/story-notifications';
@@ -1006,6 +1007,7 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 			}, true);
 
 			initLayout();
+			installErrorLogger();
 			void initStoryNotifications();
 			if ('serviceWorker' in navigator) {
 				window.addEventListener('load', () => {

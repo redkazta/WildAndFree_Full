@@ -1,0 +1,309 @@
+---
+import ErpLayout from '../../layouts/ErpLayout.astro';
+---
+
+<ErpLayout title="Logs" activeModule="logs">
+  <div class="logs-head">
+    <div>
+      <p class="logs-kicker">Diagnóstico</p>
+      <h1 class="logs-title">Logs internos</h1>
+      <p class="logs-sub">404 y errores de cliente registrados desde la web.</p>
+    </div>
+    <div class="logs-actions">
+      <button type="button" class="logs-btn" id="logs-refresh">↻ Refrescar</button>
+      <button type="button" class="logs-btn logs-btn--danger" id="logs-clear">Limpiar todo</button>
+    </div>
+  </div>
+
+  <div class="logs-stats">
+    <div class="logs-stat"><span>Total</span><strong id="logTotal">—</strong></div>
+    <div class="logs-stat"><span>404</span><strong id="log404">—</strong></div>
+    <div class="logs-stat"><span>Errores 500</span><strong id="log500">—</strong></div>
+    <div class="logs-stat"><span>Últimas 24 h</span><strong id="logDay">—</strong></div>
+  </div>
+
+  <div class="logs-toolbar">
+    <button type="button" class="logs-chip active" data-filter="all">Todos</button>
+    <button type="button" class="logs-chip" data-filter="404">404</button>
+    <button type="button" class="logs-chip" data-filter="500">Errores</button>
+    <button type="button" class="logs-chip" data-filter="day">Últimas 24 h</button>
+    <span class="logs-count" id="logsCount"></span>
+  </div>
+
+  <div class="logs-card">
+    <div class="logs-scroll">
+      <table class="erp-table logs-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Status</th>
+            <th>Ruta</th>
+            <th>Mensaje</th>
+            <th>User agent</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="logsBody">
+          <tr><td colspan="6" class="logs-empty">Cargando logs…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</ErpLayout>
+
+<style is:global>
+  .logs-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .logs-kicker {
+    margin: 0 0 3px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+  .logs-title {
+    margin: 0;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .logs-sub { margin: 4px 0 0; font-size: 12px; color: var(--text-muted); }
+  .logs-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .logs-btn {
+    padding: 9px 15px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-card);
+    color: var(--text);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+  .logs-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .logs-btn--danger:hover { border-color: var(--danger); color: var(--danger); }
+
+  .logs-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .logs-stat {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--border-faint);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .logs-stat span {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .logs-stat strong { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
+
+  .logs-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .logs-chip {
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+  .logs-chip:hover { border-color: var(--primary); color: var(--primary); }
+  .logs-chip.active { background: var(--primary); border-color: var(--primary); color: #000; }
+  .logs-count { margin-left: auto; font-size: 10px; color: var(--text-muted); }
+
+  .logs-card {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--border-faint);
+    overflow: hidden;
+  }
+  .logs-scroll { overflow-x: auto; }
+  .logs-table { min-width: 900px; }
+  .logs-table td { vertical-align: top; }
+  .logs-path {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--text);
+    max-width: 260px;
+    overflow-wrap: anywhere;
+  }
+  .logs-message { font-size: 11px; color: var(--text-secondary); max-width: 300px; overflow-wrap: anywhere; }
+  .logs-ua { font-size: 9px; color: var(--text-muted); max-width: 220px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .logs-empty { padding: 34px 16px !important; text-align: center; color: var(--text-muted); font-size: 12px; }
+  .logs-date { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+  .logs-del {
+    width: 24px; height: 24px;
+    border: 0; border-radius: 50%;
+    background: transparent; color: var(--text-muted);
+    font: inherit; cursor: pointer;
+  }
+  .logs-del:hover { background: rgba(255,68,68,0.12); color: var(--danger); }
+</style>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+
+  type LogRow = {
+    id: string;
+    path: string | null;
+    status: number | null;
+    message: string | null;
+    stack: string | null;
+    user_agent: string | null;
+    referrer: string | null;
+    created_at: string;
+  };
+
+  const $ = (id: string) => document.getElementById(id);
+  let filter: 'all' | '404' | '500' | 'day' = 'all';
+
+  function esc(value: unknown): string {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatDate(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleString('es-MX', {
+      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
+    });
+  }
+
+  function setText(id: string, value: unknown): void {
+    const el = $(id);
+    if (el) el.textContent = typeof value === 'number' ? value.toLocaleString('es-MX') : String(value ?? '—');
+  }
+
+  async function loadStats(): Promise<void> {
+    const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
+    const [total, notFound, errors, day] = await Promise.all([
+      supabase.from('error_logs').select('id', { count: 'exact', head: true }),
+      supabase.from('error_logs').select('id', { count: 'exact', head: true }).eq('status', 404),
+      supabase.from('error_logs').select('id', { count: 'exact', head: true }).neq('status', 404),
+      supabase.from('error_logs').select('id', { count: 'exact', head: true }).gte('created_at', dayAgo),
+    ]);
+    setText('logTotal', total.error ? '—' : total.count ?? 0);
+    setText('log404', notFound.error ? '—' : notFound.count ?? 0);
+    setText('log500', errors.error ? '—' : errors.count ?? 0);
+    setText('logDay', day.error ? '—' : day.count ?? 0);
+  }
+
+  async function loadLogs(): Promise<void> {
+    const body = $('logsBody');
+    if (!body) return;
+    body.innerHTML = '<tr><td colspan="6" class="logs-empty">Cargando logs…</td></tr>';
+
+    let query = supabase
+      .from('error_logs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(200);
+
+    if (filter === '404') query = query.eq('status', 404);
+    if (filter === '500') query = query.neq('status', 404);
+    if (filter === 'day') query = query.gte('created_at', new Date(Date.now() - 86_400_000).toISOString());
+
+    const { data, error } = await query;
+
+    if (error) {
+      body.innerHTML = `
+        <tr><td colspan="6" class="logs-empty">
+          No se pudieron cargar los logs. ¿Ya corriste <code>20261209_error_logs.sql</code>?<br>
+          <span style="font-size:10px;">${esc(error.message)}</span>
+        </td></tr>`;
+      setText('logsCount', '');
+      return;
+    }
+
+    const rows = (data || []) as LogRow[];
+    setText('logsCount', `${rows.length} registros`);
+
+    if (rows.length === 0) {
+      body.innerHTML = '<tr><td colspan="6" class="logs-empty">Sin registros para este filtro.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = rows.map((row) => {
+      const status = Number(row.status) || 500;
+      const statusClass = status === 404 ? 'erp-status--pending' : 'erp-status--rejected';
+      const ua = String(row.user_agent || '');
+      return `
+        <tr>
+          <td class="logs-date">${formatDate(row.created_at)}</td>
+          <td><span class="erp-status ${statusClass}">${status}</span></td>
+          <td class="logs-path">${esc(row.path || '—')}</td>
+          <td class="logs-message">${esc(row.message || '—')}</td>
+          <td><span class="logs-ua" title="${esc(ua)}">${esc(ua)}</span></td>
+          <td><button type="button" class="logs-del" data-del="${esc(row.id)}" title="Eliminar">✕</button></td>
+        </tr>`;
+    }).join('');
+
+    body.querySelectorAll<HTMLButtonElement>('[data-del]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.del;
+        if (!id) return;
+        btn.disabled = true;
+        await supabase.from('error_logs').delete().eq('id', id);
+        await refresh();
+      });
+    });
+  }
+
+  async function refresh(): Promise<void> {
+    await Promise.all([loadStats(), loadLogs()]);
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.logs-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.logs-chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      filter = (chip.dataset.filter || 'all') as typeof filter;
+      void loadLogs();
+    });
+  });
+
+  $('logs-refresh')?.addEventListener('click', () => void refresh());
+
+  $('logs-clear')?.addEventListener('click', async () => {
+    if (!window.confirm('¿Borrar todos los logs? Esta acción no se puede deshacer.')) return;
+    const btn = $('logs-clear') as HTMLButtonElement | null;
+    if (btn) btn.disabled = true;
+    await supabase.from('error_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    if (btn) btn.disabled = false;
+    await refresh();
+  });
+
+  void refresh();
+</script>
