@@ -25,9 +25,14 @@ import Layout from '../layouts/Layout.astro';
       <aside class="ms-list" id="ms-list">
         <header class="ms-list-head">
           <h1>Mensajes</h1>
-          <button type="button" class="ms-new" id="ms-new-btn" title="Nuevo mensaje" aria-label="Nuevo mensaje">+</button>
+          <button type="button" class="ms-new" id="ms-new-btn" title="Nuevo mensaje" aria-label="Nuevo mensaje">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+          </button>
         </header>
-        <input class="ms-search" id="ms-search" placeholder="Buscar conversación" autocomplete="off" />
+        <div class="ms-search-wrap">
+          <svg class="ms-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <input class="ms-search" id="ms-search" placeholder="Buscar" autocomplete="off" />
+        </div>
         <div class="ms-convs" id="ms-convs">
           <div class="ms-note">Cargando…</div>
         </div>
@@ -35,8 +40,12 @@ import Layout from '../layouts/Layout.astro';
 
       <section class="ms-thread" id="ms-thread">
         <div class="ms-thread-empty" id="ms-thread-empty">
-          <div class="ms-thread-empty-icon">✉️</div>
-          <p>Selecciona una conversación</p>
+          <div class="ms-empty-icon" aria-hidden="true">
+            <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>
+          </div>
+          <h2>Tus mensajes</h2>
+          <p>Envía fotos y mensajes privados a un amigo o a un grupo.</p>
+          <button type="button" class="ms-empty-btn" id="ms-empty-new">Enviar mensaje</button>
         </div>
 
         <div class="ms-thread-view" id="ms-thread-view" hidden>
@@ -44,14 +53,20 @@ import Layout from '../layouts/Layout.astro';
             <button type="button" class="ms-back" id="ms-back" aria-label="Volver a mensajes">←</button>
             <a class="ms-peer" id="ms-peer" href="#">
               <span class="ms-peer-avatar" id="ms-peer-avatar"></span>
-              <span class="ms-peer-name" id="ms-peer-name"></span>
+              <span class="ms-peer-text">
+                <span class="ms-peer-name" id="ms-peer-name"></span>
+                <span class="ms-peer-sub" id="ms-peer-sub"></span>
+              </span>
             </a>
           </header>
 
           <div class="ms-messages" id="ms-messages"></div>
 
           <form class="ms-form" id="ms-form">
-            <input class="ms-input" id="ms-input" placeholder="Escribe un mensaje…" autocomplete="off" maxlength="2000" />
+            <div class="ms-composer">
+              <button type="button" class="ms-emoji" id="ms-emoji" aria-label="Insertar emoji">☺</button>
+              <input class="ms-input" id="ms-input" placeholder="Enviar mensaje…" autocomplete="off" maxlength="2000" />
+            </div>
             <button type="submit" class="ms-send" id="ms-send">Enviar</button>
           </form>
         </div>
@@ -73,9 +88,9 @@ import Layout from '../layouts/Layout.astro';
   </div>
 </Layout>
 
-<style>
+<style is:global>
   .ms {
-    max-width: 1080px;
+    max-width: 1180px;
     margin: 18px auto 26px;
     padding: 0 16px;
   }
@@ -112,10 +127,10 @@ import Layout from '../layouts/Layout.astro';
   /* ── Layout ── */
   .ms-app {
     display: grid;
-    grid-template-columns: 340px minmax(0, 1fr);
-    height: calc(100dvh - 128px);
-    min-height: 480px;
-    max-height: 860px;
+    grid-template-columns: 360px minmax(0, 1fr);
+    height: calc(100dvh - 116px);
+    min-height: 540px;
+    max-height: 880px;
     border: 1px solid var(--border);
     border-radius: 16px;
     overflow: hidden;
@@ -128,50 +143,58 @@ import Layout from '../layouts/Layout.astro';
     display: flex;
     flex-direction: column;
     min-height: 0;
-    background: var(--bg-card);
+    background: var(--bg);
     border-right: 1px solid var(--border);
   }
   .ms-list-head {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 16px 16px 10px;
+    padding: 20px 18px 12px;
   }
   .ms-list-head h1 {
     margin: 0;
-    font-size: 1.15rem; font-weight: 900;
-    text-transform: uppercase; letter-spacing: -0.01em;
+    font-size: 1.35rem; font-weight: 900;
+    letter-spacing: -0.02em;
   }
   .ms-new {
-    width: 34px; height: 34px;
+    width: 36px; height: 36px;
     border-radius: 50%;
-    border: 1px solid var(--border);
-    background: var(--bg);
+    border: none;
+    background: transparent;
     color: var(--text);
-    font-size: 20px; line-height: 1;
     display: flex; align-items: center; justify-content: center;
     cursor: pointer; font-family: inherit;
-    transition: all 0.15s;
+    transition: background 0.15s, color 0.15s;
   }
-  .ms-new:hover { border-color: var(--primary); color: var(--primary); }
+  .ms-new:hover { background: var(--bg-hover); color: var(--primary); }
+  .ms-search-wrap {
+    position: relative;
+    margin: 0 14px 10px;
+  }
+  .ms-search-icon {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--text-muted); pointer-events: none;
+  }
   .ms-search {
-    margin: 0 12px 8px;
-    padding: 9px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--bg);
+    width: 100%;
+    padding: 10px 12px 10px 36px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: var(--bg-card);
     color: var(--text);
     font-family: inherit; font-size: 12px;
     outline: none;
+    transition: border-color 0.15s, background 0.15s;
   }
-  .ms-search:focus { border-color: var(--primary); }
+  .ms-search:focus { border-color: var(--border); background: var(--bg); }
   .ms-convs {
     flex: 1;
     overflow-y: auto;
-    padding: 4px 6px 10px;
+    padding: 2px 8px 12px;
   }
   .ms-conv {
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: center; gap: 12px;
     width: 100%;
-    padding: 9px 10px;
+    padding: 10px;
     border: 1px solid transparent;
     border-radius: 10px;
     background: transparent;
@@ -182,30 +205,30 @@ import Layout from '../layouts/Layout.astro';
     transition: background 0.15s, border-color 0.15s;
   }
   .ms-conv:hover { background: var(--bg-hover); }
-  .ms-conv.active { background: var(--bg-hover); border-color: var(--border); }
+  .ms-conv.active { background: var(--bg-hover); border-color: transparent; }
   .ms-av {
-    width: 44px; height: 44px; flex-shrink: 0;
+    width: 54px; height: 54px; flex-shrink: 0;
     border-radius: 50%;
     overflow: hidden;
-    border: 2px solid var(--border);
-    background: var(--bg);
+    border: 1px solid var(--border-faint);
+    background: var(--bg-card);
     color: var(--primary);
     display: flex; align-items: center; justify-content: center;
-    font-size: 12px; font-weight: 900;
+    font-size: 13px; font-weight: 900;
   }
   .ms-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .ms-conv-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .ms-conv-body strong {
-    font-size: 12px; font-weight: 800;
+    font-size: 13px; font-weight: 700;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .ms-conv-prev {
-    font-size: 11px; color: var(--text-muted);
+    font-size: 12px; color: var(--text-muted);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .ms-conv-time { font-size: 9px; color: var(--text-muted); flex-shrink: 0; align-self: flex-start; margin-top: 4px; }
+  .ms-conv-time { font-size: 10px; color: var(--text-muted); flex-shrink: 0; align-self: flex-start; margin-top: 4px; }
   .ms-note {
-    padding: 26px 14px;
+    padding: 30px 16px;
     text-align: center;
     font-size: 12px;
     color: var(--text-muted);
@@ -217,17 +240,45 @@ import Layout from '../layouts/Layout.astro';
     flex-direction: column;
     min-height: 0;
     position: relative;
+    background: var(--bg);
   }
   .ms-thread-empty {
     flex: 1;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
     gap: 8px;
-    color: var(--text-muted);
-    font-size: 13px;
+    padding: 30px;
+    text-align: center;
   }
   .ms-thread-empty[hidden] { display: none; }
-  .ms-thread-empty-icon { font-size: 2rem; opacity: 0.7; }
+  .ms-empty-icon {
+    width: 96px; height: 96px; border-radius: 50%;
+    border: 2px solid var(--text);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+  .ms-thread-empty h2 {
+    margin: 0;
+    font-size: 1.35rem; font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .ms-thread-empty p {
+    margin: 0;
+    max-width: 320px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .ms-empty-btn {
+    margin-top: 14px;
+    padding: 10px 18px;
+    border: none; border-radius: 8px;
+    background: var(--primary); color: #000;
+    font-family: inherit; font-size: 11px; font-weight: 900;
+    cursor: pointer;
+  }
+  .ms-empty-btn:hover { filter: brightness(1.08); }
   .ms-thread-view {
     flex: 1;
     min-height: 0;
@@ -237,20 +288,22 @@ import Layout from '../layouts/Layout.astro';
   .ms-thread-view[hidden] { display: none; }
   .ms-thread-head {
     display: flex; align-items: center; gap: 10px;
-    padding: 12px 16px;
+    padding: 14px 20px;
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
+    background: var(--bg);
   }
   .ms-back {
     display: none;
-    width: 30px; height: 30px;
-    border: 1px solid var(--border);
+    width: 32px; height: 32px;
+    border: none;
     border-radius: 50%;
     background: transparent; color: var(--text);
-    font-size: 15px; cursor: pointer; font-family: inherit;
+    font-size: 18px; cursor: pointer; font-family: inherit;
   }
+  .ms-back:hover { background: var(--bg-hover); }
   .ms-peer {
-    display: flex; align-items: center; gap: 9px;
+    display: flex; align-items: center; gap: 10px;
     text-decoration: none; color: var(--text);
     min-width: 0;
   }
@@ -259,7 +312,7 @@ import Layout from '../layouts/Layout.astro';
     width: 34px; height: 34px; flex-shrink: 0;
     border-radius: 50%;
     overflow: hidden;
-    border: 2px solid var(--border);
+    border: 1px solid var(--border-faint);
     background: var(--bg-card);
     color: var(--primary);
     display: flex; align-items: center; justify-content: center;
@@ -267,23 +320,23 @@ import Layout from '../layouts/Layout.astro';
   }
   .ms-peer-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .ms-peer-name {
-    font-size: 13px; font-weight: 900;
+    font-size: 13px; font-weight: 700;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .ms-messages {
     flex: 1;
     overflow-y: auto;
-    padding: 16px;
+    padding: 20px 22px;
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 8px;
   }
   .ms-msg {
-    max-width: 74%;
+    max-width: 66%;
     align-self: flex-start;
-    padding: 9px 13px;
-    border-radius: 15px 15px 15px 5px;
-    background: var(--bg-hover);
+    padding: 10px 14px;
+    border-radius: 18px;
+    background: var(--bg-card);
     color: var(--text);
     font-size: 13px;
     line-height: 1.45;
@@ -294,18 +347,18 @@ import Layout from '../layouts/Layout.astro';
     align-self: flex-end;
     background: var(--primary);
     color: #000;
-    border-radius: 15px 15px 5px 15px;
+    border-radius: 18px;
   }
   .ms-msg-time {
     display: block;
-    margin-top: 3px;
+    margin-top: 4px;
     font-size: 9px;
     opacity: 0.6;
     text-align: right;
   }
   .ms-day {
     align-self: center;
-    margin: 8px 0;
+    margin: 10px 0;
     font-size: 10px;
     font-weight: 800;
     text-transform: uppercase;
@@ -313,15 +366,22 @@ import Layout from '../layouts/Layout.astro';
     color: var(--text-muted);
   }
   .ms-form {
-    display: flex; gap: 8px;
-    padding: 12px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
     border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+  .ms-emoji {
+    font-size: 20px;
+    line-height: 1;
+    color: var(--text-muted);
     flex-shrink: 0;
   }
   .ms-input {
     flex: 1;
     min-width: 0;
-    padding: 10px 13px;
+    padding: 10px 16px;
     border-radius: 999px;
     border: 1px solid var(--border);
     background: var(--bg-card);
@@ -330,9 +390,9 @@ import Layout from '../layouts/Layout.astro';
     font-size: 13px;
     outline: none;
   }
-  .ms-input:focus { border-color: var(--primary); }
+  .ms-input:focus { border-color: var(--border-soft); }
   .ms-send {
-    padding: 10px 18px;
+    padding: 9px 16px;
     border-radius: 999px;
     border: none;
     background: var(--primary);
@@ -341,7 +401,7 @@ import Layout from '../layouts/Layout.astro';
     font-size: 11px;
     font-weight: 900;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     cursor: pointer;
   }
   .ms-send:hover { filter: brightness(1.06); }
@@ -432,6 +492,175 @@ import Layout from '../layouts/Layout.astro';
     .ms-back { display: inline-flex; align-items: center; justify-content: center; }
     .ms-msg { max-width: 84%; }
   }
+
+  /* ═══ Acabado estilo Instagram (desktop) ═══ */
+  .ms {
+    max-width: 1180px;
+    margin: 20px auto 28px;
+    padding: 0 16px;
+  }
+  .ms-app {
+    grid-template-columns: 380px minmax(0, 1fr);
+    height: min(880px, calc(100dvh - 128px));
+    max-height: none;
+    min-height: 560px;
+    border: 1px solid var(--border-muted);
+    border-radius: 18px;
+  }
+  .ms-list { border-right: 1px solid var(--border-faint); }
+  .ms-list-head { padding: 22px 20px 14px; }
+  .ms-list-head h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; }
+  .ms-new { width: 38px; height: 38px; }
+  .ms-new:active { transform: scale(0.92); }
+  .ms-search-wrap { margin: 0 16px 12px; }
+  .ms-search {
+    height: 40px;
+    padding: 0 14px 0 38px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-size: 13px;
+  }
+  .ms-search:focus { border-color: var(--border-muted); background: var(--bg); }
+  .ms-convs { padding: 4px 10px 14px; }
+  .ms-conv { padding: 10px; border-radius: 12px; gap: 12px; }
+  .ms-conv:hover, .ms-conv.active { background: var(--bg-hover); }
+  .ms-av { width: 56px; height: 56px; border-color: var(--border-faint); font-size: 14px; }
+  .ms-conv-body { gap: 3px; }
+  .ms-conv-body strong { font-size: 14px; font-weight: 600; }
+  .ms-conv-prev { font-size: 13px; }
+  .ms-conv-time { font-size: 11px; margin-top: 3px; }
+  .ms-note { font-size: 13px; }
+
+  .ms-thread-head {
+    height: 62px;
+    padding: 0 20px;
+    gap: 12px;
+    border-bottom: 1px solid var(--border-faint);
+  }
+  .ms-back { display: none; width: 36px; height: 36px; font-size: 22px; }
+  .ms-peer { gap: 12px; }
+  .ms-peer-avatar { width: 40px; height: 40px; }
+  .ms-peer-text { display: flex; flex-direction: column; min-width: 0; }
+  .ms-peer-name { font-size: 14px; font-weight: 700; line-height: 1.25; }
+  .ms-peer-sub { font-size: 11px; line-height: 1.3; color: var(--text-muted); }
+  .ms-messages { padding: 22px 26px; gap: 6px; }
+  .ms-msg {
+    max-width: 64%;
+    padding: 9px 14px;
+    font-size: 14px;
+    line-height: 1.4;
+    border-bottom-left-radius: 6px;
+  }
+  .ms-msg.mine {
+    border-radius: 18px;
+    border-bottom-right-radius: 6px;
+  }
+  .ms-msg-time { font-size: 9.5px; margin-top: 3px; opacity: 0.55; }
+  .ms-day { margin: 14px 0 10px; letter-spacing: 0.1em; }
+
+  .ms-thread-empty { gap: 10px; }
+  .ms-empty-icon {
+    width: 100px; height: 100px;
+    border: 1.5px solid var(--text);
+    margin-bottom: 10px;
+  }
+  .ms-thread-empty h2 { font-size: 1.4rem; font-weight: 700; }
+  .ms-thread-empty p { font-size: 13px; }
+  .ms-empty-btn {
+    margin-top: 16px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  .ms-form { padding: 12px 18px; border-top: 1px solid var(--border-faint); gap: 10px; }
+  .ms-composer {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px 2px 4px;
+    border: 1px solid var(--border-muted);
+    border-radius: 999px;
+    background: var(--bg-card);
+  }
+  .ms-composer .ms-input {
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 8px 4px;
+  }
+  .ms-composer .ms-input:focus { border-color: transparent; }
+  .ms-emoji {
+    width: 34px; height: 34px;
+    flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 50%;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit; font-size: 20px; line-height: 1;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  .ms-emoji:hover { color: var(--primary); }
+  .ms-send { padding: 10px 18px; font-size: 12px; }
+  .ms-send:disabled { opacity: 0.45; cursor: default; }
+
+  .ms-dialog { border-radius: 18px; }
+  .ms-dialog-box { padding: 20px; gap: 12px; }
+  .ms-dialog-head h2 { font-size: 16px; letter-spacing: 0; }
+  .ms-user { padding: 8px; border-radius: 10px; }
+
+  .ms-convs::-webkit-scrollbar,
+  .ms-messages::-webkit-scrollbar,
+  .ms-users::-webkit-scrollbar { width: 6px; }
+  .ms-convs::-webkit-scrollbar-thumb,
+  .ms-messages::-webkit-scrollbar-thumb,
+  .ms-users::-webkit-scrollbar-thumb {
+    background: var(--border-faint);
+    border-radius: 999px;
+  }
+
+  /* ═══ Móvil: una sola columna, lista y chat a pantalla completa ═══ */
+  @media (max-width: 800px) {
+    .ms { margin: 0; padding: 0; max-width: none; }
+    .ms-app {
+      grid-template-columns: 1fr;
+      height: calc(100dvh - 60px);
+      max-height: none;
+      min-height: 0;
+      border: 0;
+      border-radius: 0;
+    }
+    .ms-list { border-right: 0; }
+    .ms-thread { display: none; }
+    .ms-app.thread-open .ms-list { display: none; }
+    .ms-app.thread-open .ms-thread { display: flex; }
+    .ms-back { display: inline-flex; align-items: center; justify-content: center; }
+    .ms-list-head { padding: 14px 16px 10px; }
+    .ms-list-head h1 { font-size: 1.35rem; }
+    .ms-search-wrap { margin: 0 12px 10px; }
+    .ms-convs { padding: 2px 6px 10px; }
+    .ms-av { width: 54px; height: 54px; }
+    .ms-thread-head { height: 56px; padding: 0 12px; }
+    .ms-messages { padding: 16px 14px; }
+    .ms-msg { max-width: 84%; font-size: 14.5px; }
+    .ms-form { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+    .ms-composer .ms-input { font-size: 16px; }
+    .ms-send { padding: 10px 14px; }
+    .ms-thread-empty { padding: 24px 20px; }
+    .ms-empty-icon { width: 88px; height: 88px; }
+    .ms-dialog { width: calc(100vw - 20px); border-radius: 16px; }
+    .ms-dialog .ms-input { font-size: 16px; }
+    .ms-users .ms-av { width: 44px; height: 44px; }
+  }
+  @media (min-width: 769px) and (max-width: 800px) {
+    .ms-app { height: calc(100dvh - 80px); }
+  }
 </style>
 
 <script>
@@ -463,6 +692,7 @@ import Layout from '../layouts/Layout.astro';
     convs: $('ms-convs'),
     search: $<HTMLInputElement>('ms-search'),
     newBtn: $<HTMLButtonElement>('ms-new-btn'),
+    emptyNew: $<HTMLButtonElement>('ms-empty-new'),
     thread: $('ms-thread'),
     threadEmpty: $('ms-thread-empty'),
     threadView: $('ms-thread-view'),
@@ -470,9 +700,11 @@ import Layout from '../layouts/Layout.astro';
     peer: $<HTMLAnchorElement>('ms-peer'),
     peerAvatar: $('ms-peer-avatar'),
     peerName: $('ms-peer-name'),
+    peerSub: $('ms-peer-sub'),
     messages: $('ms-messages'),
     form: $<HTMLFormElement>('ms-form'),
     input: $<HTMLInputElement>('ms-input'),
+    emoji: $<HTMLButtonElement>('ms-emoji'),
     send: $<HTMLButtonElement>('ms-send'),
     dialog: $<HTMLDialogElement>('ms-new-dialog'),
     dialogClose: $<HTMLButtonElement>('ms-new-close'),
@@ -680,10 +912,10 @@ import Layout from '../layouts/Layout.astro';
   }
 
   /* ── Hilo ── */
-  async function openConversation(id: string): Promise<void> {
+  async function openConversation(id: string, peerHint: Peer | null = null): Promise<void> {
     activeId = id;
     const conv = conversations.find((c) => c.id === id);
-    activePeer = conv?.peer || null;
+    activePeer = peerHint || conv?.peer || null;
 
     if (els.threadEmpty) els.threadEmpty.hidden = true;
     if (els.threadView) els.threadView.hidden = false;
@@ -700,6 +932,9 @@ import Layout from '../layouts/Layout.astro';
     }
     if (els.peerName) {
       els.peerName.textContent = activePeer?.nombre || activePeer?.username || 'Usuario';
+    }
+    if (els.peerSub) {
+      els.peerSub.textContent = activePeer?.username ? `@${activePeer.username}` : '';
     }
     if (els.peerAvatar) {
       els.peerAvatar.innerHTML = '';
@@ -889,7 +1124,7 @@ import Layout from '../layouts/Layout.astro';
     els.dialog?.close();
     playUiSound('pop');
     await loadConversations(true);
-    if (data) await openConversation(data as string);
+    if (data) await openConversation(data as string, peer);
   }
 
   async function openWithUsername(username: string): Promise<void> {
@@ -912,6 +1147,19 @@ import Layout from '../layouts/Layout.astro';
   els.newBtn?.addEventListener('click', () => {
     playUiSound('tap');
     void openNewDialog();
+  });
+  els.emptyNew?.addEventListener('click', () => {
+    playUiSound('tap');
+    void openNewDialog();
+  });
+  els.emoji?.addEventListener('click', () => {
+    const input = els.input;
+    if (!input) return;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    input.value = `${input.value.slice(0, start)}😊${input.value.slice(end)}`;
+    input.focus();
+    input.selectionStart = input.selectionEnd = start + 2;
   });
   els.dialogClose?.addEventListener('click', () => els.dialog?.close());
   els.userSearch?.addEventListener('input', renderCandidates);
