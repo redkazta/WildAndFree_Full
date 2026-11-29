@@ -178,6 +178,7 @@
 
         window.dispatchEvent(new CustomEvent('play-radio', { detail: currentMetadata }));
         window.dispatchEvent(new CustomEvent('pause-spotify'));
+        window.dispatchEvent(new CustomEvent('pause-music'));
     }
 
     function stopRadio() {

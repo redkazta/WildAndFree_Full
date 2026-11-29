@@ -75,8 +75,16 @@
         if (trackId && spotifyIframe) {
             spotifyIframe.src = `https://open.spotify.com/embed/track/${trackId}?utm_source=generator&theme=0`;
         }
-        
+
         // Pause Radio if playing
         window.dispatchEvent(new CustomEvent('pause-radio'));
+        window.dispatchEvent(new CustomEvent('pause-music'));
+    });
+
+    // Stop Spotify when another player starts
+    window.addEventListener('pause-spotify', () => {
+        if (spotifyIframe && spotifyIframe.getAttribute('src') !== 'about:blank') {
+            spotifyIframe.src = 'about:blank';
+        }
     });
 </script>

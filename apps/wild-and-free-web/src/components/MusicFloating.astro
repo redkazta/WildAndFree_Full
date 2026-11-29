@@ -1,0 +1,302 @@
+---
+// Reproductor flotante global de música de la crew.
+// Persiste entre navegaciones y sincroniza con la página /musica por eventos.
+---
+
+<div id="wg-music-float" class="wgm" transition:persist hidden aria-live="polite">
+  <div class="wgm-cover">
+    <img id="wgm-cover" alt="" hidden />
+    <span id="wgm-cover-ph" aria-hidden="true">♪</span>
+  </div>
+  <div class="wgm-meta">
+    <strong id="wgm-title">—</strong>
+    <a id="wgm-artist" href="#" hidden>—</a>
+  </div>
+  <button type="button" class="wgm-btn" id="wgm-toggle" aria-label="Reproducir o pausar">▶</button>
+  <div class="wgm-progress">
+    <input id="wgm-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progreso" />
+  </div>
+  <span class="wgm-time" id="wgm-time">0:00</span>
+  <button type="button" class="wgm-close" id="wgm-close" aria-label="Cerrar reproductor">✕</button>
+</div>
+
+<style is:global>
+  #wg-music-float[hidden] { display: none !important; }
+
+  .wgm {
+    position: fixed;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 9997;
+    width: min(420px, calc(100vw - 24px));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+    border-radius: 16px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+    color: var(--text);
+  }
+
+  .wgm-cover {
+    width: 38px; height: 38px; flex-shrink: 0;
+    border-radius: 10px; overflow: hidden;
+    background: var(--bg-card);
+    border: 1px solid var(--border-faint);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--primary); font-size: 16px;
+  }
+  .wgm-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .wgm-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+  .wgm-meta strong {
+    font-size: 11px; font-weight: 900;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .wgm-meta a {
+    font-size: 9px; font-weight: 700;
+    color: var(--text-muted); text-decoration: none;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .wgm-meta a:hover { color: var(--primary); }
+
+  .wgm-btn {
+    width: 34px; height: 34px; flex-shrink: 0;
+    border: 0; border-radius: 50%;
+    background: var(--primary); color: #000;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: inherit; font-size: 11px; cursor: pointer;
+  }
+  .wgm-btn:hover { filter: brightness(1.08); }
+
+  .wgm-progress { flex: 0 1 120px; display: flex; align-items: center; }
+  .wgm-progress input {
+    width: 100%; accent-color: var(--primary); cursor: pointer;
+  }
+  .wgm-time {
+    font-size: 9px; font-family: ui-monospace, monospace;
+    color: var(--text-muted); flex-shrink: 0;
+  }
+
+  .wgm-close {
+    width: 26px; height: 26px; flex-shrink: 0;
+    border: 0; border-radius: 50%;
+    background: transparent; color: var(--text-muted);
+    font-family: inherit; font-size: 14px; cursor: pointer;
+  }
+  .wgm-close:hover { color: var(--text); }
+
+  @media (max-width: 640px) {
+    .wgm {
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      gap: 8px;
+      padding: 7px 8px;
+    }
+    .wgm-progress, .wgm-time { display: none; }
+    .wgm { width: calc(100vw - 16px); }
+  }
+</style>
+
+<script>
+  type WgmTrack = {
+    id: string;
+    title: string;
+    artist: string;
+    artistUsername?: string | null;
+    cover?: string | null;
+    audioUrl: string;
+  };
+
+  const STORAGE_KEY = 'wg-music-last';
+
+  function formatTime(value: number): string {
+    if (!Number.isFinite(value) || value < 0) return '0:00';
+    const total = Math.floor(value);
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  }
+
+  function initMusicFloat(): void {
+    const root = document.getElementById('wg-music-float') as HTMLElement | null;
+    if (!root || root.dataset.ready === '1') return;
+    root.dataset.ready = '1';
+
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+    const cover = $<HTMLImageElement>('wgm-cover');
+    const coverPh = $('wgm-cover-ph');
+    const title = $('wgm-title');
+    const artist = $<HTMLAnchorElement>('wgm-artist');
+    const toggle = $<HTMLButtonElement>('wgm-toggle');
+    const seek = $<HTMLInputElement>('wgm-seek');
+    const time = $('wgm-time');
+    const closeBtn = $<HTMLButtonElement>('wgm-close');
+
+    let audio: HTMLAudioElement | null = null;
+    let current: WgmTrack | null = null;
+
+    function emitState(playing: boolean): void {
+      window.dispatchEvent(new CustomEvent('wg:music-state', {
+        detail: {
+          trackId: current?.id || null,
+          playing,
+          currentTime: audio?.currentTime || 0,
+          duration: Number.isFinite(audio?.duration) ? audio!.duration : 0,
+        },
+      }));
+    }
+
+    function setPlaying(playing: boolean): void {
+      if (toggle) toggle.textContent = playing ? '❚❚' : '▶';
+      emitState(playing);
+    }
+
+    function render(track: WgmTrack): void {
+      current = track;
+      root!.hidden = false;
+      if (title) title.textContent = track.title || 'Track';
+      if (artist) {
+        if (track.artistUsername) {
+          artist.hidden = false;
+          artist.href = `/artista/${encodeURIComponent(track.artistUsername)}`;
+          artist.textContent = track.artist || `@${track.artistUsername}`;
+        } else {
+          artist.hidden = false;
+          artist.removeAttribute('href');
+          artist.textContent = track.artist || 'Wild Gvng';
+        }
+      }
+      if (cover && coverPh) {
+        if (track.cover) {
+          cover.src = track.cover;
+          cover.hidden = false;
+          coverPh.hidden = true;
+        } else {
+          cover.removeAttribute('src');
+          cover.hidden = true;
+          coverPh.hidden = false;
+        }
+      }
+    }
+
+    function ensureAudio(): HTMLAudioElement {
+      if (!audio) {
+        audio = new Audio();
+        audio.preload = 'metadata';
+        audio.addEventListener('play', () => setPlaying(true));
+        audio.addEventListener('pause', () => setPlaying(false));
+        audio.addEventListener('ended', () => setPlaying(false));
+        audio.addEventListener('timeupdate', () => {
+          if (!audio) return;
+          const duration = audio.duration;
+          if (Number.isFinite(duration) && duration > 0) {
+            if (seek) seek.value = String((audio.currentTime / duration) * 100);
+            if (time) time.textContent = `${formatTime(audio.currentTime)} / ${formatTime(duration)}`;
+          }
+          emitState(!audio.paused);
+        });
+        audio.addEventListener('loadedmetadata', () => {
+          if (!audio) return;
+          if (time) time.textContent = `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`;
+        });
+      }
+      return audio;
+    }
+
+    function playTrack(track: WgmTrack, autoplay = true): void {
+      if (!track || !track.audioUrl) return;
+      const player = ensureAudio();
+
+      if (current?.id !== track.id) {
+        player.src = track.audioUrl;
+        player.currentTime = 0;
+        try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(track)); } catch { /* ignore */ }
+      }
+
+      render(track);
+
+      if (autoplay) {
+        window.dispatchEvent(new CustomEvent('pause-radio'));
+        window.dispatchEvent(new CustomEvent('pause-spotify'));
+        void player.play().catch(() => setPlaying(false));
+      } else {
+        setPlaying(false);
+      }
+    }
+
+    function togglePlay(): void {
+      if (!current) return;
+      const player = ensureAudio();
+      if (!player.src) {
+        player.src = current.audioUrl;
+        render(current);
+      }
+      if (player.paused) {
+        window.dispatchEvent(new CustomEvent('pause-radio'));
+        window.dispatchEvent(new CustomEvent('pause-spotify'));
+        void player.play().catch(() => setPlaying(false));
+      } else {
+        player.pause();
+      }
+    }
+
+    function stopPlayer(): void {
+      if (audio) {
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+      }
+      current = null;
+      root!.hidden = true;
+      try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+      emitState(false);
+    }
+
+    toggle?.addEventListener('click', togglePlay);
+    closeBtn?.addEventListener('click', stopPlayer);
+
+    seek?.addEventListener('input', () => {
+      if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      audio.currentTime = (Number(seek.value) / 100) * audio.duration;
+    });
+
+    window.addEventListener('wg:play-track', (event: Event) => {
+      const detail = (event as CustomEvent<WgmTrack>).detail;
+      if (detail) playTrack(detail, true);
+    });
+    window.addEventListener('wg:music-toggle', togglePlay);
+    window.addEventListener('wg:music-pause', () => audio?.pause());
+    window.addEventListener('wg:music-close', stopPlayer);
+    window.addEventListener('wg:music-state-request', () => {
+      emitState(Boolean(audio && !audio.paused));
+    });
+    window.addEventListener('wg:music-seek', (event: Event) => {
+      const percent = Number((event as CustomEvent<{ percent: number }>).detail?.percent);
+      if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      audio.currentTime = (Math.max(0, Math.min(100, percent)) / 100) * audio.duration;
+    });
+
+    // Al iniciar radio o Spotify, pausamos la música de la crew.
+    window.addEventListener('pause-music', () => audio?.pause());
+    window.addEventListener('play-radio', () => audio?.pause());
+    window.addEventListener('play-spotify-track', () => audio?.pause());
+
+    // Restaurar último track (pausado) tras un reload completo.
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as WgmTrack;
+        if (saved && saved.audioUrl) {
+          const player = ensureAudio();
+          player.src = saved.audioUrl;
+          render(saved);
+          setPlaying(false);
+        }
+      }
+    } catch { /* ignore */ }
+  }
+
+  initMusicFloat();
+  document.addEventListener('astro:page-load', initMusicFloat);
+</script>
