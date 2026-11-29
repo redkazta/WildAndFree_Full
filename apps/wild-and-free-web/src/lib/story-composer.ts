@@ -661,6 +661,17 @@ function closeComposer(): void {
   document.body.style.overflow = '';
 }
 
+async function checkStoriesBucket(): Promise<void> {
+  try {
+    const { error } = await supabase.storage.from('stories').list('', { limit: 1 });
+    if (error && (/bucket/i.test(error.message) || /not found/i.test(error.message))) {
+      showToast('Falta el bucket "stories". Corre 20261202_storage_buckets.sql en Supabase', { type: 'error' });
+    }
+  } catch (err) {
+    console.warn('[story-composer] Bucket check:', err);
+  }
+}
+
 export function openStoryComposer(
   userId: string,
   callback?: (story: StoryRecord) => void | Promise<void>,
@@ -692,6 +703,7 @@ export function openStoryComposer(
   root.hidden = false;
   document.body.style.overflow = 'hidden';
   window.requestAnimationFrame(() => renderOverlays());
+  void checkStoriesBucket();
 
   const isTouch = window.matchMedia('(pointer: coarse)').matches;
   if (isTouch) {
