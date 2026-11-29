@@ -179,6 +179,27 @@ const artists = await getArtistsFromDB();
     .roster-grid { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 560px) {
+    .container { padding: 0 16px; }
+    .roster-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .card-info { padding: 12px 12px 0; }
+    .card-name { font-size: 0.85rem; letter-spacing: 0.03em; }
+    .card-origin { font-size: 0.55rem; }
+    .card-tags { gap: 3px; margin-top: 4px; }
+    .card-action { padding: 10px 12px 0; }
+    .partnear-btn { padding: 8px 4px; gap: 4px; }
+    .partnear-icon { font-size: 0.7rem; }
+    .partnear-label { font-size: 0.5rem; letter-spacing: 0.08em; }
+    .partnear-count { font-size: 0.55rem; }
+    .card-stats { padding: 8px 12px 12px; margin-top: 10px; }
+    .stat { font-size: 0.5rem; }
+    .join-card { padding: 28px 18px; border-radius: 18px; }
+    .join-title { font-size: 1.5rem; }
+    .join-btn { width: 100%; padding: 14px 18px; }
+  }
+  @media (max-width: 380px) {
     .roster-grid { grid-template-columns: 1fr; }
   }
 

@@ -188,6 +188,15 @@ const config = {
   .live-dot {
     animation: live-pulse 1.5s ease-in-out infinite;
   }
+
+  @media (max-width: 640px) {
+    #main-player > div {
+      padding: 1.25rem;
+      min-height: 300px;
+    }
+    #player-title { font-size: 1.6rem; }
+    .marquee-container.w-64 { width: 100%; max-width: 15rem; }
+  }
 </style>
 
 <script>

@@ -71,11 +71,11 @@ try {
   <div class="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-20 selection:bg-[var(--primary)] selection:text-[var(--bg)]">
 
     <!-- Top Bar Promocional -->
-    <div class="bg-[var(--primary)] text-[var(--bg)] text-[10px] md:text-xs font-black text-center py-2 uppercase tracking-[0.2em] sticky top-0 z-40">
+    <div class="bg-[var(--primary)] text-[var(--bg)] text-[10px] md:text-xs font-black text-center py-2 uppercase tracking-[0.16em] md:tracking-[0.2em] px-3 relative z-30">
       Envío gratis en pedidos superiores a $999 • Devoluciones sin costo
     </div>
 
-    <div class="max-w-[1920px] mx-auto px-4 md:px-8 py-8">
+    <div class="max-w-[1920px] mx-auto px-4 md:px-8 py-4 md:py-8">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
         <!-- Sidebar Filtros -->
@@ -138,24 +138,39 @@ try {
         </aside>
 
         <!-- Contenido Principal -->
-        <main class="col-span-1 lg:col-span-10 space-y-12">
+        <main class="col-span-1 lg:col-span-10 space-y-8 md:space-y-12">
+
+          <!-- Filtros mobile-first (debajo del header fijo) -->
+          <section class="lg:hidden sticky top-[56px] z-40 -mx-4 px-4 pt-3 pb-2 bg-[var(--bg)] border-b border-[var(--border)] space-y-2">
+            <div class="relative">
+              <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+              <input type="text" id="search-input-mobile" placeholder="Buscar productos..." autocomplete="off"
+                class="w-full bg-[var(--bg-card)] rounded-full border border-[var(--border)] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)] pl-9 pr-3 py-2.5 transition-colors" />
+            </div>
+            <div class="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
+              <button data-filter="all" class="category-btn active mobile-chip">Todos</button>
+              {categories.map(cat => (
+                <button data-filter={cat.slug} class="category-btn mobile-chip">{cat.name}</button>
+              ))}
+            </div>
+          </section>
 
           <!-- Hero Ofertas -->
           <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <a href="#playeras" class="group relative overflow-hidden rounded-2xl border border-[var(--border-faint)] hover:border-[var(--primary)]/40 transition-all block h-[200px] md:h-[240px]">
+            <a href="#playeras" class="group relative overflow-hidden rounded-2xl border border-[var(--border-faint)] hover:border-[var(--primary)]/40 transition-all block h-[150px] sm:h-[200px] md:h-[240px]">
               <img src="https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=800&h=400&fit=crop" width="800" height="240" loading="lazy" class="w-full h-full object-cover opacity-50 group-hover:opacity-70 group-hover:scale-105 transition-all duration-700" />
-              <div class="absolute inset-0 bg-gradient-to-r from-[var(--bg)]/90 to-transparent flex flex-col justify-center p-6 md:p-10">
+              <div class="absolute inset-0 bg-gradient-to-r from-[var(--bg)]/90 to-transparent flex flex-col justify-center p-5 md:p-10">
                 <span class="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--primary)] mb-2">Oferta</span>
-                <h2 class="text-2xl md:text-4xl font-black text-[var(--text)] uppercase leading-[0.9] mb-2">Colección<br/>de Verano</h2>
-                <p class="text-sm font-bold text-[var(--text-muted)]">Hasta 30% de descuento en playeras</p>
+                <h2 class="text-xl sm:text-2xl md:text-4xl font-black text-[var(--text)] uppercase leading-[0.9] mb-2">Colección<br/>de Verano</h2>
+                <p class="text-xs sm:text-sm font-bold text-[var(--text-muted)]">Hasta 30% de descuento en playeras</p>
               </div>
             </a>
-            <a href="#sudaderas" class="group relative overflow-hidden rounded-2xl border border-[var(--border-faint)] hover:border-[var(--primary)]/40 transition-all block h-[200px] md:h-[240px]">
+            <a href="#sudaderas" class="group relative overflow-hidden rounded-2xl border border-[var(--border-faint)] hover:border-[var(--primary)]/40 transition-all block h-[150px] sm:h-[200px] md:h-[240px]">
               <img src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=800&h=400&fit=crop" width="800" height="240" loading="lazy" class="w-full h-full object-cover opacity-50 group-hover:opacity-70 group-hover:scale-105 transition-all duration-700" />
-              <div class="absolute inset-0 bg-gradient-to-r from-[var(--bg)]/90 to-transparent flex flex-col justify-center p-6 md:p-10">
+              <div class="absolute inset-0 bg-gradient-to-r from-[var(--bg)]/90 to-transparent flex flex-col justify-center p-5 md:p-10">
                 <span class="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--primary)] mb-2">Nuevo</span>
-                <h2 class="text-2xl md:text-4xl font-black text-[var(--text)] uppercase leading-[0.9] mb-2">Sudaderas<br/>Premium</h2>
-                <p class="text-sm font-bold text-[var(--text-muted)]">Edición limitada, diseño exclusivo</p>
+                <h2 class="text-xl sm:text-2xl md:text-4xl font-black text-[var(--text)] uppercase leading-[0.9] mb-2">Sudaderas<br/>Premium</h2>
+                <p class="text-xs sm:text-sm font-bold text-[var(--text-muted)]">Edición limitada, diseño exclusivo</p>
               </div>
             </a>
           </section>
@@ -166,19 +181,19 @@ try {
               const categoryProducts = products.filter(p => p.category === category.slug);
               if (categoryProducts.length === 0) return null;
               return (
-                <section data-category-section={category.slug} class="scroll-mt-32 mb-12">
-                  <div class="flex items-center gap-4 mb-6">
-                    <span class="w-2 h-8 bg-[var(--primary)] rounded-sm"></span>
-                    <h2 class="text-2xl font-black uppercase tracking-tight text-[var(--text)]">{category.name}</h2>
+                <section data-category-section={category.slug} class="scroll-mt-40 lg:scroll-mt-32 mb-8 md:mb-12">
+                  <div class="flex items-center gap-3 sm:gap-4 mb-4 md:mb-6">
+                    <span class="w-1.5 sm:w-2 h-7 sm:h-8 bg-[var(--primary)] rounded-sm"></span>
+                    <h2 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-[var(--text)]">{category.name}</h2>
                     <div class="h-[1px] flex-1 bg-[var(--border-faint)]"></div>
-                    <span class="text-xs text-[var(--text-muted)]">{categoryProducts.length} productos</span>
+                    <span class="text-[10px] sm:text-xs text-[var(--text-muted)]">{categoryProducts.length} productos</span>
                   </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                  <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
                     {categoryProducts.map((product) => (
                       <a href={product.isMock ? '#' : `/tienda/${product.slug || product.id}`}
                            onclick={product.isMock ? 'event.preventDefault()' : undefined}
                            title={product.isMock ? 'Producto de demostración: conecta Supabase para ver la tienda real' : product.name}
-                           class="product-card bg-[var(--bg)] rounded-xl overflow-hidden border border-[var(--border-faint)] hover:border-[var(--primary)]/40 transition-all duration-300 group flex flex-col h-full block"
+                           class="product-card relative bg-[var(--bg)] rounded-xl overflow-hidden border border-[var(--border-faint)] hover:border-[var(--primary)]/40 transition-all duration-300 group flex flex-col h-full block"
                            data-name={product.name.toLowerCase()}
                            data-price={product.price}
                            data-category={product.category}>
@@ -212,16 +227,16 @@ try {
                             </div>
                           )}
                         </div>
-                        <div class="p-4 flex flex-col flex-grow">
+                        <div class="p-3 sm:p-4 flex flex-col flex-grow">
                           {product.collection && (
                             <span class="block text-[8px] font-black uppercase tracking-[0.18em] text-[var(--primary)] mb-1.5">{product.collection}</span>
                           )}
-                          <h3 class="font-bold text-sm text-[var(--text)] leading-tight line-clamp-2 mb-3">{product.name}</h3>
-                          <div class="mt-auto pt-3 border-t border-[var(--border-faint)] flex items-center justify-between">
-                            <span class="text-lg font-black text-[var(--text)]">${product.price}</span>
+                          <h3 class="font-bold text-xs sm:text-sm text-[var(--text)] leading-tight line-clamp-2 mb-2 sm:mb-3">{product.name}</h3>
+                          <div class="mt-auto pt-2 sm:pt-3 border-t border-[var(--border-faint)] flex items-center justify-between gap-2">
+                            <span class="text-base sm:text-lg font-black text-[var(--text)]">${product.price}</span>
                             <button
                               onclick="event.preventDefault();event.stopPropagation()"
-                              class={`w-10 h-10 rounded-lg flex items-center justify-center transition-all add-to-cart-btn ${product.inStock ? 'bg-[var(--border)] text-[var(--bg)] hover:bg-[var(--primary)]' : 'bg-[var(--bg-card)] text-[var(--text-muted)] cursor-not-allowed border border-[var(--border-faint)]'}`}
+                              class={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center transition-all add-to-cart-btn ${product.inStock ? 'bg-[var(--border)] text-[var(--bg)] hover:bg-[var(--primary)]' : 'bg-[var(--bg-card)] text-[var(--text-muted)] cursor-not-allowed border border-[var(--border-faint)]'}`}
                               disabled={!product.inStock}
                               data-product={product.inStock ? JSON.stringify(product) : undefined}
                               title={product.inStock ? 'Agregar al Carrito' : 'Agotado'}>
@@ -239,14 +254,14 @@ try {
           </div>
 
           <!-- RECENTLY VIEWED -->
-          <div id="recently-viewed-section" class="hidden mb-12">
-            <div class="flex items-center gap-4 mb-6">
-              <span class="w-2 h-8 bg-[var(--primary)] rounded-sm"></span>
-              <h2 class="text-2xl font-black uppercase tracking-tight text-[var(--text)]">Vistos Recientemente</h2>
+          <div id="recently-viewed-section" class="hidden mb-8 md:mb-12">
+            <div class="flex items-center gap-3 sm:gap-4 mb-4 md:mb-6">
+              <span class="w-1.5 sm:w-2 h-7 sm:h-8 bg-[var(--primary)] rounded-sm"></span>
+              <h2 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-[var(--text)]">Vistos Recientemente</h2>
               <div class="h-[1px] flex-1 bg-[var(--border-faint)]"></div>
             </div>
-            <div id="recently-viewed-grid" class="grid grid-cols-2 md:grid-cols-4 gap-5">
-            </div>
+            <div id="recently-viewed-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5"></div>
+          </div>
           </div>
 
           <div id="empty-state" class="hidden text-center py-20">
@@ -267,6 +282,26 @@ try {
   .category-btn.active span:first-child { background: var(--primary); }
   .product-card.hidden-card { display: none; }
   .section-hidden { display: none; }
+  .mobile-chip {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+  .mobile-chip.active {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--bg);
+  }
 </style>
 
 <dialog id="cart-confirm-dialog" class="bg-transparent p-0 backdrop:bg-[var(--bg)]/80 z-50 rounded-xl">
@@ -301,6 +336,7 @@ try {
   const wishlistToast = document.getElementById('wishlist-toast');
   const wishlistToastMsg = document.getElementById('wishlist-toast-message');
   const searchInput = document.getElementById('search-input') as HTMLInputElement;
+  const mobileSearchInput = document.getElementById('search-input-mobile') as HTMLInputElement;
   const emptyState = document.getElementById('empty-state');
 
   if (modalKeepShopping) modalKeepShopping.addEventListener('click', () => dialog?.close());
@@ -318,7 +354,7 @@ try {
   };
 
   function filterProducts() {
-    const query = searchInput?.value.toLowerCase().trim() || '';
+    const query = (searchInput?.value || mobileSearchInput?.value || '').toLowerCase().trim();
     const activeCategory = document.querySelector('.category-btn.active')?.getAttribute('data-filter') || 'all';
     const checkedPrices = [...document.querySelectorAll('.price-filter:checked')].map(el => (el as HTMLInputElement).dataset.price);
     let visibleCount = 0;
@@ -340,7 +376,13 @@ try {
     emptyState?.classList.toggle('hidden', visibleCount > 0);
   }
 
-  if (searchInput) searchInput.addEventListener('input', filterProducts);
+  const syncSearch = (value: string, source: HTMLInputElement | null) => {
+    if (searchInput && searchInput !== source) searchInput.value = value;
+    if (mobileSearchInput && mobileSearchInput !== source) mobileSearchInput.value = value;
+    filterProducts();
+  };
+  searchInput?.addEventListener('input', () => syncSearch(searchInput.value, searchInput));
+  mobileSearchInput?.addEventListener('input', () => syncSearch(mobileSearchInput.value, mobileSearchInput));
   document.querySelectorAll('.category-btn').forEach(btn => {
     btn.addEventListener('click', () => { document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); filterProducts(); });
   });

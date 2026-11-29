@@ -17,26 +17,26 @@ import '../styles/wild-times-feed.css';
   <div class="min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans pb-20">
 
     <!-- MASTHEAD -->
-    <header class="border-b-2 border-[var(--border)] py-6 px-4 md:px-8">
+    <header class="border-b-2 border-[var(--border)] py-5 md:py-6 px-4 md:px-8">
       <div class="max-w-[1400px] mx-auto">
-        <div class="flex justify-between items-end border-b border-[var(--border)] pb-2 mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">
+        <div class="flex flex-wrap justify-between items-end gap-x-4 gap-y-1 border-b border-[var(--border)] pb-2 mb-2 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.16em] md:tracking-[0.2em] text-[var(--text-muted)]">
           <span>Vol. 1 — Edición Digital</span>
-          <span>Torreón, Coahuila, MX</span>
+          <span class="hidden sm:inline">Torreón, Coahuila, MX</span>
           <span class="text-[var(--primary)]">GRATIS</span>
         </div>
-        <h1 class="text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter uppercase leading-[0.85] text-[var(--text)]">
+        <h1 class="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter uppercase leading-[0.85] text-[var(--text)]">
           THE WILD <span class="text-[var(--primary)]">TIMES</span>
         </h1>
-        <div class="flex items-center gap-4 mt-2 border-t border-[var(--border)] pt-2">
-          <span class="bg-[var(--primary)] text-[var(--bg)] px-3 py-0.5 text-[10px] font-black uppercase tracking-wider">Fanzine Oficial</span>
-          <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">Noticias · Cultura · Música · Calle</span>
+        <div class="flex flex-wrap items-center gap-2 sm:gap-4 mt-2 border-t border-[var(--border)] pt-2">
+          <span class="bg-[var(--primary)] text-[var(--bg)] px-3 py-0.5 text-[9px] md:text-[10px] font-black uppercase tracking-wider">Fanzine Oficial</span>
+          <span class="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.14em] md:tracking-[0.2em] text-[var(--text-muted)]">Noticias · Cultura · Música · Calle</span>
         </div>
       </div>
     </header>
 
     <!-- MAIN LAYOUT: Left (25%) News + Right (75%) Feed -->
-    <div class="max-w-[1400px] mx-auto px-4 md:px-8 py-8">
-      <div class="flex flex-col lg:flex-row gap-8">
+    <div class="max-w-[1400px] mx-auto px-4 md:px-8 py-6 md:py-8">
+      <div class="flex flex-col lg:flex-row gap-6 lg:gap-8">
 
         <!-- LEFT: SIDEBAR NOTICIAS (solo announcements, 25%) -->
         <aside class="lg:w-[25%] flex-shrink-0" id="news-feed">
@@ -74,7 +74,7 @@ import '../styles/wild-times-feed.css';
             <div id="posts-container" class="space-y-8">
               <!-- Create post -->
               <form id="create-post-form" class="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl p-5 space-y-3" onsubmit="event.preventDefault(); createPost();">
-                <div class="flex gap-2">
+                <div class="flex flex-col sm:flex-row gap-2">
                   <select id="post-type" class="bg-[var(--bg)] border border-[var(--border)] rounded-lg px-3 py-2 text-[10px] font-black uppercase tracking-wider text-[var(--text)]">
                     <option value="announcement">Anuncio</option>
                     <option value="event">Evento</option>
@@ -98,6 +98,47 @@ import '../styles/wild-times-feed.css';
 
     <Sponsors />
   </div>
+
+  <style is:global>
+    /* Mobile-first: noticias en carrusel compacto y filtros deslizables */
+    @media (max-width: 1023px) {
+      #news-feed .sticky { position: static; }
+      #news-list {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding: 0 0 6px;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      #news-list::-webkit-scrollbar { display: none; }
+      #news-list > * {
+        flex: 0 0 260px;
+        max-width: 260px;
+        scroll-snap-align: start;
+      }
+      #news-list .news-item { padding: 12px; }
+      #feed-filters {
+        width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+      }
+      #feed-filters::-webkit-scrollbar { display: none; }
+      #feed-filters .filter-btn { flex: 0 0 auto; }
+    }
+    @media (max-width: 480px) {
+      #news-list > * { flex-basis: 232px; max-width: 232px; }
+      .featured-body { padding: 20px 16px; }
+      .featured-title { font-size: 1.5rem; }
+      .feed-card-header { padding: 16px 14px 0; }
+      .feed-card-body { padding: 0 14px; }
+      .feed-card-title { font-size: 1rem; }
+      .feed-card-text { font-size: 13px; }
+    }
+  </style>
 </Layout>
 
 <script>

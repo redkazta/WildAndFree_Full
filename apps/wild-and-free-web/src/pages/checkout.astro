@@ -11,24 +11,24 @@ const config = {
 ---
 
 <Layout config={config}>
-  <div class="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-20 pt-8">
+  <div class="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-24 pt-4 md:pt-8">
     <div class="max-w-6xl mx-auto px-4 md:px-8">
 
       <!-- Steps -->
-      <div class="flex items-center justify-center gap-2 mb-10">
-        <div class="flex items-center gap-2" id="step-1-indicator">
-          <span class="w-8 h-8 rounded-full bg-[var(--primary)] text-[var(--bg)] flex items-center justify-center text-xs font-black">1</span>
-          <span class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">Carrito</span>
+      <div class="flex items-center justify-center gap-1 sm:gap-2 mb-6 md:mb-10">
+        <div class="flex items-center gap-1 sm:gap-2" id="step-1-indicator">
+          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[var(--primary)] text-[var(--bg)] flex items-center justify-center text-xs font-black">1</span>
+          <span class="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-[var(--primary)]">Carrito</span>
         </div>
-        <div class="w-8 h-[1px] bg-[var(--border-faint)]"></div>
-        <div class="flex items-center gap-2" id="step-2-indicator">
-          <span class="w-8 h-8 rounded-full bg-[var(--bg-card)] text-[var(--text-muted)] flex items-center justify-center text-xs font-black border border-[var(--border-faint)]">2</span>
-          <span class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Envío</span>
+        <div class="w-4 sm:w-8 h-[1px] bg-[var(--border-faint)]"></div>
+        <div class="flex items-center gap-1 sm:gap-2" id="step-2-indicator">
+          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[var(--bg-card)] text-[var(--text-muted)] flex items-center justify-center text-xs font-black border border-[var(--border-faint)]">2</span>
+          <span class="hidden min-[380px]:inline text-[9px] sm:text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Envío</span>
         </div>
-        <div class="w-8 h-[1px] bg-[var(--border-faint)]"></div>
-        <div class="flex items-center gap-2" id="step-3-indicator">
-          <span class="w-8 h-8 rounded-full bg-[var(--bg-card)] text-[var(--text-muted)] flex items-center justify-center text-xs font-black border border-[var(--border-faint)]">3</span>
-          <span class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Pago</span>
+        <div class="w-4 sm:w-8 h-[1px] bg-[var(--border-faint)]"></div>
+        <div class="flex items-center gap-1 sm:gap-2" id="step-3-indicator">
+          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[var(--bg-card)] text-[var(--text-muted)] flex items-center justify-center text-xs font-black border border-[var(--border-faint)]">3</span>
+          <span class="hidden min-[380px]:inline text-[9px] sm:text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Pago</span>
         </div>
       </div>
 
@@ -213,6 +213,15 @@ const config = {
 
     </div>
   </div>
+
+  <style>
+    @media (max-width: 1023px) {
+      :global(.checkout-step .sticky) { position: static; }
+    }
+    @media (max-width: 480px) {
+      :global(.checkout-step .pl-8) { padding-left: 0; }
+    }
+  </style>
 </Layout>
 
 <style>

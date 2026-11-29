@@ -243,6 +243,8 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 			html {
 				scroll-behavior: smooth;
 				background: var(--bg);
+				-webkit-text-size-adjust: 100%;
+				text-size-adjust: 100%;
 			}
 
 			body {
@@ -252,6 +254,10 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 				font-family: 'Outfit', sans-serif;
 				background: var(--bg);
 				color: var(--text);
+			}
+
+			a, button, [role="button"] {
+				-webkit-tap-highlight-color: transparent;
 			}
 
 
@@ -558,6 +564,11 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 
 			/* Mobile Adaptations */
 			@media (max-width: 768px) {
+				/* El header fija 56px: el contenedor interno ya no puede medir 80px */
+				.wg-header > div {
+					height: 56px !important;
+				}
+
 				.popover {
 					width: 95vw;
 					left: 50%;
@@ -567,6 +578,11 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 				#sidebar {
 					width: 85vw;
 					left: -85vw;
+					padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+				}
+
+				#sidebar nav {
+					max-height: 44vh !important;
 				}
 
 				.sidebar-open #sidebar {
@@ -606,6 +622,15 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 
 				.wg-header .wg-actions-desktop {
 					display: none !important;
+				}
+			}
+
+			/* Evita el zoom automático de iOS al enfocar formularios */
+			@media (max-width: 640px) {
+				input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+				select,
+				textarea {
+					font-size: 16px !important;
 				}
 			}
 

@@ -33,24 +33,24 @@ const participants = [
   <div class="min-h-screen pb-32 font-sans selection:bg-wild-orange selection:text-black">
     
     <!-- Header -->
-    <div class="relative py-20 overflow-hidden border-b border-[var(--border)]">
+    <div class="relative py-12 md:py-20 overflow-hidden border-b border-[var(--border)]">
         <div class="absolute inset-0 bg-[var(--bg)]"></div>
         
         <div class="container mx-auto px-4 relative z-10 text-center">
             <span class="inline-block border border-wild-orange text-wild-orange text-label-sm font-black uppercase px-3 py-1 rounded mb-4 tracking-widest">
                 Torneo de Campeones
             </span>
-            <h1 class="text-6xl md:text-9xl font-black uppercase tracking-tighter leading-none text-[var(--text)] mb-6">
+            <h1 class="text-4xl sm:text-6xl md:text-9xl font-black uppercase tracking-tighter leading-none text-[var(--text)] mb-6">
                 ASCENSIÓN <span class="text-wild-red">FINAL</span>
             </h1>
-            <p class="text-xl text-[var(--text-muted)] font-medium max-w-2xl mx-auto uppercase tracking-widest">
+            <p class="text-sm sm:text-xl text-[var(--text-muted)] font-medium max-w-2xl mx-auto uppercase tracking-widest">
                 16 Guerreros. 1 Solo Trono. La élite del freestyle se reúne aquí.
             </p>
         </div>
     </div>
 
     <!-- The 16 Roster Grid -->
-    <div class="container mx-auto px-4 py-16 max-w-wide animate-fade-in-up">
+    <div class="container mx-auto px-4 py-10 md:py-16 max-w-wide animate-fade-in-up">
         
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {participants.map((mc, i) => (

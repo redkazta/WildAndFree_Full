@@ -103,13 +103,13 @@ try {
         </div>
     </div>
 
-    <div class="container mx-auto px-4 py-8 max-w-wide space-y-24 relative z-10 animate-fade-in-up">
+    <div class="container mx-auto px-4 py-4 md:py-8 max-w-wide space-y-12 md:space-y-24 relative z-10 animate-fade-in-up">
 
       <!-- Header Brutalista -->
       <div class="border-b border-[var(--border)] pb-8 mt-8 relative">
         <div class="absolute bottom-0 left-0 w-32 h-1 bg-wild-orange z-10"></div>
         <div class="flex flex-col md:flex-row items-start md:items-end gap-6 mb-8">
-          <h1 class="text-5xl sm:text-7xl md:text-9xl font-black tracking-tighter text-[var(--text)] uppercase leading-none hover:text-wild-orange transition-colors duration-500 cursor-default drop-shadow-2xl">
+          <h1 class="text-4xl sm:text-7xl md:text-9xl font-black tracking-tighter text-[var(--text)] uppercase leading-none hover:text-wild-orange transition-colors duration-500 cursor-default drop-shadow-2xl">
             TOUR
           </h1>
           <div class="flex flex-col mb-4 md:mb-6">
@@ -125,7 +125,7 @@ try {
           <div class="group relative flex flex-col lg:flex-row bg-[var(--bg)] border border-[var(--border)] rounded-wild-lg overflow-hidden hover:border-wild-orange transition-all duration-300 hover:shadow-wild-glow hover:-translate-y-1 animate-stagger" style={`animation-delay: ${index * 100}ms`}>
 
             <!-- Caja de Fecha (Talón Izquierdo) -->
-            <div class="lg:w-56 bg-white text-black p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-dashed border-black/20 relative pattern-dots">
+            <div class="lg:w-56 bg-white text-black p-5 sm:p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-dashed border-black/20 relative pattern-dots">
                <!-- Semi-círculos de perforación -->
                <div class="absolute -right-[8px] top-1/2 -translate-y-1/2 w-4 h-8 bg-[var(--bg)] rounded-l-full hidden lg:block z-10"></div>
                <div class="absolute -left-[8px] top-1/2 -translate-y-1/2 w-4 h-8 bg-[var(--bg)] rounded-r-full hidden lg:block z-10"></div>
@@ -143,7 +143,7 @@ try {
             </div>
 
             <!-- Main Info (Center) -->
-            <div class="flex-1 p-6 lg:p-10 relative overflow-hidden">
+            <div class="flex-1 p-4 sm:p-6 lg:p-10 relative overflow-hidden">
                <!-- Background Image Faded -->
                <div class="absolute inset-0 opacity-20 group-hover:opacity-40 transition-opacity grayscale group-hover:grayscale-0 duration-700">
                   <img src={event.imagen} width="800" height="500" class="w-full h-full object-cover" />
@@ -193,7 +193,7 @@ try {
             </div>
 
             <!-- Action / Barcode (Right Stub) -->
-            <div class="lg:w-72 bg-[var(--bg)] border-t lg:border-t-0 lg:border-l border-dashed border-[var(--border)] p-8 flex flex-col justify-between items-center relative">
+            <div class="lg:w-72 bg-[var(--bg)] border-t lg:border-t-0 lg:border-l border-dashed border-[var(--border)] p-5 sm:p-8 flex flex-col justify-between items-center relative">
 
                <div class="w-full text-right mb-6">
                   <span class="block text-[var(--text-faint)] text-label-sm font-mono uppercase tracking-widest mb-1">General Admission</span>

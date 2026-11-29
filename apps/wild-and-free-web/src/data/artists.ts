@@ -19,7 +19,7 @@ export interface Artist {
   estilo: string;
   origen: string;
   redes?: Record<string, string>;
-  tags?: { name: string; color: string; animation: string }[];
+  tags?: { id?: number; name: string; color: string; animation: string }[];
   role?: string;
   followers?: number;
   following?: number;
@@ -179,16 +179,17 @@ export async function getAllPublicProfiles(): Promise<Artist[]> {
     const profileIds = profiles.map((p: any) => p.id);
     const { data: allUserTags } = await supabase
       .from('user_has_tags')
-      .select('user_id, tags:tag_id(name, color, animation)')
+      .select('user_id, tags:tag_id(id, name, color, animation)')
       .in('user_id', profileIds);
 
-    const tagsByUser: Record<string, { name: string; color: string; animation: string }[]> = {};
+    const tagsByUser: Record<string, { id?: number; name: string; color: string; animation: string }[]> = {};
     if (allUserTags) {
       for (const ut of allUserTags) {
         const tag = Array.isArray(ut.tags) ? ut.tags[0] : ut.tags;
         if (!tag) continue;
         if (!tagsByUser[ut.user_id]) tagsByUser[ut.user_id] = [];
         tagsByUser[ut.user_id].push({
+          id: tag.id,
           name: tag.name,
           color: tag.color || '#C98300',
           animation: tag.animation || 'none',
