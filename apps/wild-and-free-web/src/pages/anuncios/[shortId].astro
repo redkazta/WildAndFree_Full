@@ -1,5 +1,5 @@
 ---
-import PostArticle from '../../components/PostArticle.astro';
+import PostRedirect from '../../components/PostRedirect.astro';
 import { createClient } from '@supabase/supabase-js';
 import { postShortId } from '../../lib/slug';
 
@@ -24,4 +24,4 @@ export async function getStaticPaths() {
 const { postId } = Astro.props;
 ---
 
-<PostArticle postId={postId} />
+<PostRedirect postId={postId} />

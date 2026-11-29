@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { renderRichContent, initGiphyFallback, renderEmbedUrl } from './linkify';
 import { getRole } from './role';
-import { postShortId, postTypePath } from './slug';
+import { postPublicPath } from './slug';
 import { showToast } from './toast';
 import { playReactionSound, playUiSound } from './reaction-sounds';
 
@@ -424,8 +424,8 @@ function renderCrewPost(p: any, meta: { reactions: Record<string, number>; comme
     </div>`;
   }
 
-  // URL pública del post (id corto, separado por tipo: /noticias/x, /anuncios/y)
-  const postUrl = `${postTypePath(p.post_type)}/${postShortId(p.id)}`;
+  // URL pública única de la publicación
+  const postUrl = postPublicPath(p.id);
 
   return `<article class="feed-card" data-post-id="${p.id}">
     <div class="feed-card-header">
@@ -772,9 +772,9 @@ async function handleAction(btnLike: HTMLElement | Event): Promise<void> {
     if (label) label.textContent = nowSaved ? 'Guardado' : 'Guardar';
     playUiSound(nowSaved ? 'pop' : 'toggle');
   } else if (action === 'go-post') {
-    window.location.href = btn.dataset.link || `${postTypePath('')}/${postShortId(postId)}`;
+    window.location.href = btn.dataset.link || postPublicPath(postId);
   } else if (action === 'share') {
-    const link = btn.dataset.link || `${postTypePath('')}/${postShortId(postId)}`;
+    const link = btn.dataset.link || postPublicPath(postId);
     const url = new URL(link, window.location.origin).href;
     await copyShareLink(btn, url);
   }

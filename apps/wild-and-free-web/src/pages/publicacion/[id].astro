@@ -1,0 +1,28 @@
+---
+import PostArticle from '../../components/PostArticle.astro';
+import { createClient } from '@supabase/supabase-js';
+import { publicPostId } from '../../lib/slug';
+
+// Publicación genérica: /publicacion/<id-corto-único>
+// Todas las publicaciones (anuncio, evento, promo, general) viven aquí.
+export async function getStaticPaths() {
+  const supabase = createClient(
+    import.meta.env.PUBLIC_SUPABASE_URL as string,
+    import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string
+  );
+
+  const { data: posts } = await supabase
+    .from('crew_posts')
+    .select('id')
+    .eq('status', 'published');
+
+  return (posts || []).map((post) => ({
+    params: { id: publicPostId(post.id) },
+    props: { postId: post.id },
+  }));
+}
+
+const { postId } = Astro.props;
+---
+
+<PostArticle postId={postId} />

@@ -1,8 +1,8 @@
 ---
 import { createClient } from '@supabase/supabase-js';
-import { postShortId, postTypePath } from '../../../lib/slug';
+import { postPublicPath } from '../../../lib/slug';
 
-// RDCP: la URL antigua /the-wild-times/p/[id] redirige a la nueva URL por tipo con id corto.
+// RDCP: la URL antigua /the-wild-times/p/[id] redirige a la publicación genérica.
 export async function getStaticPaths() {
   const __supabase = createClient(
     import.meta.env.PUBLIC_SUPABASE_URL as string,
@@ -16,7 +16,7 @@ export async function getStaticPaths() {
   for (const p of posts || []) {
     rows.push({
       id: p.id,
-      target: `${postTypePath(p.post_type)}/${postShortId(p.id)}`,
+      target: postPublicPath(p.id),
     });
   }
   return rows.map((r) => ({

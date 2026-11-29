@@ -1,6 +1,6 @@
 ---
 import { createClient } from '@supabase/supabase-js';
-import { postShortId, postSlug, postTypePath } from '../../lib/slug';
+import { postShortId, postSlug, postPublicPath } from '../../lib/slug';
 
 // RDCP: mantiene vivas las URLs viejas de The Wild Times (/the-wild-times/[slug]
 // o /the-wild-times/[shortId]) y las redirige a la nueva URL separada por tipo.
@@ -16,11 +16,10 @@ export async function getStaticPaths() {
 
   const paths: Array<{ params: { key: string }; props: { target: string } }> = [];
   for (const p of posts || []) {
-    const base = postTypePath(p.post_type);
-    const targetShort = `${base}/${postShortId(p.id)}`;
-    paths.push({ params: { key: postShortId(p.id) }, props: { target: targetShort } });
+    const target = postPublicPath(p.id);
+    paths.push({ params: { key: postShortId(p.id) }, props: { target } });
     if (p.title) {
-      paths.push({ params: { key: postSlug(p.id, p.title) }, props: { target: targetShort } });
+      paths.push({ params: { key: postSlug(p.id, p.title) }, props: { target } });
     }
   }
   return paths;

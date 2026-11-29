@@ -1,0 +1,32 @@
+---
+import { postPublicPath } from '../lib/slug';
+
+interface Props {
+  postId: string;
+}
+
+const { postId } = Astro.props;
+const target = postPublicPath(postId);
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta http-equiv="refresh" content={`0;url=${target}`} />
+    <link rel="canonical" href={target} />
+    <title>Abriendo publicación…</title>
+    <script is:inline define:vars={{ target }}>
+      window.location.replace(target);
+    </script>
+  </head>
+  <body style="margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;">
+    <div style="text-align:center;padding:24px;">
+      <p style="font-size:14px;font-weight:800;margin:0 0 12px;">Abriendo publicación…</p>
+      <a href={target} style="color:#C98300;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;">
+        Continuar
+      </a>
+    </div>
+  </body>
+</html>

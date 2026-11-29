@@ -24,6 +24,21 @@ export function postSlug(pid: string, title?: string | null): string {
   return postShortId(pid);
 }
 
+// Identificador público único de una publicación. Usa el prefijo corto +
+// los últimos 4 caracteres del UUID para evitar colisiones entre posts
+// con IDs secuenciales que comparten el mismo inicio.
+export function publicPostId(pid: string | null | undefined): string {
+  const clean = (pid || '').replace(/-/g, '').toLowerCase();
+  if (!clean) return 'post';
+  if (clean.length <= 12) return clean;
+  return `${clean.slice(0, 8)}-${clean.slice(-4)}`;
+}
+
+// URL pública genérica de la publicación (sin importar el tipo).
+export function postPublicPath(pid: string | null | undefined): string {
+  return `/publicacion/${publicPostId(pid)}`;
+}
+
 // Base de ruta por tipo de post para la URL pública separada por tipo.
 export function postTypePath(postType?: string | null): string {
   switch (postType) {
