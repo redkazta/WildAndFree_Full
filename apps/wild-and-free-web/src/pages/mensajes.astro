@@ -33,6 +33,11 @@ import Layout from '../layouts/Layout.astro';
           <svg class="ms-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
           <input class="ms-search" id="ms-search" placeholder="Buscar" autocomplete="off" />
         </div>
+        <button type="button" class="ms-requests" id="ms-requests-btn" hidden>
+          <span class="ms-requests-icon" aria-hidden="true">📨</span>
+          <span class="ms-requests-label">Solicitudes de mensajes</span>
+          <span class="ms-requests-count" id="ms-requests-count">0</span>
+        </button>
         <div class="ms-convs" id="ms-convs">
           <div class="ms-note">Cargando…</div>
         </div>
@@ -186,6 +191,75 @@ import Layout from '../layouts/Layout.astro';
     transition: border-color 0.15s, background 0.15s;
   }
   .ms-search:focus { border-color: var(--border); background: var(--bg); }
+
+  /* ── Solicitudes de mensajes ── */
+  .ms-requests {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 12px 10px;
+    padding: 10px 12px;
+    width: calc(100% - 24px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-card);
+    color: var(--text);
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .ms-requests[hidden] { display: none !important; }
+  .ms-requests:hover { border-color: var(--primary); background: var(--bg-hover); }
+  .ms-requests-icon { font-size: 16px; line-height: 1; }
+  .ms-requests-label {
+    flex: 1; text-align: left;
+    font-size: 11px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .ms-requests-count {
+    min-width: 20px; height: 20px; padding: 0 6px;
+    border-radius: 999px;
+    background: var(--primary); color: #000;
+    font-size: 10px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .ms-requests-back {
+    display: block; width: 100%;
+    padding: 8px 10px 14px;
+    border: 0; background: transparent;
+    color: var(--primary);
+    font-family: inherit; font-size: 10px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    text-align: left; cursor: pointer;
+  }
+  .ms-request {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px;
+    border-radius: 12px;
+  }
+  .ms-request:hover { background: var(--bg-hover); }
+  .ms-request .ms-av { width: 46px; height: 46px; font-size: 12px; }
+  .ms-request-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .ms-request-btn {
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-muted);
+    background: transparent;
+    color: var(--text);
+    font-family: inherit; font-size: 9px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+  .ms-request-btn--ok { background: var(--primary); border-color: var(--primary); color: #000; }
+  .ms-request-btn--no { color: var(--text-muted); }
+  .ms-request-btn:hover { filter: brightness(1.06); }
+  .ms-conv-pending {
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 8px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
   .ms-convs {
     flex: 1;
     overflow-y: auto;
@@ -218,6 +292,8 @@ import Layout from '../layouts/Layout.astro';
   }
   .ms-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .ms-conv-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ms-conv-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .ms-conv-top strong { min-width: 0; flex: 0 1 auto; }
   .ms-conv-body strong {
     font-size: 13px; font-weight: 700;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -679,6 +755,8 @@ import Layout from '../layouts/Layout.astro';
   type Conversation = {
     id: string;
     updated_at: string | null;
+    request_status: 'pending' | 'approved' | 'denied' | string;
+    requested_by: string | null;
     peer: Peer | null;
     last: { content: string | null; created_at: string; sender_id: string } | null;
   };
@@ -711,6 +789,8 @@ import Layout from '../layouts/Layout.astro';
     userSearch: $<HTMLInputElement>('ms-user-search'),
     users: $('ms-users'),
     hint: $('ms-dialog-hint'),
+    requestsBtn: $<HTMLButtonElement>('ms-requests-btn'),
+    requestsCount: $('ms-requests-count'),
   };
 
   let meId: string | null = null;
@@ -718,6 +798,7 @@ import Layout from '../layouts/Layout.astro';
   let activeId: string | null = null;
   let activePeer: Peer | null = null;
   let candidates: Peer[] = [];
+  let requestsMode = false;
   let pollTimer = 0;
 
   function initials(name: string | null | undefined): string {
@@ -786,8 +867,18 @@ import Layout from '../layouts/Layout.astro';
       return;
     }
 
+    const convPromise = (async () => {
+      const withRequests = await supabase
+        .from('conversations')
+        .select('id, type, name, updated_at, request_status, requested_by')
+        .in('id', ids);
+      if (!withRequests.error) return withRequests;
+      console.warn('[mensajes] Columnas de solicitudes no disponibles:', withRequests.error.message);
+      return supabase.from('conversations').select('id, type, name, updated_at').in('id', ids);
+    })();
+
     const [convRes, memberRes, msgRes] = await Promise.all([
-      supabase.from('conversations').select('id, type, name, updated_at').in('id', ids),
+      convPromise,
       supabase.from('conversation_members').select('conversation_id, user_id').in('conversation_id', ids),
       supabase
         .from('messages')
@@ -831,6 +922,8 @@ import Layout from '../layouts/Layout.astro';
       .map((c: any) => ({
         id: c.id,
         updated_at: c.updated_at,
+        request_status: c.request_status || 'approved',
+        requested_by: c.requested_by || null,
         peer: profileById.get(peerByConversation.get(c.id) || '') || null,
         last: lastByConversation.get(c.id) || null,
       }))
@@ -843,14 +936,118 @@ import Layout from '../layouts/Layout.astro';
     renderConversations();
   }
 
+  function pendingRequests(): Conversation[] {
+    return conversations.filter((c) => {
+      return c.request_status === 'pending' && Boolean(c.requested_by) && c.requested_by !== meId;
+    });
+  }
+
+  function updateRequestsButton(): void {
+    const count = pendingRequests().length;
+    if (els.requestsCount) els.requestsCount.textContent = String(count);
+    if (els.requestsBtn) els.requestsBtn.hidden = count === 0 && !requestsMode;
+  }
+
+  function renderRequests(items: Conversation[]): void {
+    const list = els.convs;
+    if (!list) return;
+    list.innerHTML = '';
+
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'ms-requests-back';
+    back.textContent = '← Volver a mensajes';
+    back.addEventListener('click', () => {
+      requestsMode = false;
+      renderConversations();
+    });
+    list.appendChild(back);
+
+    if (items.length === 0) {
+      const note = document.createElement('div');
+      note.className = 'ms-note';
+      note.textContent = 'No hay solicitudes pendientes.';
+      list.appendChild(note);
+      return;
+    }
+
+    items.forEach((c) => {
+      const row = document.createElement('div');
+      row.className = 'ms-request';
+      row.appendChild(makeAvatar(c.peer, 'ms-av'));
+
+      const body = document.createElement('span');
+      body.className = 'ms-conv-body';
+      const name = document.createElement('strong');
+      name.textContent = c.peer?.nombre || c.peer?.username || 'Usuario';
+      const preview = document.createElement('span');
+      preview.className = 'ms-conv-prev';
+      preview.textContent = c.last?.content || 'Solicitud de mensaje';
+      body.append(name, preview);
+      row.appendChild(body);
+
+      const actions = document.createElement('span');
+      actions.className = 'ms-request-actions';
+
+      const approve = document.createElement('button');
+      approve.type = 'button';
+      approve.className = 'ms-request-btn ms-request-btn--ok';
+      approve.textContent = 'Aprobar';
+      approve.addEventListener('click', () => void respondRequest(c, true));
+
+      const reject = document.createElement('button');
+      reject.type = 'button';
+      reject.className = 'ms-request-btn ms-request-btn--no';
+      reject.textContent = 'Rechazar';
+      reject.addEventListener('click', () => void respondRequest(c, false));
+
+      actions.append(approve, reject);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+  }
+
+  async function respondRequest(conv: Conversation, approve: boolean): Promise<void> {
+    const { error } = await supabase.rpc('respond_message_request', {
+      p_conversation_id: conv.id,
+      p_approve: approve,
+    });
+
+    if (error) {
+      playUiSound('error');
+      showToast(error.message || 'No se pudo responder la solicitud.', { type: 'error' });
+      return;
+    }
+
+    playUiSound(approve ? 'success' : 'toggle');
+    showToast(approve ? 'Solicitud aprobada' : 'Solicitud rechazada');
+    requestsMode = false;
+    await loadConversations(true);
+
+    if (approve) {
+      const current = conversations.find((c) => c.id === conv.id) || conv;
+      await openConversation(conv.id, current.peer);
+    }
+  }
+
   function renderConversations(): void {
     const list = els.convs;
     if (!list) return;
+
+    updateRequestsButton();
+
+    if (requestsMode) {
+      renderRequests(pendingRequests());
+      return;
+    }
 
     const scrollTop = list.scrollTop;
     const term = (els.search?.value || '').trim().toLowerCase();
 
     const filtered = conversations.filter((c) => {
+      if (c.request_status === 'denied') return false;
+      // Las solicitudes recibidas viven en su propia carpeta.
+      if (c.request_status === 'pending' && c.requested_by !== meId) return false;
       if (!term) return true;
       const name = `${c.peer?.nombre || ''} ${c.peer?.username || ''}`.toLowerCase();
       return name.includes(term);
@@ -879,9 +1076,19 @@ import Layout from '../layouts/Layout.astro';
       const body = document.createElement('span');
       body.className = 'ms-conv-body';
 
+      const top = document.createElement('span');
+      top.className = 'ms-conv-top';
       const name = document.createElement('strong');
       name.textContent = c.peer?.nombre || c.peer?.username || 'Usuario';
-      body.appendChild(name);
+      top.appendChild(name);
+
+      if (c.request_status === 'pending') {
+        const pending = document.createElement('span');
+        pending.className = 'ms-conv-pending';
+        pending.textContent = 'Pendiente';
+        top.appendChild(pending);
+      }
+      body.appendChild(top);
 
       const preview = document.createElement('span');
       preview.className = 'ms-conv-prev';
@@ -1143,7 +1350,15 @@ import Layout from '../layouts/Layout.astro';
   }
 
   /* ── Eventos ── */
-  els.search?.addEventListener('input', renderConversations);
+  els.search?.addEventListener('input', () => {
+    if (requestsMode) requestsMode = false;
+    renderConversations();
+  });
+  els.requestsBtn?.addEventListener('click', () => {
+    playUiSound('tap');
+    requestsMode = !requestsMode;
+    renderConversations();
+  });
   els.newBtn?.addEventListener('click', () => {
     playUiSound('tap');
     void openNewDialog();
@@ -1192,8 +1407,12 @@ import Layout from '../layouts/Layout.astro';
     const target = params.get('u');
     if (target) {
       await openWithUsername(target);
-    } else if (conversations.length > 0 && window.innerWidth > 800) {
-      await openConversation(conversations[0].id);
+    } else if (window.innerWidth > 800) {
+      const firstVisible = conversations.find((c) => {
+        if (c.request_status === 'denied') return false;
+        return !(c.request_status === 'pending' && c.requested_by !== meId);
+      });
+      if (firstVisible) await openConversation(firstVisible.id, firstVisible.peer);
     }
 
     pollTimer = window.setInterval(() => {

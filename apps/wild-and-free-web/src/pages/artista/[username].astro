@@ -187,6 +187,10 @@ const followingCount = artist?.following ?? 0;
 
         <div class="ig-tags" id="ig-tags">
           <span id="ig-role-chip" class:list={["ig-chip", ownerRoleKey === 'fan' && "ig-chip--fan"]}>{roleLabel}</span>
+          <span id="wt-chip" class="ig-chip ig-chip--wt" hidden title="Wild Tokens">
+            <span class="wt-coin" aria-hidden="true">WT</span>
+            <b id="wt-balance">0</b>
+          </span>
           {(artist.tags || [])
             .filter((tag) => tag.name.toLowerCase() !== roleLabel.toLowerCase())
             .map((tag) => (
@@ -263,6 +267,20 @@ const followingCount = artist?.following ?? 0;
         <div class="ig-note-actions">
           <button type="submit" value="cancel" class="ig-btn">Cancelar</button>
           <button type="submit" value="save" class="ig-btn ig-btn--primary">Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Responder a la nota del artista -->
+    <dialog id="ig-note-reply-dialog" class="ig-note-dialog">
+      <form method="dialog" class="ig-note-form" id="ig-note-reply-form">
+        <h3>Responder a la nota</h3>
+        <p class="ig-note-quoted" id="ig-note-quoted"></p>
+        <textarea id="ig-note-reply-input" maxlength="600" placeholder="Escribe tu respuesta…" autocomplete="off"></textarea>
+        <p class="ig-note-hint">Se enviará como mensaje directo a este artista.</p>
+        <div class="ig-note-actions">
+          <button type="submit" value="cancel" class="ig-btn">Cancelar</button>
+          <button type="submit" value="send" class="ig-btn ig-btn--primary">Enviar mensaje</button>
         </div>
       </form>
     </dialog>
@@ -411,10 +429,12 @@ const followingCount = artist?.following ?? 0;
     letter-spacing: -0.02em; line-height: 1;
   }
   .ap-header-verified {
-    color: var(--primary); font-size: 1.1rem;
-    background: var(--primary-soft);
-    width: 28px; height: 28px; border-radius: 50%;
+    color: #fff; font-size: 16px; font-weight: 900;
+    background: #1D9BF0;
+    width: 34px; height: 34px; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 3px rgba(29, 155, 240, 0.22), 0 4px 14px rgba(29, 155, 240, 0.35);
+    flex-shrink: 0;
   }
   .ap-header-verified[hidden] { display: none !important; }
   .ap-header-meta {
@@ -673,82 +693,106 @@ const followingCount = artist?.following ?? 0;
     margin-bottom: 16px; flex-wrap: wrap; gap: 8px;
   }
   .exclusive-balance {
+    display: inline-flex; align-items: center; gap: 6px;
     font-size: 0.7rem; color: var(--text-secondary);
     background: var(--bg-card); padding: 6px 14px;
     border-radius: 100px; border: 1px solid var(--border-faint);
   }
-  .exclusive-balance strong { color: var(--primary); }
+  .exclusive-balance strong { color: var(--primary); font-size: 0.85rem; }
   .exclusive-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 16px;
   }
   .exclusive-card {
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: 16px; overflow: hidden;
-    transition: border-color 0.2s;
+    transition: border-color 0.2s, transform 0.2s;
+    display: flex; flex-direction: column;
   }
   .exclusive-card:hover {
     border-color: var(--primary-border);
+    transform: translateY(-2px);
   }
-  .exclusive-card-img {
-    width: 100%; height: 180px; overflow: hidden;
+  .exclusive-media {
+    position: relative; aspect-ratio: 4 / 5; overflow: hidden;
+    background: var(--bg); display: flex; align-items: center; justify-content: center;
   }
-  .exclusive-card-img img {
-    width: 100%; height: 100%; object-fit: cover;
+  .exclusive-media img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
   }
-  .exclusive-card-body {
-    padding: 16px;
-    display: flex; flex-direction: column; gap: 8px;
+  .exclusive-media--locked {
+    background:
+      radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--primary) 24%, transparent), transparent 62%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.035) 0 12px, transparent 12px 24px),
+      var(--bg);
   }
-  .exclusive-card-type {
-    display: inline-block;
-    font-size: 8px; font-weight: 800;
-    text-transform: uppercase; letter-spacing: 0.08em;
-    color: var(--primary);
-    background: var(--primary-soft);
-    padding: 2px 10px; border-radius: 100px;
-    width: fit-content;
+  .exclusive-lock {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 18px; text-align: center;
+    font-size: 10px; font-weight: 900; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--text-muted);
   }
-  .exclusive-card-title {
-    font-size: 0.85rem; font-weight: 900;
+  .exclusive-lock-icon { font-size: 32px; line-height: 1; filter: drop-shadow(0 4px 12px rgba(0,0,0,.5)); }
+  .exclusive-type {
+    position: absolute; top: 10px; left: 10px; z-index: 2;
+    padding: 3px 9px; border-radius: 100px;
+    background: rgba(0,0,0,0.62); color: var(--primary);
+    font-size: 8px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase;
+    backdrop-filter: blur(4px);
+  }
+  .exclusive-price {
+    position: absolute; top: 10px; right: 10px; z-index: 2;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px 3px 4px; border-radius: 100px;
+    background: rgba(0,0,0,0.62); color: #fff;
+    font-size: 10px; font-weight: 900;
+    backdrop-filter: blur(4px);
+  }
+  .exclusive-price .wt-coin { width: 16px; height: 16px; font-size: 6px; }
+  .exclusive-body {
+    padding: 14px 16px 16px;
+    display: flex; flex-direction: column; gap: 8px; flex: 1;
+  }
+  .exclusive-title {
+    font-size: 0.9rem; font-weight: 900;
     color: var(--text); text-transform: uppercase;
     margin: 0; line-height: 1.2;
   }
-  .exclusive-card-desc {
-    font-size: 0.7rem; color: var(--text-secondary);
+  .exclusive-desc {
+    margin: 0;
+    font-size: 0.72rem; color: var(--text-secondary);
     line-height: 1.5;
   }
-  .exclusive-card-footer {
-    display: flex; justify-content: space-between;
-    align-items: center;
-    padding-top: 8px; border-top: 1px solid var(--border-faint);
+  .exclusive-owned {
+    font-size: 9px; font-weight: 900; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--success);
   }
-  .exclusive-card-price {
-    font-size: 0.6rem; font-weight: 700;
-    color: var(--text-muted); text-transform: uppercase;
-  }
+  .exclusive-footer { margin-top: auto; padding-top: 10px; }
   .exclusive-btn {
-    padding: 8px 16px; border: none; border-radius: 100px;
-    font-size: 0.6rem; font-weight: 900;
+    width: 100%;
+    padding: 10px 16px; border: none; border-radius: 100px;
+    font-size: 0.62rem; font-weight: 900;
     text-transform: uppercase; letter-spacing: 0.08em;
     cursor: pointer; transition: all 0.2s;
     font-family: inherit; text-align: center;
-    text-decoration: none; display: inline-block;
+    text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   }
   .exclusive-btn--unlocked {
     background: var(--success); color: #000;
   }
-  .exclusive-btn--unlocked:hover { opacity: 0.8; }
+  .exclusive-btn--unlocked:hover { opacity: 0.85; }
   .exclusive-btn--buy {
-    background: var(--primary); color: var(--bg);
+    background: var(--primary); color: #000;
   }
-  .exclusive-btn--buy:hover { background: var(--primary-hover); }
+  .exclusive-btn--buy:hover { filter: brightness(1.06); }
   .exclusive-btn--locked {
-    background: var(--bg-card); color: var(--text-muted);
+    background: var(--bg); color: var(--text-muted);
     cursor: not-allowed; border: 1px solid var(--border-faint);
   }
+  .exclusive-btn:disabled { opacity: 0.7; cursor: progress; }
 
   @media (max-width: 768px) {
     .ap-header-content { flex-direction: column; }
@@ -901,6 +945,22 @@ const followingCount = artist?.following ?? 0;
     font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;
   }
   .ig-chip--fan { background: var(--bg-hover); color: var(--text-muted); }
+  .ig-chip--wt {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px 2px 3px;
+    background: var(--bg-card); color: var(--text);
+    border: 1px solid var(--border-muted);
+    letter-spacing: 0;
+  }
+  .ig-chip--wt[hidden] { display: none !important; }
+  .wt-coin {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: linear-gradient(135deg, #F5B400, #FFD76A);
+    color: #1a1200; font-size: 7px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center;
+    letter-spacing: 0; flex-shrink: 0;
+  }
+  #wt-balance { font-size: 11px; font-weight: 900; line-height: 1; }
   .ig-bio {
     margin: 8px 0 0; font-size: 13px; line-height: 1.6;
     color: var(--text-secondary); max-width: 580px;
@@ -1014,6 +1074,21 @@ const followingCount = artist?.following ?? 0;
     font-family: inherit; font-size: 13px; outline: none;
   }
   .ig-note-form input:focus { border-color: var(--primary); }
+  .ig-note-form textarea {
+    padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg-card); color: var(--text);
+    font-family: inherit; font-size: 13px; line-height: 1.45; outline: none;
+    resize: vertical; min-height: 84px;
+  }
+  .ig-note-form textarea:focus { border-color: var(--primary); }
+  .ig-note-quoted {
+    margin: 0; padding: 10px 12px;
+    border-left: 3px solid var(--primary);
+    background: var(--bg-card); border-radius: 8px;
+    font-size: 12px; font-style: italic; line-height: 1.45;
+    color: var(--text-secondary); white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
   .ig-note-actions { display: flex; gap: 8px; margin-top: 4px; }
   .ig-note-actions .ig-btn { flex: 1; }
 
@@ -1354,6 +1429,26 @@ const followingCount = artist?.following ?? 0;
     const profileOwnerId = root?.dataset.artistId;
     let canReceiveInteractions = !['admin', 'owner'].includes(profileOwnerRole);
 
+    // ── WALLET (Wild Tokens) ──
+    const wtChip = document.getElementById('wt-chip');
+    const wtBalanceEl = document.getElementById('wt-balance');
+
+    async function refreshWallet(): Promise<void> {
+      if (!wtChip || !wtBalanceEl) return;
+      if (!currentUserId) {
+        wtChip.hidden = true;
+        return;
+      }
+      const { data } = await supabase
+        .from('user_tokens')
+        .select('balance')
+        .eq('user_id', currentUserId)
+        .maybeSingle();
+      wtBalanceEl.textContent = String(data?.balance ?? 0);
+      wtChip.hidden = false;
+    }
+    void refreshWallet();
+
     function roleText(role: string): string {
       const value = (role || '').toLowerCase();
       if (value === 'artist') return 'Artista';
@@ -1547,6 +1642,9 @@ const followingCount = artist?.following ?? 0;
     const noteText = document.getElementById('ig-note-text');
     const noteDialog = document.getElementById('ig-note-dialog') as HTMLDialogElement | null;
     const noteInput = document.getElementById('ig-note-input') as HTMLInputElement | null;
+    const noteReplyDialog = document.getElementById('ig-note-reply-dialog') as HTMLDialogElement | null;
+    const noteReplyQuoted = document.getElementById('ig-note-quoted');
+    const noteReplyInput = document.getElementById('ig-note-reply-input') as HTMLTextAreaElement | null;
     let currentNote = root?.dataset.artistNote || '';
 
     if (noteBtn && noteText) {
@@ -1586,8 +1684,61 @@ const followingCount = artist?.following ?? 0;
       } else if (currentNote) {
         noteBtn.hidden = false;
         noteText.textContent = currentNote;
+        noteBtn.title = 'Responder a la nota';
+
+        if (canReceiveInteractions) {
+          noteBtn.addEventListener('click', () => {
+            if (!noteReplyDialog || !noteReplyQuoted || !noteReplyInput) return;
+            noteReplyQuoted.textContent = `“${currentNote}”`;
+            noteReplyInput.value = '';
+            noteReplyDialog.returnValue = '';
+            noteReplyDialog.showModal();
+            window.setTimeout(() => noteReplyInput.focus(), 60);
+          });
+        }
       }
     }
+
+    // Enviar la respuesta a la nota como mensaje directo
+    noteReplyDialog?.addEventListener('close', async () => {
+      if (noteReplyDialog.returnValue !== 'send') return;
+      if (!currentUserId || !profileOwnerId) {
+        window.location.href = '/login';
+        return;
+      }
+      const text = (noteReplyInput?.value || '').trim();
+      if (!text) {
+        showToast('Escribe una respuesta.', { type: 'error' });
+        return;
+      }
+
+      const { data: conversationId, error: convError } = await supabase.rpc(
+        'get_or_create_direct_conversation',
+        { p_target: profileOwnerId }
+      );
+
+      if (convError || !conversationId) {
+        playUiSound('error');
+        showToast(convError?.message || 'No se pudo abrir el chat.', { type: 'error' });
+        return;
+      }
+
+      const content = `Respondiendo a la nota: “${currentNote}”\n${text}`;
+      const { error } = await supabase.from('messages').insert({
+        conversation_id: conversationId,
+        sender_id: currentUserId,
+        content,
+      });
+
+      if (error) {
+        playUiSound('error');
+        showToast('No se pudo enviar el mensaje.', { type: 'error' });
+        return;
+      }
+
+      playUiSound('message');
+      showToast('Mensaje enviado. Lo verás en Mensajes.');
+    });
 
     // Si es tu propio perfil y eres admin/staff, atajo al ERP
     if (currentUserId && profileOwnerId === currentUserId && ['admin', 'staff'].includes(profileOwnerRole)) {
@@ -2440,21 +2591,33 @@ const followingCount = artist?.following ?? 0;
     }
 
     // ── EXCLUSIVE CONTENT ──
-    async function loadExclusiveContent() {
+    async function loadExclusiveContent(): Promise<void> {
       const root = document.getElementById('exclusive-content-root');
       if (!root || !artistId) return;
       root.setAttribute('aria-busy', 'true');
 
-      const { data: content, error } = await supabase
-        .from('exclusive_content')
-        .select('*')
-        .eq('user_id', artistId)
-        .eq('status', 'published')
-        .order('created_at', { ascending: false });
+      const purchasesPromise = currentUserId
+        ? supabase.from('content_purchases').select('content_id').eq('user_id', currentUserId)
+        : Promise.resolve({ data: [] as any[], error: null } as any);
+      const tokensPromise = currentUserId
+        ? supabase.from('user_tokens').select('balance').eq('user_id', currentUserId).maybeSingle()
+        : Promise.resolve({ data: null as any, error: null } as any);
+
+      const [contentRes, purchasesRes, tokensRes] = await Promise.all([
+        supabase
+          .from('exclusive_content')
+          .select('*')
+          .eq('user_id', artistId)
+          .eq('status', 'published')
+          .order('created_at', { ascending: false }),
+        purchasesPromise,
+        tokensPromise,
+      ]);
 
       root.setAttribute('aria-busy', 'false');
 
-      if (error || !content || content.length === 0) {
+      const content = contentRes.data;
+      if (contentRes.error || !content || content.length === 0) {
         root.innerHTML = `
           <div class="feed-empty">
             <div class="empty-icon">🔒</div>
@@ -2464,123 +2627,106 @@ const followingCount = artist?.following ?? 0;
         return;
       }
 
-      // Get user's token balance
-      let userBalance = 0;
-      if (currentUserId) {
-        const { data: tokens } = await supabase
-          .from('user_tokens')
-          .select('balance')
-          .eq('user_id', currentUserId)
-          .single();
-        userBalance = tokens?.balance || 0;
-      }
+      const purchasedIds = new Set<string>(
+        ((purchasesRes as any)?.data || []).map((p: any) => p.content_id).filter(Boolean)
+      );
+      const userBalance = Number((tokensRes as any)?.data?.balance ?? 0);
+      const isOwnContent = Boolean(currentUserId && currentUserId === artistId);
 
-      // Get user's purchases
-      let purchasedIds: string[] = [];
-      if (currentUserId) {
-        const { data: purchases } = await supabase
-          .from('content_purchases')
-          .select('content_id')
-          .eq('user_id', currentUserId);
-        purchasedIds = purchases?.map(p => p.content_id) || [];
-      }
+      if (wtBalanceEl && currentUserId) wtBalanceEl.textContent = String(userBalance);
 
       const typeLabels: Record<string, string> = {
-        video: '🎬 Video', audio: '🎵 Audio', download: '📦 Download'
+        video: '🎬 Video', audio: '🎵 Audio', download: '📦 Descarga'
       };
 
       root.innerHTML = `
         <div class="exclusive-header">
-          <span class="exclusive-balance">💰 <strong>${userBalance}</strong> tokens disponibles</span>
+          <span class="exclusive-balance"><span class="wt-coin" aria-hidden="true">WT</span> <strong>${userBalance}</strong> disponibles</span>
           <span class="exclusive-balance">📦 <strong>${content.length}</strong> items</span>
         </div>
         <div class="exclusive-grid">
           ${content.map((item: any) => {
-            const isPurchased = purchasedIds.includes(item.id);
-            const canAfford = userBalance >= (item.token_price || 0);
+            const price = Math.max(0, Number(item.token_price) || 0);
+            const unlocked = isOwnContent || purchasedIds.has(item.id);
+            const canAfford = Boolean(currentUserId) && userBalance >= price;
+            const safeTitle = escapeMusic(item.title || 'Contenido');
+            const safeDesc = escapeMusic(item.description || '');
+            const typeLabel = typeLabels[item.content_type] || 'Contenido';
+            const priceText = price <= 0 ? 'Gratis' : String(price);
+
+            let action = '';
+            if (unlocked) {
+              action = `<a class="exclusive-btn exclusive-btn--unlocked" href="${escapeMusic(item.file_url || '#')}" target="_blank" rel="noopener">Abrir contenido</a>`;
+            } else if (!currentUserId) {
+              action = '<a class="exclusive-btn exclusive-btn--buy" href="/login">Inicia sesión para desbloquear</a>';
+            } else if (canAfford) {
+              action = `<button type="button" class="exclusive-btn exclusive-btn--buy" data-unlock="${item.id}">Desbloquear por ${priceText}${price > 0 ? ' WT' : ''}</button>`;
+            } else {
+              action = `<button type="button" class="exclusive-btn exclusive-btn--locked" disabled>Te faltan ${price - userBalance} WT</button>`;
+            }
+
             return `
-              <div class="exclusive-card" data-content-id="${item.id}">
-                ${item.preview_url ? `<div class="exclusive-card-img"><img src="${item.preview_url}" alt="${item.title}" loading="lazy" /></div>` : ''}
-                <div class="exclusive-card-body">
-                  <span class="exclusive-card-type">${typeLabels[item.content_type] || item.content_type.toUpperCase()}</span>
-                  <h4 class="exclusive-card-title">${item.title}</h4>
-                  <p class="exclusive-card-desc">${item.description || ''}</p>
-                  <div class="exclusive-card-footer">
-                    <span class="exclusive-card-price">${item.token_price || 0} tokens</span>
-                    ${isPurchased
-                      ? `<a href="${item.file_url || '#'}" target="_blank" class="exclusive-btn exclusive-btn--unlocked">🔓 Acceder</a>`
-                      : `<button class="exclusive-btn ${canAfford ? 'exclusive-btn--buy' : 'exclusive-btn--locked'}" onclick="unlockContent('${item.id}', ${item.token_price || 0})" ${canAfford ? '' : 'disabled'}>
-                          ${canAfford ? '🔑 Desbloquear' : '🔒 Sin saldo'}
-                        </button>`
-                    }
-                  </div>
+              <article class="exclusive-card" data-content-id="${item.id}">
+                <div class="exclusive-media ${unlocked ? '' : 'exclusive-media--locked'}">
+                  ${unlocked && item.preview_url
+                    ? `<img src="${escapeMusic(item.preview_url)}" alt="${safeTitle}" loading="lazy" />`
+                    : '<div class="exclusive-lock"><span class="exclusive-lock-icon" aria-hidden="true">🔒</span><span>Contenido bloqueado</span></div>'}
+                  <span class="exclusive-type">${typeLabel}</span>
+                  <span class="exclusive-price"><span class="wt-coin" aria-hidden="true">WT</span>${priceText}</span>
                 </div>
-              </div>
-            `;
+                <div class="exclusive-body">
+                  <h4 class="exclusive-title">${safeTitle}</h4>
+                  ${safeDesc ? `<p class="exclusive-desc">${safeDesc}</p>` : ''}
+                  ${unlocked ? '<span class="exclusive-owned">Desbloqueado</span>' : ''}
+                  <div class="exclusive-footer">${action}</div>
+                </div>
+              </article>`;
           }).join('')}
         </div>`;
+
+      root.querySelectorAll<HTMLButtonElement>('[data-unlock]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.unlock;
+          if (id) void unlockContent(id);
+        });
+      });
     }
 
-    // Override unlockContent to use new class names
-    (window as any).unlockContent = async (contentId: string, price: number) => {
-      if (!currentUserId) { window.location.href = '/login'; return; }
-      if (!artistId) return;
-
-      const btn = document.querySelector(`[data-content-id="${contentId}"] .exclusive-btn`) as HTMLButtonElement;
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Procesando...';
-      }
-
-      const { error: tokenError } = await supabase
-        .from('token_transactions')
-        .insert({
-          user_id: currentUserId,
-          type: 'spend',
-          amount: -price,
-          reference: 'content_purchase',
-          reference_id: contentId,
-          description: 'Compra de contenido exclusivo',
-        });
-
-      if (tokenError) {
-        console.error('Token error:', tokenError);
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = '🔑 Desbloquear';
-        }
+    async function unlockContent(contentId: string): Promise<void> {
+      if (!currentUserId) {
+        window.location.href = '/login';
         return;
       }
 
-      await supabase.rpc('decrement_tokens', {
-        p_user_id: currentUserId,
-        p_amount: price,
-      }).catch(async () => {
-        const { data: current } = await supabase
-          .from('user_tokens')
-          .select('balance')
-          .eq('user_id', currentUserId)
-          .single();
-        const newBalance = Math.max((current?.balance || 0) - price, 0);
-        await supabase
-          .from('user_tokens')
-          .update({ balance: newBalance, updated_at: new Date().toISOString() })
-          .eq('user_id', currentUserId);
+      const btn = document.querySelector(`[data-unlock="${contentId}"]`) as HTMLButtonElement | null;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Procesando…';
+      }
+
+      const { error } = await supabase.rpc('purchase_exclusive_content', {
+        p_content_id: contentId,
       });
 
-      await supabase.from('content_purchases').insert({
-        user_id: currentUserId,
-        content_id: contentId,
-        payment_type: 'token',
-        tokens_spent: price,
-      });
+      if (error) {
+        playUiSound('error');
+        const msg = /Saldo insuficiente/i.test(error.message)
+          ? 'No tienes WT suficientes.'
+          : 'No se pudo desbloquear el contenido.';
+        showToast(msg, { type: 'error' });
+        await loadExclusiveContent();
+        return;
+      }
 
-      loadExclusiveContent();
-    };
+      playUiSound('success');
+      showToast('Contenido desbloqueado');
+      await refreshWallet();
+      await loadExclusiveContent();
+    }
 
     // Load exclusive content if tab exists
     if (document.getElementById('exclusive-content-root')) {
-      loadExclusiveContent();
+      void loadExclusiveContent();
     }
   }
 
