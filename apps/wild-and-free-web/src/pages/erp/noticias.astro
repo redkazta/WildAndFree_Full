@@ -218,6 +218,7 @@ import ErpLayout from '../../layouts/ErpLayout.astro';
       const { error } = await supabase.from('crew_posts').update({
         title, content,
         image_url: imageUrl || null,
+        image_urls: imageUrl ? [imageUrl] : null,
         post_type: postType,
         status,
         published_at: status === 'published' ? new Date().toISOString() : undefined,
@@ -233,6 +234,7 @@ import ErpLayout from '../../layouts/ErpLayout.astro';
         author_id: authorId,
         title, content,
         image_url: imageUrl || null,
+        image_urls: imageUrl ? [imageUrl] : null,
         post_type: postType,
         status,
         published_at: status === 'published' ? now : null,

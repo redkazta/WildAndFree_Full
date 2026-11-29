@@ -212,6 +212,54 @@
 .feed-card:hover .feed-img {
   transform: scale(1.03);
 }
+
+/* Álbum de fotos (2-11 imágenes) */
+.feed-album {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 4px;
+  background: #000;
+}
+.feed-album-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.feed-album-track::-webkit-scrollbar { display: none; }
+.feed-album-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+}
+.feed-album-slide img {
+  width: 100%;
+  height: auto;
+  max-height: 560px;
+  object-fit: cover;
+  display: block;
+}
+.feed-album-counter {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.feed-album-counter svg { width: 12px; height: 12px; }
+@media (max-width: 600px) {
+  .feed-album-slide img { max-height: 420px; }
+  .feed-album-counter { top: 8px; right: 8px; padding: 3px 7px; font-size: 10px; }
+}
 .feed-card-actions {
   display: flex; align-items: center; gap: 4px;
   padding: 14px 20px;

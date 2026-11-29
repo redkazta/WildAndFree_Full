@@ -1146,6 +1146,28 @@ const followingCount = artist?.following ?? 0;
     opacity: 0; transition: opacity 0.18s ease;
   }
   .ig-cell:hover .ig-cell-overlay { opacity: 1; }
+  .ig-cell:focus-visible .ig-cell-overlay { opacity: 1; }
+  .ig-cell-overlay { z-index: 1; }
+  .ig-album-icon {
+    position: absolute; top: 6px; right: 6px; z-index: 2;
+    width: 22px; height: 22px; border-radius: 6px;
+    background: rgba(0,0,0,0.55);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+  }
+  .ig-album-icon svg { width: 13px; height: 13px; }
+  @media (hover: none) {
+    .ig-cell-overlay {
+      opacity: 1;
+      align-items: flex-end;
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 0 8px 7px;
+      font-size: 10px;
+      background: linear-gradient(to top, rgba(0,0,0,0.6), transparent 55%);
+    }
+  }
   .ig-cell.pf-skeleton { background: var(--bg-card); border-color: var(--border-faint); }
   .ig-cell.pf-skeleton::after {
     content: '';
@@ -1375,9 +1397,14 @@ const followingCount = artist?.following ?? 0;
       cell.href = `${postTypePath(post.post_type)}/${postShortId(post.id)}`;
       cell.title = (post.content || '').slice(0, 90);
 
-      if (post.image_url) {
+      const images: string[] = Array.isArray(post.image_urls) && post.image_urls.length > 0
+        ? post.image_urls.filter((url: any) => typeof url === 'string' && url)
+        : (post.image_url ? [post.image_url] : []);
+      const cover = images[0] || '';
+
+      if (cover) {
         const img = document.createElement('img');
-        img.src = post.image_url;
+        img.src = cover;
         img.alt = '';
         img.loading = 'lazy';
         cell.appendChild(img);
@@ -1396,6 +1423,15 @@ const followingCount = artist?.following ?? 0;
       comments.textContent = `💬 ${Number(post.comments_count) || 0}`;
       overlay.append(likes, comments);
       cell.appendChild(overlay);
+
+      // Indicador de álbum (2+ fotos)
+      if (images.length > 1) {
+        const album = document.createElement('span');
+        album.className = 'ig-album-icon';
+        album.title = `${images.length} fotos`;
+        album.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="7" y="3" width="14" height="14" rx="2"/><path d="M3 7v12a2 2 0 0 0 2 2h12"/></svg>';
+        cell.appendChild(album);
+      }
 
       return cell;
     }

@@ -23,6 +23,14 @@ export const REACTIONS: Record<string, { emoji: string; label: string; color: st
 
 export const REACTION_TYPES = Object.keys(REACTIONS);
 
+function escapeAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function reactionEmoji(id: string): string {
   return REACTIONS[id]?.emoji || '👍';
 }
@@ -397,9 +405,23 @@ function renderCrewPost(p: any, meta: { reactions: Record<string, number>; comme
     </button>`;
   }).join('');
 
+  const albumImages: string[] = Array.isArray(p.image_urls) && p.image_urls.length > 0
+    ? p.image_urls.filter((url: any) => typeof url === 'string' && url)
+    : (p.image_url ? [p.image_url] : []);
+
   let imageHtml = '';
-  if (p.image_url) {
-    imageHtml = renderEmbedUrl(p.image_url);
+  if (albumImages.length === 1) {
+    imageHtml = renderEmbedUrl(albumImages[0]);
+  } else if (albumImages.length > 1) {
+    imageHtml = `<div class="feed-album">
+      <div class="feed-album-track">
+        ${albumImages.map((url, index) => `<div class="feed-album-slide"><img src="${escapeAttr(url)}" alt="" loading="${index === 0 ? 'eager' : 'lazy'}" /></div>`).join('')}
+      </div>
+      <span class="feed-album-counter">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="7" y="3" width="14" height="14" rx="2"/><path d="M3 7v12a2 2 0 0 0 2 2h12"/></svg>
+        <span class="feed-album-index">1</span>/${albumImages.length}
+      </span>
+    </div>`;
   }
 
   // URL pública del post (id corto, separado por tipo: /noticias/x, /anuncios/y)
@@ -547,6 +569,19 @@ export function initFeedInteractions(): void {
 
   // Al salir del area de reaccion se cierra el picker, aunque se haya
   // abierto con click (si no, se queda pegado en pantalla).
+  document.addEventListener('scroll', (ev) => {
+    const track = (ev.target as HTMLElement)?.closest?.('.feed-album-track') as HTMLElement | null;
+    if (!track) return;
+    const slides = track.querySelectorAll('.feed-album-slide');
+    if (!slides.length) return;
+    const index = Math.min(
+      slides.length,
+      Math.max(1, Math.round(track.scrollLeft / Math.max(1, track.clientWidth)) + 1)
+    );
+    const counter = track.parentElement?.querySelector('.feed-album-index');
+    if (counter) counter.textContent = String(index);
+  }, true);
+
   document.addEventListener('mouseout', (ev) => {
     const target = ev.target as HTMLElement | null;
     const wrap = target?.closest?.('.reaction-wrap') as HTMLElement | null;

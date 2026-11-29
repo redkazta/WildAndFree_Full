@@ -306,6 +306,31 @@ BEGIN
   END LOOP;
 END $$;
 
+-- Un álbum de ejemplo por usuario para probar el indicador de fotos
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'crew_posts'
+      AND column_name = 'image_urls'
+  ) THEN
+    UPDATE public.crew_posts AS cp
+    SET image_urls = ARRAY[
+      cp.image_url,
+      'https://images.unsplash.com/photo-1493676304819-0d7a8d026dcf?w=800&h=800&fit=crop&q=80'
+    ]
+    WHERE cp.id IN (
+      SELECT DISTINCT ON (author_id) id
+      FROM public.crew_posts
+      WHERE image_url IS NOT NULL
+        AND image_urls IS NULL
+      ORDER BY author_id, published_at DESC NULLS LAST
+    );
+  END IF;
+END $$;
+
 -- Verificación
 SELECT
   (SELECT count(*) FROM public.profiles) AS perfiles,
