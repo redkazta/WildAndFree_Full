@@ -6,7 +6,7 @@ import { showToast } from './toast';
 import { playUiSound } from './reaction-sounds';
 import { openStoryComposer, type StoryRecord } from './story-composer';
 import { openStoryViewer, type StoryUser } from './story-viewer';
-import { getSeenHighlightIdsLocal, markHighlightSeenLocal } from './story-seen';
+import { getSeenStoryIdsLocal, getSeenHighlightIdsLocal, markHighlightSeenLocal } from './story-seen';
 
 type Story = {
   id: string;
@@ -520,18 +520,19 @@ function markHighlightSeen(highlightId: string): void {
 
   if (!viewerId || viewerId === targetUserId || !highlightViewsReady) return;
 
-  void supabase
-    .from('highlight_views')
-    .upsert(
-      { highlight_id: highlightId, viewer_id: viewerId },
-      { onConflict: 'highlight_id,viewer_id', ignoreDuplicates: true }
-    )
-    .then(({ error }) => {
-      if (error) {
-        highlightViewsReady = false;
-        console.warn('[highlights] No se pudo guardar la vista de la destacada:', error.message);
-      }
-    });
+  void (async () => {
+    const { error } = await supabase
+      .from('highlight_views')
+      .upsert(
+        { highlight_id: highlightId, viewer_id: viewerId },
+        { onConflict: 'highlight_id,viewer_id', ignoreDuplicates: true }
+      );
+
+    if (error) {
+      highlightViewsReady = false;
+      console.warn('[highlights] No se pudo guardar la vista de la destacada:', error.message);
+    }
+  })();
 }
 
 async function addStoryToHighlight(story: StoryRecord): Promise<void> {
