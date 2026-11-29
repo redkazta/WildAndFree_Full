@@ -1,0 +1,310 @@
+// Barra de historias de The Wild Times: muestra a las personas que sigues,
+// 2 burbujas visibles, deslizable, y abre el visor con vistas/likes/respuestas.
+
+import { supabase } from './supabase';
+import { openStoryViewer, type StoryGroup, type StoryItem, type StoryUser } from './story-viewer';
+
+const STYLE_ID = 'wg-story-feed-style';
+const PROFILE_FIELDS = 'id, username, nombre, avatar_url';
+
+let rootEl: HTMLElement | null = null;
+let groups: StoryGroup[] = [];
+
+function esc(value: string): string {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function ensureStyles(): void {
+  if (document.getElementById(STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = STYLE_ID;
+  style.textContent = `
+.sf[hidden] { display: none !important; }
+.sf-head {
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border); padding-bottom: 3px; margin-bottom: 10px;
+}
+.sf-head h2 {
+  margin: 0; font-size: 10px; font-weight: 900; letter-spacing: .3em;
+  text-transform: uppercase; color: var(--text-muted);
+}
+.sf-head span { font-size: 8px; color: var(--primary); font-weight: 900; }
+.sf-row {
+  display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.sf-row::-webkit-scrollbar { display: none; }
+.sf-item {
+  flex: 0 0 calc(50% - 5px); min-width: 0; scroll-snap-align: start;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  padding: 0; border: none; background: none; color: inherit;
+  font: inherit; cursor: pointer;
+}
+.sf-ring {
+  position: relative; width: 68px; height: 68px; border-radius: 50%;
+  padding: 3px; background: linear-gradient(135deg, var(--primary, #C98300), var(--secondary, #8A0303));
+  display: flex; align-items: center; justify-content: center;
+}
+.sf-ring img {
+  width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+  border: 3px solid var(--bg, #000); display: block;
+}
+.sf-ph {
+  width: 100%; height: 100%; border-radius: 50%;
+  border: 3px solid var(--bg, #000); background: var(--bg-card, #111);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--primary, #C98300); font-size: 13px; font-weight: 900;
+}
+.sf-ring--own { background: linear-gradient(135deg, var(--primary, #C98300), #e69500); }
+.sf-count {
+  position: absolute; right: -2px; bottom: -2px; min-width: 18px; height: 18px;
+  border-radius: 999px; background: var(--primary, #C98300); color: #000;
+  font-size: 8px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--bg, #000); padding: 0 3px;
+}
+.sf-name {
+  max-width: 100%; font-size: 9px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--text-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sf-item:hover .sf-name { color: var(--primary); }
+.sf-item:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 10px; }
+@media (min-width: 1024px) {
+  .sf-ring { width: 72px; height: 72px; }
+}
+`;
+  document.head.appendChild(style);
+}
+
+function timeOfLatest(group: StoryGroup): number {
+  return group.stories.reduce((max, story) => {
+    const value = new Date(story.created_at).getTime();
+    return Number.isFinite(value) && value > max ? value : max;
+  }, 0);
+}
+
+async function fetchActiveStories(userIds: string[]): Promise<StoryItem[]> {
+  if (!userIds.length) return [];
+  const rows: StoryItem[] = [];
+  for (let i = 0; i < userIds.length; i += 100) {
+    const chunk = userIds.slice(i, i + 100);
+    const { data, error } = await supabase
+      .from('stories')
+      .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at')
+      .in('user_id', chunk)
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      console.warn('[story-feed] No se pudieron cargar las historias:', error.message);
+      continue;
+    }
+    rows.push(...((data || []) as StoryItem[]));
+  }
+  return rows;
+}
+
+async function fetchSeenIds(storyIds: string[], meId: string): Promise<Set<string>> {
+  const seen = new Set<string>();
+  if (!storyIds.length) return seen;
+
+  for (let i = 0; i < storyIds.length; i += 100) {
+    const chunk = storyIds.slice(i, i + 100);
+    const { data, error } = await supabase
+      .from('story_views')
+      .select('story_id')
+      .eq('viewer_id', meId)
+      .in('story_id', chunk);
+    if (error) {
+      // Si aún no se corrió la migración, no rompemos la barra.
+      console.warn('[story-feed] Sin tabla de vistas:', error.message);
+      return seen;
+    }
+    (data || []).forEach((row: any) => seen.add(row.story_id));
+  }
+  return seen;
+}
+
+function renderShelf(meId: string): void {
+  if (!rootEl) return;
+  if (!groups.length) {
+    rootEl.hidden = true;
+    rootEl.innerHTML = '';
+    return;
+  }
+
+  const totalUsers = groups.length;
+  rootEl.hidden = false;
+  rootEl.innerHTML = `
+    <div class="sf-head">
+      <h2>📸 Historias</h2>
+      <span>${totalUsers}</span>
+    </div>
+    <div class="sf-row" role="list">
+      ${groups.map((group) => {
+        const user = group.user;
+        const isOwn = user.id === meId;
+        const label = isOwn ? 'Tu historia' : (user.username ? `@${user.username}` : (user.nombre || 'Crew'));
+        const count = group.stories.length;
+        return `
+          <button type="button" class="sf-item" role="listitem" data-story-user="${esc(user.id)}" aria-label="Ver historias de ${esc(label)}">
+            <span class="sf-ring ${isOwn ? 'sf-ring--own' : ''}">
+              ${user.avatar_url
+                ? `<img src="${esc(user.avatar_url)}" alt="" loading="lazy" />`
+                : `<span class="sf-ph">${esc((user.nombre || user.username || '?').slice(0, 2).toUpperCase())}</span>`}
+              ${count > 1 ? `<span class="sf-count">${count}</span>` : ''}
+            </span>
+            <span class="sf-name">${esc(label)}</span>
+          </button>`;
+      }).join('')}
+    </div>`;
+}
+
+async function loadAndRender(meId: string): Promise<void> {
+  if (!rootEl) return;
+  {
+    const { data: follows } = await supabase
+      .from('follows')
+      .select('following_id')
+      .eq('follower_id', meId)
+      .limit(200);
+
+    const ids = Array.from(new Set([
+      meId,
+      ...((follows || []).map((row: any) => row.following_id).filter(Boolean)),
+    ]));
+    if (!ids.length) {
+      groups = [];
+      renderShelf(meId);
+      return;
+    }
+
+    const [{ data: profiles }, stories] = await Promise.all([
+      supabase.from('profiles').select(PROFILE_FIELDS).in('id', ids),
+      fetchActiveStories(ids),
+    ]);
+
+    if (!stories.length) {
+      groups = [];
+      renderShelf(meId);
+      return;
+    }
+
+    const seen = await fetchSeenIds(stories.map((story) => story.id), meId);
+    const byUser = new Map<string, StoryItem[]>();
+    stories.forEach((story) => {
+      if (!byUser.has(story.user_id)) byUser.set(story.user_id, []);
+      byUser.get(story.user_id)!.push(story);
+    });
+
+    const profileById = new Map<string, any>();
+    (profiles || []).forEach((profile: any) => profileById.set(profile.id, profile));
+
+    const next: StoryGroup[] = [];
+    byUser.forEach((list, userId) => {
+      const profile = profileById.get(userId);
+      if (!profile || !profile.username) return;
+      const isOwn = userId === meId;
+      const visible = isOwn ? list : list.filter((story) => !seen.has(story.id));
+      if (!visible.length) return;
+      const user: StoryUser = {
+        id: profile.id,
+        username: profile.username,
+        nombre: profile.nombre,
+        avatar_url: profile.avatar_url,
+      };
+      next.push({ user, stories: visible, isOwn });
+    });
+
+    next.sort((a, b) => {
+      if (a.isOwn && !b.isOwn) return -1;
+      if (!a.isOwn && b.isOwn) return 1;
+      return timeOfLatest(b) - timeOfLatest(a);
+    });
+
+    groups = next;
+    renderShelf(meId);
+  }
+}
+
+async function openSharedStory(storyId: string, meId: string | null): Promise<void> {
+  try {
+    const { data: story, error } = await supabase
+      .from('stories')
+      .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at')
+      .eq('id', storyId)
+      .maybeSingle();
+
+    if (error || !story) return;
+
+    const [{ data: profile }, active] = await Promise.all([
+      supabase.from('profiles').select(PROFILE_FIELDS).eq('id', story.user_id).maybeSingle(),
+      fetchActiveStories([story.user_id]),
+    ]);
+    if (!profile) return;
+
+    const list = active.length ? active : [story as StoryItem];
+    const startIndex = Math.max(0, list.findIndex((item) => item.id === story.id));
+    const user: StoryUser = {
+      id: profile.id,
+      username: profile.username,
+      nombre: profile.nombre,
+      avatar_url: profile.avatar_url,
+    };
+
+    await openStoryViewer(
+      { user, stories: list, isOwn: Boolean(meId && meId === profile.id) },
+      {
+        startIndex,
+        onClose: () => {
+          if (meId && rootEl) void loadAndRender(meId);
+        },
+      }
+    );
+  } catch (err) {
+    console.warn('[story-feed] No se pudo abrir la historia compartida:', err);
+  }
+}
+
+export async function initStoryFeed(containerId = 'story-feed'): Promise<void> {
+  const root = document.getElementById(containerId);
+  if (!root) return;
+  rootEl = root;
+  ensureStyles();
+
+  const { data: { session } } = await supabase.auth.getSession();
+  const meId = session?.user?.id || null;
+
+  const sharedStoryId = new URLSearchParams(window.location.search).get('story');
+
+  if (!meId) {
+    groups = [];
+    renderShelf('');
+    if (sharedStoryId) void openSharedStory(sharedStoryId, null);
+    return;
+  }
+
+  await loadAndRender(meId);
+  if (sharedStoryId) await openSharedStory(sharedStoryId, meId);
+
+  if (rootEl && rootEl.dataset.bound !== '1') {
+    rootEl.dataset.bound = '1';
+    rootEl.addEventListener('click', (event) => {
+      const target = event.target as Element | null;
+      const item = target?.closest('[data-story-user]') as HTMLElement | null;
+      if (!item) return;
+      const userId = item.dataset.storyUser;
+      const selected = groups.find((candidate) => candidate.user.id === userId);
+      if (!selected) return;
+      void openStoryViewer(selected, {
+        onClose: () => {
+          if (rootEl) void loadAndRender(meId);
+        },
+      });
+    });
+  }
+}

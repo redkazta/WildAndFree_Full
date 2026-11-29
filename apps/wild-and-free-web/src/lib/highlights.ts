@@ -5,6 +5,7 @@ import { supabase } from './supabase';
 import { showToast } from './toast';
 import { playUiSound } from './reaction-sounds';
 import { openStoryComposer, type StoryRecord } from './story-composer';
+import { openStoryViewer, type StoryUser } from './story-viewer';
 
 type Story = {
   id: string;
@@ -35,6 +36,7 @@ let viewerStories: Story[] = [];
 let viewerIndex = 0;
 let avatarEl: HTMLElement | null = null;
 let activeStories: Story[] = [];
+let ownerProfile: StoryUser | null = null;
 
 function esc(value: string): string {
   return String(value || '')
@@ -538,15 +540,22 @@ function applyStoryRing(): void {
   avatarEl.style.cursor = hasStories ? 'pointer' : '';
 }
 
-function openStoriesViewer(stories: Story[]): void {
-  const playable = stories.filter((story) => Boolean(story.media_url || story.text_content));
-  if (!playable.length) return;
+function openStoriesViewer(stories: Story[], archive = false): void {
+  const playable = stories
+    .filter((story) => Boolean(story.media_url || story.text_content))
+    .map((story) => ({ ...story, user_id: story.user_id || ownerProfile?.id || '' }));
+  if (!playable.length || !ownerProfile) return;
 
-  viewerStories = playable;
-  viewerIndex = 0;
-  const refs = ensureModal();
-  renderViewerStory();
-  refs.viewer.hidden = false;
+  void openStoryViewer(
+    { user: ownerProfile, stories: playable },
+    {
+      archive,
+      onClose: () => {
+        void refreshActiveStories();
+        void refreshRow();
+      },
+    }
+  );
 }
 
 async function openHighlight(highlightId: string): Promise<void> {
@@ -571,7 +580,7 @@ async function openHighlight(highlightId: string): Promise<void> {
     return;
   }
 
-  openStoriesViewer(playable);
+  openStoriesViewer(playable, true);
 }
 
 function renderViewerStory(): void {
@@ -643,6 +652,20 @@ export async function initHighlights(containerId: string, userId: string): Promi
   const { data } = await supabase.auth.getSession();
   const me = data?.session?.user?.id || null;
   isOwner = Boolean(me && me === userId);
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, username, nombre, avatar_url')
+    .eq('id', userId)
+    .maybeSingle();
+  ownerProfile = profile
+    ? {
+        id: profile.id,
+        username: profile.username || null,
+        nombre: profile.nombre || null,
+        avatar_url: profile.avatar_url || null,
+      }
+    : { id: userId, username: null, nombre: null, avatar_url: null };
 
   avatarEl = document.getElementById('ig-avatar');
   if (avatarEl && avatarEl.dataset.storyBound !== '1') {

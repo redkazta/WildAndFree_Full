@@ -99,16 +99,21 @@ type BioPart = { text: string; username?: string };
 function parseBioMentions(bio: string): BioPart[] {
   const parts: BioPart[] = [];
   const re = /@([a-zA-Z0-9._-]{2,30})/g;
+  const trailingRe = /[.,;:!?…)\]]+$/;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   while ((match = re.exec(bio)) !== null) {
-    const canonical = usernameMap.get(match[1].toLowerCase());
+    let username = match[1];
+    const trailing = username.match(trailingRe);
+    if (trailing) username = username.slice(0, -trailing[0].length);
+    if (username.length < 2) continue;
+    const canonical = usernameMap.get(username.toLowerCase());
     if (!canonical) continue;
     if (match.index > lastIndex) {
       parts.push({ text: bio.slice(lastIndex, match.index) });
     }
     parts.push({ text: `@${canonical}`, username: canonical });
-    lastIndex = match.index + match[0].length;
+    lastIndex = match.index + 1 + username.length;
   }
   if (lastIndex < bio.length) {
     parts.push({ text: bio.slice(lastIndex) });

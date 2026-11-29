@@ -41,6 +41,9 @@ import '../styles/wild-times-feed.css';
         <!-- LEFT: SIDEBAR NOTICIAS (solo announcements, 25%) -->
         <aside class="lg:w-[25%] flex-shrink-0" id="news-feed">
           <div class="sticky top-24 space-y-6">
+            <!-- Historias de la crew (2 burbujas visibles, deslizable) -->
+            <section id="story-feed" class="sf" hidden aria-label="Historias de la crew"></section>
+
             <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <h2 class="text-xs font-black uppercase tracking-[0.3em] text-[var(--text-muted)]">📰 Anuncios</h2>
               <span class="text-[8px] text-[var(--primary)] font-black" id="news-count"></span>
@@ -143,6 +146,7 @@ import '../styles/wild-times-feed.css';
 
 <script>
   import { loadNewsSidebar, loadCrewFeed, initFilters, initRealtime, initFeedInteractions } from '../lib/wild-times-feed';
+  import { initStoryFeed } from '../lib/story-feed';
   import { supabase } from '../lib/supabase';
 
   // Create post from feed
@@ -170,9 +174,11 @@ import '../styles/wild-times-feed.css';
   initFeedInteractions();
   loadNewsSidebar();
   loadCrewFeed();
+  initStoryFeed();
   document.addEventListener('astro:after-swap', () => {
     loadNewsSidebar();
     loadCrewFeed();
+    initStoryFeed();
   });
 </script>
 
