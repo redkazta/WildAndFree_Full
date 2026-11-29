@@ -11,19 +11,19 @@
 DO $$
 DECLARE
   author_id UUID;
-  p RECORD;
-  peer_one RECORD;
-  peer_two RECORD;
+  prof RECORD;
+  peer_one TEXT;
+  peer_two TEXT;
   n INT := 0;
   i INT;
-  content TEXT;
+  post_content TEXT;
 BEGIN
-  SELECT p.id INTO author_id
-  FROM public.profiles p
-  JOIN public.user_roles ur ON ur.user_id = p.id
+  SELECT pr.id INTO author_id
+  FROM public.profiles pr
+  JOIN public.user_roles ur ON ur.user_id = pr.id
   JOIN public.roles r ON r.id = ur.role_id
   WHERE lower(r.name) IN ('admin', 'owner', 'ceo wildgvng')
-  ORDER BY p.created_at
+  ORDER BY pr.created_at
   LIMIT 1;
 
   IF author_id IS NULL THEN
@@ -35,30 +35,33 @@ BEGIN
     RETURN;
   END IF;
 
-  FOR p IN
+  FOR prof IN
     SELECT id, username FROM public.profiles
     WHERE username IS NOT NULL
     ORDER BY created_at
   LOOP
+    peer_one := NULL;
+    peer_two := NULL;
+
     SELECT username INTO peer_one
     FROM public.profiles
-    WHERE username IS NOT NULL AND id <> p.id
-    ORDER BY md5(p.id::text || id::text)
+    WHERE username IS NOT NULL AND id <> prof.id
+    ORDER BY md5(prof.id::text || id::text)
     LIMIT 1;
 
     SELECT username INTO peer_two
     FROM public.profiles
-    WHERE username IS NOT NULL AND id <> p.id AND username <> peer_one
-    ORDER BY md5(id::text || p.id::text)
+    WHERE username IS NOT NULL AND id <> prof.id AND username IS DISTINCT FROM peer_one
+    ORDER BY md5(id::text || prof.id::text)
     LIMIT 1;
 
     FOR i IN 1..2 LOOP
       IF i = 1 THEN
-        content := 'Con @' || p.username ||
+        post_content := 'Con @' || prof.username ||
           CASE WHEN peer_one IS NOT NULL THEN ' y @' || peer_one ELSE '' END ||
           ' en la sesión de hoy. #WildGvng';
       ELSE
-        content := '@' || p.username ||
+        post_content := '@' || prof.username ||
           CASE WHEN peer_two IS NOT NULL THEN ' y @' || peer_two ELSE '' END ||
           ' representando en la calle. #Crew';
       END IF;
@@ -67,10 +70,10 @@ BEGIN
         id, author_id, title, content, post_type, status, published_at, created_at
       )
       VALUES (
-        md5('wg-mention-post:' || p.id::text || ':' || i)::uuid,
+        md5('wg-mention-post:' || prof.id::text || ':' || i)::uuid,
         author_id,
         NULL,
-        content,
+        post_content,
         'general',
         'published',
         NOW() - ((n * 2 + i) || ' hours')::interval,
