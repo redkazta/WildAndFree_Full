@@ -37,6 +37,8 @@ let viewerIndex = 0;
 let avatarEl: HTMLElement | null = null;
 let activeStories: Story[] = [];
 let ownerProfile: StoryUser | null = null;
+let viewerId: string | null = null;
+let activeStoriesSeen = false;
 
 function esc(value: string): string {
   return String(value || '')
@@ -137,6 +139,12 @@ function ensureStyles(): void {
   z-index: 0;
 }
 .ig-avatar-wrap--story .ig-avatar { position: relative; z-index: 1; }
+.ig-avatar-wrap--story.ig-avatar-wrap--story-seen::before {
+  background: rgba(255, 255, 255, 0.7);
+}
+[data-theme="light"] .ig-avatar-wrap--story.ig-avatar-wrap--story-seen::before {
+  background: rgba(0, 0, 0, 0.3);
+}
 @media (max-width: 768px) {
   .ig-avatar-wrap--story::before { inset: -3px; }
 }
@@ -524,11 +532,28 @@ async function refreshActiveStories(): Promise<void> {
   if (error) {
     console.warn('[highlights] No se pudieron cargar las historias activas:', error.message);
     activeStories = [];
+    activeStoriesSeen = false;
     applyStoryRing();
     return;
   }
 
   activeStories = (data || []) as Story[];
+  activeStoriesSeen = false;
+  if (viewerId && viewerId !== targetUserId && activeStories.length > 0) {
+    try {
+      const { data: views, error } = await supabase
+        .from('story_views')
+        .select('story_id')
+        .eq('viewer_id', viewerId)
+        .in('story_id', activeStories.map((story) => story.id));
+      if (!error) {
+        const seen = new Set((views || []).map((row: any) => row.story_id));
+        activeStoriesSeen = activeStories.every((story) => seen.has(story.id));
+      }
+    } catch (err) {
+      console.warn('[highlights] No se pudieron leer las vistas:', err);
+    }
+  }
   applyStoryRing();
 }
 
@@ -537,6 +562,7 @@ function applyStoryRing(): void {
   const wrap = avatarEl.closest('.ig-avatar-wrap') as HTMLElement | null;
   const hasStories = activeStories.length > 0;
   wrap?.classList.toggle('ig-avatar-wrap--story', hasStories);
+  wrap?.classList.toggle('ig-avatar-wrap--story-seen', hasStories && activeStoriesSeen);
   avatarEl.title = hasStories ? 'Ver historias' : '';
   avatarEl.style.cursor = hasStories ? 'pointer' : '';
 }
@@ -652,6 +678,7 @@ export async function initHighlights(containerId: string, userId: string): Promi
 
   const { data } = await supabase.auth.getSession();
   const me = data?.session?.user?.id || null;
+  viewerId = me;
   isOwner = Boolean(me && me === userId);
 
   const { data: profile } = await supabase

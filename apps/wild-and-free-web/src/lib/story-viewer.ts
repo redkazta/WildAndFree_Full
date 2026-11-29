@@ -32,6 +32,8 @@ export type StoryGroup = {
   user: StoryUser;
   stories: StoryItem[];
   isOwn?: boolean;
+  hasUnseen?: boolean;
+  startIndex?: number;
 };
 
 type ViewerOptions = {
@@ -223,6 +225,21 @@ function ensureStyles(): void {
   .sv-stage { width: 100vw; height: 100dvh; border-radius: 0; }
   .sv-nav { width: 34px; height: 34px; font-size: 22px; }
   .sv-caption { bottom: 128px; font-size: 12px; }
+}
+@media (min-width: 768px) {
+  .sv-root { padding: 24px; }
+  .sv-stage {
+    width: auto;
+    height: min(760px, calc(100dvh - 48px));
+    aspect-ratio: 9 / 16;
+    max-width: min(440px, 92vw);
+    border-radius: 20px;
+    box-shadow: 0 30px 90px rgba(0,0,0,.65);
+  }
+  .sv-top { padding-top: calc(24px + env(safe-area-inset-top)); }
+  .sv-date { top: calc(74px + env(safe-area-inset-top)); }
+  .sv-bottom { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .sv-share-menu { bottom: calc(78px + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 640px) {
   .sv-sheet { align-items: center; }
@@ -441,7 +458,7 @@ export async function openStoryViewer(nextGroup: StoryGroup, options: ViewerOpti
   };
   if (!group.stories.length) return;
 
-  index = Math.max(0, Math.min(options.startIndex || 0, group.stories.length - 1));
+  index = Math.max(0, Math.min(options.startIndex ?? nextGroup.startIndex ?? 0, group.stories.length - 1));
   onCloseCb = options.onClose || null;
   previousBodyOverflow = document.body.style.overflow;
   document.body.style.overflow = 'hidden';

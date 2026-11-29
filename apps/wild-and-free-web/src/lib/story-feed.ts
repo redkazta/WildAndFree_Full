@@ -71,6 +71,14 @@ function ensureStyles(): void {
   color: var(--primary, #C98300); font-size: 13px; font-weight: 900;
 }
 .sf-ring--own { background: linear-gradient(135deg, var(--primary, #C98300), #e69500); }
+.sf-ring--seen {
+  background: rgba(255, 255, 255, 0.7);
+}
+[data-theme="light"] .sf-ring--seen {
+  background: rgba(0, 0, 0, 0.3);
+}
+.sf-ring--seen img, .sf-ring--seen .sf-ph { opacity: 0.82; }
+.sf-ring--seen .sf-count { background: var(--text-muted, #9ca3af); color: var(--bg, #000); }
 .sf-count {
   position: absolute; right: -2px; bottom: -2px; min-width: 18px; height: 18px;
   border-radius: 999px; background: var(--primary, #C98300); color: #000;
@@ -169,9 +177,10 @@ function renderShelf(meId: string): void {
         const isOwn = user.id === meId;
         const label = isOwn ? 'Tu historia' : (user.username ? `@${user.username}` : (user.nombre || 'Crew'));
         const count = group.stories.length;
+        const ringClass = isOwn ? 'sf-ring--own' : (group.hasUnseen ? '' : 'sf-ring--seen');
         return `
           <button type="button" class="sf-item" role="listitem" data-story-user="${esc(user.id)}" aria-label="Ver historias de ${esc(label)}">
-            <span class="sf-ring ${isOwn ? 'sf-ring--own' : ''}">
+            <span class="sf-ring ${ringClass}">
               ${user.avatar_url
                 ? `<img src="${esc(user.avatar_url)}" alt="" loading="lazy" />`
                 : `<span class="sf-ph">${esc((user.nombre || user.username || '?').slice(0, 2).toUpperCase())}</span>`}
@@ -228,20 +237,29 @@ async function loadAndRender(meId: string): Promise<void> {
       const profile = profileById.get(userId);
       if (!profile || !profile.username) return;
       const isOwn = userId === meId;
-      const visible = isOwn ? list : list.filter((story) => !seen.has(story.id));
-      if (!visible.length) return;
+      const firstUnseen = list.findIndex((story) => !seen.has(story.id));
+      const hasUnseen = isOwn || firstUnseen >= 0;
       const user: StoryUser = {
         id: profile.id,
         username: profile.username,
         nombre: profile.nombre,
         avatar_url: profile.avatar_url,
       };
-      next.push({ user, stories: visible, isOwn });
+      next.push({
+        user,
+        stories: list,
+        isOwn,
+        hasUnseen,
+        startIndex: firstUnseen >= 0 ? firstUnseen : 0,
+      });
     });
 
     next.sort((a, b) => {
       if (a.isOwn && !b.isOwn) return -1;
       if (!a.isOwn && b.isOwn) return 1;
+      const aUnseen = a.hasUnseen ? 1 : 0;
+      const bUnseen = b.hasUnseen ? 1 : 0;
+      if (aUnseen !== bUnseen) return bUnseen - aUnseen;
       return timeOfLatest(b) - timeOfLatest(a);
     });
 
@@ -328,6 +346,7 @@ export async function initStoryFeed(containerId = 'story-feed'): Promise<void> {
       const selected = groups.find((candidate) => candidate.user.id === userId);
       if (!selected) return;
       void openStoryViewer(selected, {
+        startIndex: selected.startIndex || 0,
         onClose: () => {
           if (rootEl) void loadAndRender(meId);
         },
