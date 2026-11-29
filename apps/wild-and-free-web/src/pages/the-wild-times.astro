@@ -279,6 +279,7 @@ import '../styles/wild-times-feed.css';
   loadCrewFeed();
   initStoryFeed();
   document.addEventListener('astro:after-swap', () => {
+    initFilters();
     loadNewsSidebar();
     loadCrewFeed();
     initStoryFeed();

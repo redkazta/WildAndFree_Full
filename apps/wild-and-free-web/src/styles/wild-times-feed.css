@@ -40,6 +40,31 @@
   animation: slideDown 0.5s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
 }
+/* La imagen destacada nunca debe ocupar toda la pantalla */
+.featured-embed {
+  max-height: 340px;
+  overflow: hidden;
+  border-radius: 16px 16px 0 0;
+  position: relative;
+}
+.featured-embed img,
+.featured-embed .content-embed-img,
+.featured-embed .feed-img {
+  width: 100%;
+  max-height: 340px !important;
+  height: auto;
+  object-fit: cover;
+  display: block;
+}
+.featured-embed .content-embed { margin: 0; }
+.featured-embed a { pointer-events: none; }
+.featured-embed iframe {
+  width: 100%;
+  max-height: 340px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  display: block;
+}
 .featured-card::before {
   content: '';
   position: absolute;
@@ -110,6 +135,10 @@
   margin-right: 8px;
 }
 .featured-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
   width: 36px; height: 36px; border-radius: 50%; border: none;
   background: var(--bg-card); color: var(--text); cursor: pointer;
   font-size: 15px; display: flex; align-items: center;
@@ -520,6 +549,12 @@
   border-radius: 12px;
   display: block;
 }
+.content-mention {
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+.content-mention:hover { text-decoration: underline; }
 .content-embed--giphy {
   max-width: 480px;
 }

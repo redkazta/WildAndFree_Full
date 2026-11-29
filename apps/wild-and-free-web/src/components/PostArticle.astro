@@ -73,14 +73,20 @@ const config = {
     document.querySelectorAll('.action-btn--go').forEach((b) => { (b as HTMLElement).style.display = 'none'; });
   };
 
-  initFeedInteractions();
-  (async () => {
-    await loadCrewPost(resolveId());
-    hideGo();
-  })();
-  document.addEventListener('astro:astro-load', hideGo);
-  document.addEventListener('DOMContentLoaded', hideGo);
-  setTimeout(hideGo, 700);
+  // Con ClientRouter el módulo no se vuelve a ejecutar al cambiar de
+  // publicación; hay que cargar sobre el nuevo DOM en cada navegación.
+  function bootPostPage(): void {
+    const id = resolveId();
+    const container = document.getElementById('post-container');
+    if (!id || !container || container.dataset.postBoot === id) return;
+    container.dataset.postBoot = id;
+    initFeedInteractions();
+    void loadCrewPost(id).then(hideGo);
+    window.setTimeout(hideGo, 900);
+  }
+
+  bootPostPage();
+  document.addEventListener('astro:page-load', bootPostPage);
 </script>
 
 <style is:global>

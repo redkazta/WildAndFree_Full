@@ -227,9 +227,21 @@ export async function loadCrewFeed(filter = 'all', showSkeleton = true): Promise
       .select('*, author:author_id(nombre, username, avatar_url)')
       .eq('status', 'published')
       .order('published_at', { ascending: false })
-      .limit(30);
+      .limit(100);
 
-    if (error || !posts?.length) {
+    if (error) {
+      container.innerHTML = `
+        <div class="text-center py-12">
+          <p class="text-sm text-[var(--text-muted)] italic">No se pudieron cargar las publicaciones.</p>
+          <button type="button" data-retry-feed class="mt-4 px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--bg)] text-[10px] font-black uppercase tracking-wider">Reintentar</button>
+        </div>`;
+      container.querySelector('[data-retry-feed]')?.addEventListener('click', () => {
+        void loadCrewFeed(currentFilter, true);
+      });
+      return;
+    }
+
+    if (!posts?.length) {
       container.innerHTML = '<p class="text-sm text-[var(--text-muted)] italic text-center py-12">No hay publicaciones del crew aún.</p>';
       return;
     }
@@ -911,7 +923,10 @@ function syncEyeStats(postEl: Element): void {
 
 // ─── FILTERS ───
 export function initFilters(): void {
-  document.getElementById('feed-filters')?.addEventListener('click', (e) => {
+  const filters = document.getElementById('feed-filters');
+  if (!filters || filters.dataset.filtersBound === '1') return;
+  filters.dataset.filtersBound = '1';
+  filters.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest('.filter-btn') as HTMLElement;
     if (!btn) return;
     document.querySelectorAll('.filter-btn').forEach(b => {

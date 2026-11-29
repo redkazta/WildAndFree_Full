@@ -8,6 +8,8 @@ const IMAGE_EXT_RE = /\.(jpe?g|png|gif|webp|avif)([?#].*)?$/i;
 // (p.ej. images.unsplash.com/photo-...?w=1200). Aquí los tratamos como imagen directa.
 const IMAGE_HOST_RE =
   /(^|\.)(images\.unsplash\.com|unsplash\.com(?:\/photos)?|images\.pexels\.com|i\.imgur\.com|media\.licdn\.com|images\.ctfassets\.net|cdn\.discordapp\.com|i\.redd\.it)$/i;
+const MENTION_RE = /@([a-zA-Z0-9_][a-zA-Z0-9._-]*)/g;
+const TRAILING_PUNCTUATION_RE = /[.,;:!?…)\]}]+$/;
 
 function escapeHtml(s: string): string {
   return s
@@ -29,7 +31,7 @@ function extractGiphyId(url: string): string {
 function renderToken(token: string): string {
   const m = token.match(URL_RE);
   const rawUrl = m ? m[1].replace(/[),.]+(?=\s|$)/g, '') : token;
-  if (!rawUrl.startsWith('http')) return escapeHtml(token);
+  if (!rawUrl.startsWith('http')) return renderMentions(escapeHtml(token));
 
   if (GIPHY_RE.test(rawUrl)) {
     const id = extractGiphyId(rawUrl);
@@ -59,6 +61,16 @@ function renderToken(token: string): string {
 
   const host = new URL(rawUrl).hostname.replace(/^www\./, '');
   return `<a href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener nofollow" class="content-link">${escapeHtml(host)}</a>`;
+}
+
+function renderMentions(text: string): string {
+  return text.replace(MENTION_RE, (match, username: string) => {
+    const trailingMatch = username.match(TRAILING_PUNCTUATION_RE);
+    const clean = trailingMatch ? username.slice(0, -trailingMatch[0].length) : username;
+    if (clean.length < 2) return match;
+    const trailing = trailingMatch ? trailingMatch[0] : '';
+    return `<a href="/artista/${clean}" class="content-mention">@${clean}</a>${trailing}`;
+  });
 }
 
 export function renderRichContent(text: string): string {
