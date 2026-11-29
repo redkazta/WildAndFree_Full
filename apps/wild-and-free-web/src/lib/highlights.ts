@@ -6,7 +6,7 @@ import { showToast } from './toast';
 import { playUiSound } from './reaction-sounds';
 import { openStoryComposer, type StoryRecord } from './story-composer';
 import { openStoryViewer, type StoryUser } from './story-viewer';
-import { getSeenStoryIdsLocal } from './story-seen';
+import { getSeenHighlightIdsLocal, markHighlightSeenLocal } from './story-seen';
 
 type Story = {
   id: string;
@@ -41,6 +41,7 @@ let ownerProfile: StoryUser | null = null;
 let viewerId: string | null = null;
 let activeStoriesSeen = false;
 let seenHighlightIds = new Set<string>();
+let highlightViewsReady = true;
 
 function esc(value: string): string {
   return String(value || '')
@@ -490,41 +491,47 @@ async function loadSeenHighlights(highlights: Highlight[]): Promise<void> {
   seenHighlightIds = new Set();
   if (!viewerId || viewerId === targetUserId || highlights.length === 0) return;
 
-  const { data: items, error } = await supabase
-    .from('highlight_stories')
-    .select('highlight_id, story_id')
-    .in('highlight_id', highlights.map((highlight) => highlight.id));
+  const ids = highlights.map((highlight) => highlight.id);
+  getSeenHighlightIdsLocal(ids).forEach((id) => seenHighlightIds.add(id));
 
-  if (error || !items || items.length === 0) return;
+  // Vistas sincronizadas (si la tabla highlight_views ya existe).
+  if (!highlightViewsReady) return;
 
-  const byHighlight = new Map<string, string[]>();
-  const allStoryIds: string[] = [];
-  items.forEach((item: any) => {
-    if (!item.highlight_id || !item.story_id) return;
-    if (!byHighlight.has(item.highlight_id)) byHighlight.set(item.highlight_id, []);
-    byHighlight.get(item.highlight_id)!.push(item.story_id);
-    allStoryIds.push(item.story_id);
-  });
+  const { data, error } = await supabase
+    .from('highlight_views')
+    .select('highlight_id')
+    .eq('viewer_id', viewerId)
+    .in('highlight_id', ids);
 
-  const uniqueStoryIds = Array.from(new Set(allStoryIds));
-  const seen = getSeenStoryIdsLocal(uniqueStoryIds);
-
-  for (let i = 0; i < uniqueStoryIds.length; i += 100) {
-    const chunk = uniqueStoryIds.slice(i, i + 100);
-    const { data: views } = await supabase
-      .from('story_views')
-      .select('story_id')
-      .eq('viewer_id', viewerId)
-      .in('story_id', chunk);
-    (views || []).forEach((row: any) => seen.add(row.story_id));
+  if (error) {
+    // Migración pendiente: seguimos con la caché local sin romper la UI.
+    highlightViewsReady = false;
+    return;
   }
 
-  byHighlight.forEach((storyIdsForHighlight, highlightId) => {
-    const unique = Array.from(new Set(storyIdsForHighlight));
-    if (unique.length > 0 && unique.every((storyId) => seen.has(storyId))) {
-      seenHighlightIds.add(highlightId);
-    }
+  (data || []).forEach((row: any) => {
+    if (row.highlight_id) seenHighlightIds.add(row.highlight_id);
   });
+}
+
+function markHighlightSeen(highlightId: string): void {
+  markHighlightSeenLocal(highlightId);
+  seenHighlightIds.add(highlightId);
+
+  if (!viewerId || viewerId === targetUserId || !highlightViewsReady) return;
+
+  void supabase
+    .from('highlight_views')
+    .upsert(
+      { highlight_id: highlightId, viewer_id: viewerId },
+      { onConflict: 'highlight_id,viewer_id', ignoreDuplicates: true }
+    )
+    .then(({ error }) => {
+      if (error) {
+        highlightViewsReady = false;
+        console.warn('[highlights] No se pudo guardar la vista de la destacada:', error.message);
+      }
+    });
 }
 
 async function addStoryToHighlight(story: StoryRecord): Promise<void> {
@@ -662,6 +669,7 @@ async function openHighlight(highlightId: string): Promise<void> {
     return;
   }
 
+  markHighlightSeen(highlightId);
   openStoriesViewer(playable, true);
 }
 
