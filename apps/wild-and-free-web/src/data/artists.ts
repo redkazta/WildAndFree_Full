@@ -44,13 +44,14 @@ export interface ArtistPost {
 // Fallback mock data (used if Supabase is unreachable at build time)
 const mockArtists: Artist[] = [];
 
-function parseSocialLinks(raw: string | null): Record<string, string> {
+function parseSocialLinks(raw: unknown): Record<string, string> {
   if (!raw) return {};
   try {
-    const parsed = JSON.parse(raw);
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!parsed || typeof parsed !== 'object') return {};
     const result: Record<string, string> = {};
-    for (const [key, val] of Object.entries(parsed)) {
-      if (typeof val === "string" && val.startsWith("http")) {
+    for (const [key, val] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof val === 'string' && val.startsWith('http')) {
         result[key.charAt(0).toUpperCase() + key.slice(1)] = val;
       }
     }

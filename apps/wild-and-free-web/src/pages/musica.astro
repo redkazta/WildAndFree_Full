@@ -4,716 +4,1179 @@ import tenantConfig from '../../../../packages/shared-types/tenant-config.json';
 
 const tenant = tenantConfig['wild-and-free'];
 const config = {
-  name: "Wild Gvng - Música",
+  name: 'Wild Gvng - Música',
   primary_color: tenant.primary_color,
   secondary_color: tenant.secondary_color
 };
-
-// --- DATA MOCK (TODO EN ESPAÑOL) ---
-
-const featuredAlbum = {
-  title: "CRÓNICAS DEL ASFALTO",
-  artist: "LIL KIRO x NEON GHOST",
-  year: "2026",
-  cover: "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=800&h=800&fit=crop",
-  description: "Un viaje sonoro por las calles de la metrópolis.",
-  tracks: [
-    { title: "INTRO: LUCES", duration: "1:45" },
-    { title: "VELOCIDAD LUZ", duration: "3:12" },
-    { title: "DISTRITO 9", duration: "2:58" }
-  ]
-};
-
-const artistsOfTheWeek = [
-    { name: "LIL KIRO", role: "TRAP KING", image: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop" },
-    { name: "NEON GHOST", role: "DRILL MASTER", image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop" },
-    { name: "NOVA K", role: "R&B QUEEN", image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&fit=crop" }
-];
-
-const topCharts = [
-  { rank: "01", title: "NOCHES DE NEÓN", artist: "LIL KIRO", plays: "2.1M", trend: "up", cover: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=100&h=100&fit=crop" },
-  { rank: "02", title: "TOKYO DRIFT", artist: "NEON GHOST", plays: "1.8M", trend: "same", cover: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop" },
-  { rank: "03", title: "FUEGO FATUO", artist: "LIL KIRO", plays: "1.5M", trend: "up", cover: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop" },
-  { rank: "04", title: "SUEÑOS VAPOR", artist: "NEON GHOST", plays: "1.1M", trend: "down", cover: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop" },
-  { rank: "05", title: "JUNGLA URBANA", artist: "WILD SQUAD", plays: "950K", trend: "up", cover: "https://images.unsplash.com/photo-1531384441138-2736e62e0919?w=100&h=100&fit=crop" }
-];
-
-const recentlyAdded = [
-    { name: "SHADOW V", date: "Hace 2h", image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop" },
-    { name: "CRYSTAL WAVE", date: "Hace 5h", image: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop" },
-    { name: "MIDNIGHT RIDER", date: "Ayer", image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop" },
-    { name: "STORM TROOPER", date: "Ayer", image: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop" },
-    { name: "VIPER X", date: "Hace 2d", image: "https://images.unsplash.com/photo-1615109398623-88346a601842?w=100&h=100&fit=crop" },
-    { name: "LUNA NEGRA", date: "Hace 3d", image: "https://images.unsplash.com/photo-1517423568366-69755581d826?w=100&h=100&fit=crop" }
-];
-
-const allTracks = [
-  { id: 1, title: 'NOCHES DE NEÓN', artist: 'LIL KIRO', album: 'LUCES DE CIUDAD', duration: '3:24', bpm: 128, key: 'Am', cover: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300&h=300&fit=crop' },
-  { id: 2, title: 'TOKYO DRIFT', artist: 'NEON GHOST', album: 'SESIONES DE MEDIANOCHE', duration: '4:12', bpm: 140, key: 'F#', cover: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop' },
-  { id: 3, title: 'REINO DE SOMBRAS', artist: 'SHADOW V', album: 'MATERIA OSCURA', duration: '3:58', bpm: 95, key: 'Cm', cover: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=300&h=300&fit=crop' },
-  { id: 4, title: 'CRISTALINO', artist: 'CRYSTAL WAVE', album: 'ONDAS', duration: '3:33', bpm: 110, key: 'G', cover: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300&h=300&fit=crop' },
-  { id: 5, title: 'PASEO DE MEDIANOCHE', artist: 'MIDNIGHT RIDER', album: 'JINETE NOCTURNO', duration: '4:01', bpm: 124, key: 'Dm', cover: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&h=300&fit=crop' },
-  { id: 6, title: 'FUEGO FATUO', artist: 'LIL KIRO', album: 'LUCES DE CIUDAD', duration: '2:55', bpm: 130, key: 'Em', cover: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&fit=crop' },
-  { id: 7, title: 'SUEÑOS VAPOR', artist: 'NEON GHOST', album: 'SESIONES DE MEDIANOCHE', duration: '3:45', bpm: 100, key: 'Bm', cover: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&h=300&fit=crop' },
-  { id: 8, title: 'JUNGLA URBANA', artist: 'WILD SQUAD', album: 'MIXTAPE VOL.1', duration: '3:10', bpm: 145, key: 'Am', cover: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?w=300&h=300&fit=crop' },
-  { id: 9, title: 'ALMA DE GRAFFITI', artist: 'STREET ARTIST', album: 'MUROS', duration: '4:20', bpm: 90, key: 'C#m', cover: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=300&h=300&fit=crop' },
-  { id: 10, title: 'CONCRETO Y ACERO', artist: 'HEAVY HITTERS', album: 'CONSTRUCCIÓN', duration: '3:50', bpm: 135, key: 'Fm', cover: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=300&h=300&fit=crop' }
-];
-
-// --- NUEVA DATA MOCK FREESTYLE ---
-
-const ascensionData = {
-    standings: [
-        { rank: 1, name: "MC LÃSER", points: 2500, record: "15-2", lastBattle: "Win vs K-Road" },
-        { rank: 2, name: "D-MENTE", points: 2350, record: "14-3", lastBattle: "Win vs Ziko" },
-        { rank: 3, name: "K-ROAD", points: 2100, record: "12-5", lastBattle: "Loss vs Laser" },
-        { rank: 4, name: "ZIKO", points: 1950, record: "11-6", lastBattle: "Loss vs D-Mente" },
-    ],
-    champions: [
-        { date: "DIC 2025", winner: "MC LÃSER", event: "Final de Temporada" },
-        { date: "NOV 2025", winner: "D-MENTE", event: "Rey del Parque" },
-    ],
-    videos: [
-        { title: "FINAL: LÃSER VS D-MENTE", views: "125K", thumbnail: "https://images.unsplash.com/photo-1576158113928-4c240eaaf360?w=400&h=225&fit=crop" },
-        { title: "SEMIFINAL: K-ROAD VS ZIKO", views: "89K", thumbnail: "https://images.unsplash.com/photo-1516280440614-6697288d5d38?w=400&h=225&fit=crop" },
-    ],
-    topTracks: [
-        { title: "REY DEL PARQUE", artist: "MC LÃSER", plays: "45K" },
-        { title: "SIN PIEDAD", artist: "D-MENTE", plays: "32K" },
-        { title: "CALLEJÓN", artist: "K-ROAD", plays: "28K" },
-    ]
-};
-
-const honorAndFreeData = [
-    { 
-        name: "MC LÃSER", 
-        multiplier: "x1.5", 
-        points: 450, 
-        history: ["2026-02-15: +50pts (Ganador)", "2026-02-08: +30pts (Finalista)", "2026-02-01: +20pts (Asistencia)"], 
-        image: "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=200&h=200&fit=crop",
-        bio: "Campeón indiscutible de la temporada 2025. Conocido por su flow agresivo y punchlines directos. Representando a Torreón.",
-        fullHistory: [
-            { event: "Torneo de Verano '25", result: "Campeón", points: 1000 },
-            { event: "Batalla del Desierto", result: "Semifinalista", points: 500 },
-            { event: "Liga Invernal", result: "Campeón", points: 1200 }
-        ]
-    },
-    { 
-        name: "D-MENTE", 
-        multiplier: "x1.2", 
-        points: 380, 
-        history: ["2026-02-15: +30pts (Finalista)", "2026-02-08: +50pts (Ganador)"], 
-        image: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop",
-        bio: "El estratega del verso. D-Mente destaca por sus métricas complejas y respuestas al momento. Representando a Gómez Palacio.",
-        fullHistory: [
-            { event: "Torneo de Verano '25", result: "Subcampeón", points: 800 },
-            { event: "Batalla del Desierto", result: "Campeón", points: 1000 }
-        ]
-    },
-    { 
-        name: "K-ROAD", 
-        multiplier: "x1.0", 
-        points: 310, 
-        history: ["2026-02-15: +10pts (Semis)", "2026-02-08: +10pts (Semis)"], 
-        image: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=200&h=200&fit=crop",
-        bio: "La nueva sangre. K-Road ha subido rápidamente en los rankings gracias a su carisma y puesta en escena.",
-        fullHistory: [
-            { event: "Rookie del Año '25", result: "Ganador", points: 500 }
-        ]
-    },
-    { 
-        name: "ZIKO", 
-        multiplier: "x1.0", 
-        points: 290, 
-        history: ["2026-02-15: +10pts (Semis)", "2026-02-01: +50pts (Ganador)"], 
-        image: "https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=200&h=200&fit=crop",
-        bio: "Veterano de mil batallas. Ziko mantiene el estilo clásico del boom bap en sus improvisaciones.",
-        fullHistory: [
-            { event: "Leyendas Urbanas", result: "Cuartos", points: 300 }
-        ]
-    },
-];
-
 ---
 
 <Layout config={config}>
-  <div class="min-h-screen bg-[var(--bg)] text-[var(--text)] pb-32 selection:bg-[var(--wild-orange)] selection:text-black font-sans">
-    
-    <!-- Top Bar -->
-    <div class="bg-[var(--bg)] border-b border-[var(--border)] py-2 sticky top-[56px] md:top-20 z-50">
-        <div class="container mx-auto px-4 max-w-[1800px] flex justify-between items-center">
-            <div class="flex items-center gap-2">
-                <div class="w-2 h-2 bg-[var(--wild-orange)] rounded-full animate-pulse"></div>
-                <span class="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--text)]">Wild Music OS v3.2</span>
-            </div>
-            <div class="flex gap-4 text-[10px] font-mono text-[var(--text-muted)]">
-                <span>ESTADO: CONECTADO</span>
-                <span>ZONA: GLOBAL</span>
-            </div>
+  <div class="mp-page">
+    <header class="mp-hero">
+      <div class="mp-container mp-hero-inner">
+        <div>
+          <p class="mp-kicker">WILD GVNG · CREW</p>
+          <h1 class="mp-title">MÚSICA</h1>
+          <p class="mp-sub">Catálogo real de los artistas registrados en la crew.</p>
         </div>
-    </div>
-
-    <!-- SEARCH BAR (STICKY) -->
-    <div class="sticky top-[86px] md:top-[112px] z-40 bg-[var(--bg)] border-b border-[var(--border)] py-3 md:py-4 shadow-2xl">
-        <div class="container mx-auto px-4 max-w-[1800px] flex flex-col md:flex-row gap-4 justify-between items-center">
-            <div class="relative w-full max-w-xl group">
-                <input 
-                    type="text" 
-                    id="spotify-search" 
-                    placeholder="BUSCAR ARTISTA O CANCIÓN EN SPOTIFY..." 
-                    class="w-full bg-[var(--bg)] border border-[var(--border-strong)] text-[var(--text)] text-xs font-black uppercase tracking-widest py-3 pl-10 pr-4 rounded-full focus:outline-none focus:border-[var(--wild-orange)] focus:ring-1 focus:ring-[var(--wild-orange)] transition-all placeholder:text-[var(--text-muted)]"
-                />
-                <svg class="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within:text-[var(--wild-orange)] transition-colors" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                
-                <!-- Search Results Dropdown -->
-                <div id="search-results" class="absolute top-full left-0 right-0 mt-2 bg-[var(--bg)] border border-[var(--border)] rounded-xl shadow-2xl overflow-hidden hidden max-h-[60vh] overflow-y-auto z-50">
-                    <!-- Results injected here -->
-                </div>
-            </div>
-
-            <!-- Filtros Rápidos -->
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                <button class="px-4 py-1.5 text-[10px] font-black uppercase rounded bg-white text-black border border-[var(--border)] hover:bg-[var(--bg-hover)] transition-colors whitespace-nowrap">Todo</button>
-                <button class="px-4 py-1.5 text-[10px] font-black uppercase rounded text-[var(--text-muted)] border border-[var(--border-strong)] hover:border-[var(--border)] hover:text-[var(--text)] transition-colors whitespace-nowrap">Hip Hop</button>
-                <button class="px-4 py-1.5 text-[10px] font-black uppercase rounded text-[var(--text-muted)] border border-[var(--border-strong)] hover:border-[var(--border)] hover:text-[var(--text)] transition-colors whitespace-nowrap">Trap</button>
-                <button class="px-4 py-1.5 text-[10px] font-black uppercase rounded text-[var(--text-muted)] border border-[var(--border-strong)] hover:border-[var(--border)] hover:text-[var(--text)] transition-colors whitespace-nowrap">Drill</button>
-            </div>
+        <div class="mp-stats">
+          <span><b id="mp-artist-count">—</b> artistas</span>
+          <span><b id="mp-track-count">—</b> tracks</span>
         </div>
-    </div>
-
-    <!-- MAIN LAYOUT -->
-    <div class="container mx-auto px-4 py-6 md:py-8 max-w-[1800px] animate-fade-in-up space-y-12 md:space-y-16">
-      
-      <!-- 1. AGREGADOS RECIENTEMENTE (Horizontal List) - AHORA ARRIBA -->
-      <section>
-          <div class="flex items-center gap-4 mb-6">
-              <h3 class="text-xl font-black uppercase tracking-tighter text-[var(--text)]">Agregados Recientemente a tu Playlist</h3>
-              <div class="h-px bg-[var(--bg-card)] flex-1"></div>
-              <a href="#" class="text-[10px] font-black text-[var(--wild-orange)] uppercase hover:underline">Ver Historial</a>
-          </div>
-
-          <div class="flex gap-6 overflow-x-auto pb-4 scrollbar-hide">
-              {recentlyAdded.map(artist => (
-                  <div class="flex-shrink-0 flex items-center gap-3 bg-[var(--bg)] border border-[var(--border)] pr-6 pl-2 py-2 rounded-full hover:border-[var(--wild-orange)] transition-colors cursor-pointer group min-w-[200px]">
-                      <img src={artist.image} width="40" height="40" loading="lazy" decoding="async" class="w-10 h-10 rounded-full object-cover border border-[var(--border-strong)] group-hover:border-[var(--wild-orange)]" />
-                      <div>
-                          <h4 class="text-xs font-black text-[var(--text)] uppercase leading-none mb-1">{artist.name}</h4>
-                          <span class="text-[9px] font-mono text-[var(--text-muted)] uppercase block">{artist.date}</span>
-                      </div>
-                  </div>
-              ))}
-          </div>
-      </section>
-
-      <!-- 2. SECCIÓN DESTACADOS: GRID 3 COLUMNAS -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          <!-- COL 1: ÃLBUM DE LA SEMANA -->
-          <div class="relative group overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)] min-h-[400px]">
-                <div class="absolute inset-0  mix-blend-overlay"></div>
-                <div class="absolute inset-0 bg-[var(--bg)] z-10"></div>
-                <img src={featuredAlbum.cover} width="400" height="400" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity duration-700" />
-                
-                <div class="absolute inset-0 p-6 z-20 flex flex-col justify-end items-start">
-                    <span class="inline-block bg-[var(--wild-orange)] text-[var(--text)] text-[9px] font-black uppercase px-2 py-1 mb-2">Ãlbum de la Semana</span>
-                    <h2 class="text-3xl font-black uppercase italic tracking-tighter leading-none mb-1 text-[var(--text)] drop-shadow-lg">{featuredAlbum.title}</h2>
-                    <h3 class="text-lg text-[var(--text-secondary)] font-bold uppercase mb-4 tracking-widest">{featuredAlbum.artist}</h3>
-                    
-                    <button class="bg-white text-black px-4 py-2 text-[10px] font-black uppercase hover:bg-[var(--wild-orange)] hover:text-[var(--text)] transition-colors flex items-center gap-2">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Escuchar
-                    </button>
-                </div>
-          </div>
-
-          <!-- COL 2: ARTISTA DE LA SEMANA -->
-          <div class="bg-[var(--bg)] border border-[var(--border)] rounded-xl p-6 flex flex-col">
-              <div class="flex justify-between items-center mb-6 border-b border-[var(--border)] pb-4">
-                  <h3 class="text-lg font-black uppercase tracking-tighter text-[var(--text)]">Artistas Semana</h3>
-                  <span class="text-[9px] font-mono text-[var(--wild-orange)] uppercase">Top 3</span>
-              </div>
-              
-              <div class="flex-1 flex flex-col gap-3 justify-center">
-                  {artistsOfTheWeek.map((artist, i) => (
-                      <div class="group flex items-center gap-4 p-3 bg-[var(--bg-card)] hover:bg-[var(--bg-card)] rounded-lg transition-all cursor-pointer border border-transparent hover:border-[var(--wild-orange)]/30">
-                          <span class="text-xl font-black text-[var(--text-faint)] font-mono w-6 text-center group-hover:text-[var(--wild-orange)] transition-colors">0{i+1}</span>
-                          <img src={artist.image} width="40" height="40" loading="lazy" decoding="async" class="w-10 h-10 rounded-full object-cover grayscale group-hover:grayscale-0 ring-1 ring-transparent group-hover:ring-[var(--wild-orange)] transition-all" />
-                          <div class="flex-1 min-w-0">
-                              <h4 class="text-sm font-black text-[var(--text)] uppercase leading-none mb-1 group-hover:text-[var(--wild-orange)] transition-colors truncate">{artist.name}</h4>
-                              <p class="text-[9px] font-mono text-[var(--text-muted)] uppercase tracking-wider truncate">{artist.role}</p>
-                          </div>
-                      </div>
-                  ))}
-              </div>
-          </div>
-
-          <!-- COL 3: TOP 5 LAGUNA (PEQUEÑO) -->
-          <div class="bg-[var(--bg)] border border-[var(--border)] rounded-xl p-6 flex flex-col">
-              <div class="flex justify-between items-center mb-6 border-b border-[var(--border)] pb-4">
-                  <h3 class="text-lg font-black uppercase tracking-tighter text-[var(--text)]">Top 5 Laguna</h3>
-                  <span class="text-[9px] font-mono text-green-500 uppercase animate-pulse">â— En Vivo</span>
-              </div>
-              
-              <div class="flex-1 flex flex-col gap-2 overflow-y-auto">
-                  {topCharts.map((track, _i) => (
-                      <div class="flex items-center gap-3 p-2 hover:bg-[var(--bg-card)] rounded transition-colors group cursor-pointer">
-                          <div class="w-6 h-6 flex items-center justify-center bg-[var(--bg-card)] rounded text-[10px] font-black text-[var(--text)] group-hover:bg-[var(--wild-orange)] group-hover:text-black transition-colors">
-                              {track.rank}
-                          </div>
-                          <div class="flex-1 min-w-0">
-                              <h4 class="text-xs font-bold text-[var(--text)] uppercase truncate">{track.title}</h4>
-                              <p class="text-[9px] text-[var(--text-muted)] uppercase truncate">{track.artist}</p>
-                          </div>
-                          <span class={`text-[9px] font-black ${track.trend === 'up' ? 'text-green-500' : 'text-[var(--text-muted)]'}`}>
-                              {track.trend === 'up' ? 'â–²' : '-'}
-                          </span>
-                      </div>
-                  ))}
-              </div>
-          </div>
       </div>
+    </header>
 
-      <!-- 3. CATÃLOGO MAESTRO (ANCHO COMPLETO) -->
-      <div class="bg-[var(--bg)] border border-[var(--border)] rounded-xl overflow-hidden shadow-2xl">
-         <div class="p-4 sm:p-6 border-b border-[var(--border)] flex flex-col md:flex-row justify-between items-center gap-4 bg-[var(--bg-card)]">
-             <div class="flex items-center gap-4">
-                 <div class="p-2 bg-[var(--wild-orange)] rounded text-black">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
-                 </div>
-                 <div>
-                    <h2 class="text-2xl font-black uppercase tracking-tight text-[var(--text)] leading-none">Catálogo Maestro</h2>
-                    <span class="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-widest">Base de Datos Completa /// {allTracks.length} Entradas</span>
-                 </div>
-             </div>
-             <div class="flex gap-2 w-full md:w-auto">
-                 <input type="text" placeholder="BUSCAR..." class="bg-[var(--bg)] border border-[var(--border-strong)] text-[var(--text)] px-4 py-2 text-xs font-mono w-full md:w-64 focus:outline-none focus:border-[var(--wild-orange)] uppercase rounded" />
-                 <button class="bg-[var(--bg-card)] hover:bg-[var(--bg-hover)]/20 text-[var(--text)] px-4 py-2 rounded border border-[var(--border)] transition-colors">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-                 </button>
-             </div>
-         </div>
-
-         <!-- Header Tabla -->
-         <div class="grid grid-cols-12 gap-2 sm:gap-4 px-3 sm:px-6 py-3 bg-[var(--bg)] text-[9px] sm:text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest border-b border-[var(--border-faint)]">
-             <div class="col-span-1">#</div>
-             <div class="col-span-8 md:col-span-4">Título / Artista</div>
-             <div class="col-span-2 hidden md:block">Ãlbum</div>
-             <div class="col-span-2 hidden md:block text-center">Datos</div>
-             <div class="col-span-2 hidden md:block text-right">Duración</div>
-             <div class="col-span-3 md:col-span-1 text-right"></div>
-         </div>
-
-         <!-- Filas -->
-         <div class="divide-y divide-[var(--border-faint)] bg-[var(--bg)]">
-             {allTracks.map((track) => (
-                 <div class="grid grid-cols-12 gap-2 sm:gap-4 px-3 sm:px-6 py-3 items-center hover:bg-[var(--bg-card)] transition-colors group cursor-pointer text-xs">
-                     <div class="col-span-1 font-mono text-[var(--text-muted)] group-hover:text-[var(--wild-orange)]">{track.id.toString().padStart(3, '0')}</div>
-                     
-                     <div class="col-span-8 md:col-span-4 flex items-center gap-2 sm:gap-3 min-w-0">
-                         <div class="w-10 h-10 bg-[var(--bg-card)] rounded overflow-hidden flex-shrink-0 relative">
-                             <img src={track.cover} width="40" height="40" loading="lazy" decoding="async" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all" />
-                             <div class="absolute inset-0 bg-[var(--bg)]/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
-                             </div>
-                         </div>
-                         <div class="min-w-0">
-                             <div class="font-bold text-[var(--text)] uppercase truncate group-hover:text-[var(--wild-orange)] transition-colors">{track.title}</div>
-                             <div class="text-[10px] text-[var(--text-muted)] truncate uppercase">{track.artist}</div>
-                         </div>
-                     </div>
-                     
-                     <div class="col-span-2 hidden md:block text-[var(--text-muted)] text-[10px] uppercase truncate">{track.album}</div>
-                     
-                     <div class="col-span-2 hidden md:block text-center font-mono text-[var(--text-muted)] text-[10px]">
-                         <span class="bg-[var(--bg-card)] px-2 py-1 rounded border border-[var(--border-faint)]">{track.bpm} BPM</span>
-                     </div>
-                     
-                     <div class="col-span-2 hidden md:block text-right font-mono text-[var(--text-muted)] text-[10px]">{track.duration}</div>
-                     
-                     <div class="col-span-3 md:col-span-1 flex justify-end">
-                         <button 
-                             class="play-track-btn w-8 h-8 hover:bg-[var(--wild-orange)] text-[var(--text-muted)] hover:text-[var(--text)] rounded-full flex items-center justify-center transition-colors"
-                             data-title={track.title}
-                             data-artist={track.artist}
-                             data-cover={track.cover}
-                             data-duration={track.duration}
-                         >
-                             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                         </button>
-                     </div>
-                 </div>
-             ))}
-         </div>
-         
-         <div class="p-3 bg-[var(--bg)]/50 border-t border-[var(--border-faint)] text-center">
-             <button class="text-[10px] font-bold uppercase text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">Cargar Más Entradas</button>
-         </div>
+    <div class="mp-toolbar">
+      <div class="mp-container mp-toolbar-inner">
+        <label class="mp-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input id="mp-search" type="search" placeholder="Buscar artista, track o álbum…" autocomplete="off" />
+        </label>
+        <div class="mp-chips" id="mp-genres" aria-label="Filtrar por género"></div>
       </div>
-
-      <!-- 4. ASCENSIÓN (FREESTYLE TOURNAMENT) -->
-      <section>
-          <div class="flex items-center gap-4 mb-8">
-              <h2 class="text-3xl font-black uppercase tracking-tighter text-[var(--text)]">Ascensión</h2>
-              <span class="bg-red-600 text-[var(--text)] text-[10px] font-black uppercase px-2 py-0.5 rounded animate-pulse">En Vivo</span>
-              <div class="h-px bg-[var(--bg-card)] flex-1"></div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <!-- Clasificados -->
-              <div class="lg:col-span-4 bg-[var(--bg)] border border-[var(--border)] rounded-xl p-6">
-                  <h3 class="text-xl font-black uppercase mb-6 text-[var(--text)]">Clasificación</h3>
-                  <div class="space-y-4">
-                      {ascensionData.standings.map((mc, _i) => (
-                          <div class="flex items-center justify-between p-3 bg-[var(--bg-card)] rounded-lg border border-transparent hover:border-red-600/50 transition-colors">
-                              <div class="flex items-center gap-3">
-                                  <span class="text-lg font-black text-[var(--text-muted)] w-6">#{mc.rank}</span>
-                                  <div>
-                                      <h4 class="text-sm font-black text-[var(--text)] uppercase">{mc.name}</h4>
-                                      <p class="text-[9px] text-[var(--text-muted)] uppercase">{mc.lastBattle}</p>
-                                  </div>
-                              </div>
-                              <div class="text-right">
-                                  <span class="block text-lg font-black text-[var(--wild-orange)]">{mc.points}</span>
-                                  <span class="text-[9px] text-[var(--text-muted)] font-mono">PTS • {mc.record}</span>
-                              </div>
-                          </div>
-                      ))}
-                  </div>
-              </div>
-
-              <!-- Historial & Videos -->
-              <div class="lg:col-span-8 space-y-8">
-                  <!-- Videos -->
-                  <div>
-                      <h3 class="text-lg font-black uppercase mb-4 text-[var(--text)]">Últimas Batallas</h3>
-                      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {ascensionData.videos.map(video => (
-                              <div class="group relative aspect-video bg-[var(--bg)] rounded-xl overflow-hidden cursor-pointer border border-[var(--border)]">
-                                  <img src={video.thumbnail} width="400" height="225" loading="lazy" decoding="async" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity" />
-                                  <div class="absolute inset-0 flex items-center justify-center">
-                                      <div class="w-12 h-12 rounded-full bg-red-600/80 text-[var(--text)] flex items-center justify-center group-hover:scale-110 transition-transform">
-                                          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                                      </div>
-                                  </div>
-                                  <div class="absolute bottom-0 left-0 right-0 p-4 bg-[var(--bg)]">
-                                      <h4 class="text-sm font-black text-[var(--text)] uppercase truncate">{video.title}</h4>
-                                      <p class="text-[10px] text-[var(--text-muted)] font-mono uppercase">{video.views} Vistas</p>
-                                  </div>
-                              </div>
-                          ))}
-                      </div>
-                  </div>
-
-                  <!-- Rolas del Artista (Tracks Destacados) -->
-                  <div>
-                      <h3 class="text-lg font-black uppercase mb-4 text-[var(--text)]">Tracks Destacados</h3>
-                      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                          {ascensionData.topTracks.map(track => (
-                              <div class="flex items-center gap-3 p-3 bg-[var(--bg-card)] rounded-lg border border-[var(--border-faint)] hover:border-[var(--wild-orange)] transition-colors group cursor-pointer">
-                                  <div class="w-8 h-8 bg-[var(--bg-card)] flex items-center justify-center rounded text-[var(--wild-orange)]">
-                                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M9 18V5l12-2v13"/></svg>
-                                  </div>
-                                  <div>
-                                      <h4 class="text-xs font-black text-[var(--text)] uppercase">{track.title}</h4>
-                                      <p class="text-[9px] text-[var(--text-muted)] uppercase">{track.artist}</p>
-                                  </div>
-                              </div>
-                          ))}
-                      </div>
-                  </div>
-              </div>
-          </div>
-      </section>
-
-      <!-- 5. HONOR AND FREE (TABLA DE PUNTOS) -->
-      <section>
-          <div class="flex items-center gap-4 mb-8">
-              <h2 class="text-3xl font-black uppercase tracking-tighter text-[var(--text)]">Honor & Free</h2>
-              <div class="h-px bg-[var(--bg-card)] flex-1"></div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {honorAndFreeData.map(mc => (
-                  <div class="freestyler-card bg-[var(--bg)] border border-[var(--border)] rounded-xl overflow-hidden group hover:border-[var(--wild-orange)] transition-colors" data-freestyler={JSON.stringify(mc)}>
-                      <div class="relative h-48 overflow-hidden cursor-pointer freestyler-trigger">
-                          <img src={mc.image} width="300" height="300" loading="lazy" decoding="async" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500 group-hover:scale-105" />
-                          <div class="absolute inset-0 bg-[var(--bg)]"></div>
-                          <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                              <span class="bg-[var(--bg)] text-[var(--wild-orange)] text-[10px] font-black uppercase px-3 py-1 rounded border border-[var(--wild-orange)] transform translate-y-2 group-hover:translate-y-0 transition-transform">Ver Perfil</span>
-                          </div>
-                          <div class="absolute bottom-4 left-4 z-20 pointer-events-none">
-                              <h3 class="text-2xl font-black text-[var(--text)] uppercase italic leading-none">{mc.name}</h3>
-                              <span class="text-[10px] font-mono text-[var(--wild-orange)] bg-[var(--bg)]/50 px-2 py-0.5 rounded">MULT: {mc.multiplier}</span>
-                          </div>
-                      </div>
-                      
-                      <div class="p-4 bg-[var(--bg)]">
-                          <div class="flex justify-between items-end mb-4">
-                              <span class="text-[10px] text-[var(--text-muted)] font-black uppercase tracking-widest">Puntos Totales</span>
-                              <span class="text-3xl font-black text-[var(--text)] leading-none">{mc.points}</span>
-                          </div>
-                          
-                          <details class="group/details">
-                              <summary class="cursor-pointer text-[10px] font-black uppercase text-[var(--text-muted)] hover:text-[var(--text)] flex items-center justify-between p-2 bg-[var(--bg)] rounded select-none">
-                                  <span>Ver Historial</span>
-                                  <svg class="w-4 h-4 transition-transform group-open/details:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
-                              </summary>
-                              <div class="mt-2 pl-2 border-l border-[var(--border)] space-y-1">
-                                  {mc.history.map(entry => (
-                                      <p class="text-[9px] font-mono text-[var(--text-muted)] uppercase">{entry}</p>
-                                  ))}
-                              </div>
-                          </details>
-                      </div>
-                  </div>
-              ))}
-          </div>
-      </section>
-
     </div>
 
-    <!-- MODAL DE FREESTYLER -->
-    <dialog id="freestyler-modal" class="bg-transparent p-0 backdrop:bg-[var(--bg)] w-full max-w-2xl m-auto open:animate-fade-in-up">
-        <div class="bg-[var(--bg)] border border-[var(--border-strong)] rounded-xl overflow-hidden shadow-2xl">
-            <!-- Header con Imagen de fondo -->
-            <div class="relative h-48">
-                <img id="modal-image" src="" width="800" height="600" class="w-full h-full object-cover opacity-50" />
-                <div class="absolute inset-0 bg-[var(--bg)]"></div>
-                <div class="absolute bottom-6 left-6">
-                    <h2 id="modal-name" class="text-5xl font-black text-[var(--text)] uppercase italic tracking-tighter leading-none">NAME</h2>
-                    <p id="modal-bio" class="text-sm text-[var(--text-secondary)] max-w-lg mt-2 font-medium"></p>
-                </div>
-                <button id="close-modal" class="absolute top-4 right-4 text-[var(--text)] hover:text-[var(--wild-orange)] bg-[var(--bg)]/50 p-2 rounded-full transition-colors">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
-            </div>
-            
-            <!-- Contenido -->
-            <div class="p-8">
-                <h3 class="text-xl font-black uppercase text-[var(--wild-orange)] mb-4">Historial Completo de Torneo</h3>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left">
-                        <thead>
-                            <tr class="text-[10px] font-black uppercase text-[var(--text-muted)] border-b border-[var(--border)]">
-                                <th class="pb-2">Evento</th>
-                                <th class="pb-2">Resultado</th>
-                                <th class="pb-2 text-right">Puntos</th>
-                            </tr>
-                        </thead>
-                        <tbody id="modal-history-body" class="divide-y divide-[var(--border-faint)]">
-                            <!-- JS populated -->
-                        </tbody>
-                    </table>
-                </div>
-                
-                <div class="mt-8 flex gap-4">
-                     <button class="flex-1 bg-[var(--wild-orange)] text-black font-black uppercase py-3 text-xs rounded hover:bg-[var(--bg-hover)] transition-colors">Ver Perfil Completo</button>
-                     <button class="flex-1 border border-[var(--border-strong)] text-[var(--text)] font-black uppercase py-3 text-xs rounded hover:bg-[var(--bg-hover)] hover:text-black transition-colors">Seguir Freestyler</button>
-                </div>
-            </div>
-        </div>
-    </dialog>
+    <div class="mp-container mp-content">
+      <div id="mp-featured"></div>
 
-    <!-- Floating Player Removed (Replaced by Global Spotify Player) -->
+      <section class="mp-section">
+        <div class="mp-section-head">
+          <h2>Artistas de la crew</h2>
+          <span id="mp-artists-count"></span>
+        </div>
+        <div class="mp-artists" id="mp-artists">
+          <div class="mp-skeleton mp-skeleton--artist"></div>
+          <div class="mp-skeleton mp-skeleton--artist"></div>
+          <div class="mp-skeleton mp-skeleton--artist"></div>
+        </div>
+      </section>
+
+      <section class="mp-section">
+        <div class="mp-section-head">
+          <h2>Catálogo</h2>
+          <span id="mp-tracks-count"></span>
+        </div>
+        <div class="mp-tracks" id="mp-tracks">
+          <div class="mp-skeleton mp-skeleton--track"></div>
+          <div class="mp-skeleton mp-skeleton--track"></div>
+          <div class="mp-skeleton mp-skeleton--track"></div>
+        </div>
+      </section>
+
+      <div class="mp-empty" id="mp-empty" hidden>
+        <div class="mp-empty-icon" aria-hidden="true">🎧</div>
+        <p class="mp-empty-title" id="mp-empty-title">Aún no hay artistas registrados</p>
+        <p class="mp-empty-text" id="mp-empty-text">Cuando un usuario tenga el rol <strong>Artista</strong> y publique tracks, aparecerá aquí.</p>
+        <a class="mp-empty-cta" href="/artistas">Ver roster</a>
+      </div>
+    </div>
+
+    <div class="mp-player" id="mp-player" hidden>
+      <div class="mp-player-inner">
+        <div class="mp-player-cover">
+          <img id="mp-cover" alt="" />
+          <span id="mp-cover-ph" aria-hidden="true">♪</span>
+        </div>
+        <div class="mp-player-meta">
+          <strong id="mp-title">—</strong>
+          <span id="mp-artist">—</span>
+        </div>
+        <button type="button" class="mp-player-btn" id="mp-toggle" aria-label="Reproducir o pausar">▶</button>
+        <div class="mp-player-progress">
+          <input id="mp-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progreso" />
+        </div>
+        <span class="mp-player-time" id="mp-time">0:00</span>
+        <button type="button" class="mp-player-close" id="mp-close" aria-label="Cerrar reproductor">✕</button>
+      </div>
+      <audio id="mp-audio" preload="metadata"></audio>
+    </div>
   </div>
 </Layout>
 
-<style is:global define:vars={{ streetAccent: tenant.primary_color }}>
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+<style is:global>
+  .mp-page {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 120px;
   }
-  .animate-fade-in-up {
-    animation: fadeInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  .mp-container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding-left: 24px;
+    padding-right: 24px;
   }
-  
-  .scrollbar-hide::-webkit-scrollbar {
-      display: none;
+
+  /* Hero */
+  .mp-hero {
+    border-bottom: 1px solid var(--border-faint);
+    padding: 40px 0 26px;
   }
-  .scrollbar-hide {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+  .mp-hero-inner {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .mp-kicker {
+    margin: 0 0 8px;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+  .mp-title {
+    margin: 0;
+    font-size: clamp(3rem, 9vw, 6.5rem);
+    line-height: 0.82;
+    font-weight: 900;
+    letter-spacing: -0.05em;
+    text-transform: uppercase;
+  }
+  .mp-sub {
+    margin: 14px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .mp-stats {
+    display: flex;
+    gap: 22px;
+    padding-bottom: 6px;
+  }
+  .mp-stats span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .mp-stats b {
+    font-size: 22px;
+    line-height: 1;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+
+  /* Toolbar */
+  .mp-toolbar {
+    position: sticky;
+    top: 80px;
+    z-index: 40;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border-faint);
+    padding: 12px 0;
+  }
+  .mp-toolbar-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .mp-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 280px;
+    max-width: 520px;
+  }
+  .mp-search svg {
+    position: absolute;
+    left: 13px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .mp-search input {
+    width: 100%;
+    height: 42px;
+    padding: 0 16px 0 38px;
+    border-radius: 999px;
+    border: 1px solid var(--border-muted);
+    background: var(--bg-card);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+  .mp-search input:focus { border-color: var(--primary); }
+  .mp-chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .mp-chips::-webkit-scrollbar { display: none; }
+  .mp-chip {
+    flex-shrink: 0;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border-muted);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .mp-chip:hover { border-color: var(--primary); color: var(--primary); }
+  .mp-chip.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #000;
+  }
+
+  .mp-content { padding-top: 28px; }
+
+  /* Featured */
+  .mp-featured {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 0;
+    min-height: 300px;
+    border: 1px solid var(--border-muted);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 34px;
+    background: var(--bg);
+  }
+  .mp-featured-bg {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0.28;
+    filter: grayscale(0.4);
+  }
+  .mp-featured-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0.15) 100%);
+  }
+  .mp-featured-body {
+    position: relative;
+    z-index: 1;
+    padding: 34px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .mp-featured-label {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+  .mp-featured-name {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 3.4rem);
+    line-height: 0.9;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    text-transform: uppercase;
+  }
+  .mp-featured-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .mp-featured-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .mp-featured-cover {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 26px;
+  }
+  .mp-featured-cover img {
+    width: 100%;
+    max-width: 260px;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 16px;
+    border: 1px solid var(--border-muted);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+  }
+  .mp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: #000;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .mp-btn:hover { filter: brightness(1.08); }
+  .mp-btn--ghost {
+    background: transparent;
+    border-color: var(--border-muted);
+    color: var(--text);
+  }
+  .mp-btn--ghost:hover { border-color: var(--primary); color: var(--primary); filter: none; }
+
+  /* Sections */
+  .mp-section { margin-bottom: 38px; }
+  .mp-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--border-faint);
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+  }
+  .mp-section-head h2 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .mp-section-head span {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+
+  /* Artists */
+  .mp-artists {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .mp-artist {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid var(--border-faint);
+    border-radius: 16px;
+    background: var(--bg-card);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.18s ease, transform 0.18s ease;
+    min-width: 0;
+  }
+  .mp-artist:hover { border-color: var(--primary); transform: translateY(-2px); }
+  .mp-artist-avatar {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 2px solid var(--border-muted);
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 900;
+  }
+  .mp-artist-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mp-artist-info { min-width: 0; flex: 1; }
+  .mp-artist-info strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mp-artist-info > span {
+    display: block;
+    margin-top: 2px;
+    font-size: 10px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mp-artist-stats {
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .mp-artist-arrow { color: var(--primary); font-size: 16px; flex-shrink: 0; }
+
+  /* Tracks */
+  .mp-tracks {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border-faint);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .mp-track {
+    display: grid;
+    grid-template-columns: 40px 46px minmax(0, 1fr) minmax(0, 0.6fr) 58px;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-faint);
+    transition: background 0.15s ease;
+  }
+  .mp-track:last-child { border-bottom: 0; }
+  .mp-track:hover { background: var(--bg-hover); }
+  .mp-track-play {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border-muted);
+    background: transparent;
+    color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-family: inherit; font-size: 12px;
+  }
+  .mp-track-play:hover { background: var(--primary); border-color: var(--primary); color: #000; }
+  .mp-track-cover {
+    width: 46px; height: 46px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-card);
+    flex-shrink: 0;
+  }
+  .mp-track-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mp-track-main { min-width: 0; }
+  .mp-track-main strong {
+    display: block;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mp-track-main span {
+    display: block;
+    margin-top: 2px;
+    font-size: 10px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mp-track-main a { color: inherit; text-decoration: none; }
+  .mp-track-main a:hover { color: var(--primary); }
+  .mp-track-meta {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mp-track-duration {
+    text-align: right;
+    font-size: 10px;
+    font-family: ui-monospace, monospace;
+    color: var(--text-muted);
+  }
+  .mp-note {
+    padding: 24px 14px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Empty / skeleton */
+  .mp-empty {
+    padding: 60px 24px;
+    text-align: center;
+    border: 1px dashed var(--border-muted);
+    border-radius: 20px;
+    background: var(--bg-card);
+  }
+  .mp-empty[hidden] { display: none !important; }
+  .mp-empty-icon { font-size: 2.4rem; margin-bottom: 10px; }
+  .mp-empty-title {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .mp-empty-text {
+    margin: 0 auto 18px;
+    max-width: 440px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+  .mp-empty-cta {
+    display: inline-block;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #000;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .mp-skeleton {
+    border-radius: 16px;
+    border: 1px solid var(--border-faint);
+    background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-hover) 50%, var(--bg-card) 75%);
+    background-size: 200% 100%;
+    animation: mp-shimmer 1.2s linear infinite;
+  }
+  .mp-skeleton--artist { height: 92px; }
+  .mp-skeleton--track { height: 68px; border-radius: 0; border: 0; border-bottom: 1px solid var(--border-faint); }
+  @keyframes mp-shimmer { to { background-position: -200% 0; } }
+
+  /* Player */
+  .mp-player {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    width: min(860px, calc(100vw - 24px));
+    z-index: 1200;
+    border: 1px solid var(--border-muted);
+    border-radius: 16px;
+    background: var(--bg);
+    box-shadow: 0 18px 60px rgba(0,0,0,0.6);
+  }
+  .mp-player[hidden] { display: none !important; }
+  .mp-player-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+  }
+  .mp-player-cover {
+    position: relative;
+    width: 46px; height: 46px;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--bg-card);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--primary);
+    font-size: 18px;
+  }
+  .mp-player-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mp-player-cover img:not([src]), .mp-player-cover img[src=""] { display: none; }
+  .mp-player-meta { min-width: 0; flex: 1; }
+  .mp-player-meta strong {
+    display: block;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mp-player-meta span {
+    display: block;
+    font-size: 10px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mp-player-btn {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 0;
+    background: var(--primary);
+    color: #000;
+    font-size: 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: inherit;
+  }
+  .mp-player-progress { flex: 0 1 220px; display: flex; align-items: center; }
+  .mp-player-progress input { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  .mp-player-time { font-size: 9px; font-family: ui-monospace, monospace; color: var(--text-muted); flex-shrink: 0; }
+  .mp-player-close {
+    border: 0; background: transparent; color: var(--text-muted);
+    font-size: 15px; cursor: pointer; font-family: inherit; flex-shrink: 0;
+  }
+  .mp-player-close:hover { color: var(--text); }
+
+  @media (max-width: 1023px) {
+    .mp-container { padding-left: 16px; padding-right: 16px; }
+    .mp-toolbar { top: 80px; }
+    .mp-artists { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mp-featured { grid-template-columns: 1fr; min-height: 0; }
+    .mp-featured-cover { order: -1; padding: 22px 22px 0; }
+    .mp-featured-cover img { max-width: 190px; }
+    .mp-featured-body { padding: 22px; }
+    .mp-track { grid-template-columns: 36px 42px minmax(0, 1fr) 52px; padding: 9px 10px; }
+    .mp-track-meta { display: none; }
+    .mp-track-cover { width: 42px; height: 42px; }
+    .mp-player-progress { flex-basis: 100px; }
+    .mp-player-time { display: none; }
+  }
+  @media (max-width: 768px) {
+    .mp-toolbar { top: 56px; }
+  }
+  @media (max-width: 600px) {
+    .mp-hero { padding: 26px 0 20px; }
+    .mp-title { font-size: clamp(2.6rem, 15vw, 4rem); }
+    .mp-stats { width: 100%; justify-content: space-between; }
+    .mp-artists { grid-template-columns: 1fr; }
+    .mp-featured-cover { display: none; }
+    .mp-search { flex-basis: 100%; max-width: none; }
+    .mp-player-inner { gap: 9px; padding: 8px 10px; }
+    .mp-player-progress { display: none; }
   }
 </style>
 
 <script>
-    import { Favorites } from '../lib/favorites.js';
+  import { supabase } from '../lib/supabase';
+  import { normalizeRoleKey } from '../lib/roles';
+  import { showToast } from '../lib/toast';
 
-    const searchInput = document.getElementById('spotify-search') as HTMLInputElement;
-    const searchResults = document.getElementById('search-results');
-    let debounceTimer: any;
+  type ProfileRow = {
+    id: string;
+    username: string | null;
+    nombre: string | null;
+    stage_name: string | null;
+    avatar_url: string | null;
+    bio: string | null;
+    ubicacion: string | null;
+    genres: string[] | null;
+    role: string | null;
+  };
 
-    searchInput?.addEventListener('input', (e) => {
-        const query = (e.target as HTMLInputElement).value;
-        
-        clearTimeout(debounceTimer);
-        
-        if (query.length < 2) {
-            searchResults?.classList.add('hidden');
-            return;
-        }
+  type TrackRow = {
+    id: string;
+    artist_id: string;
+    title: string;
+    album: string | null;
+    duration: string | null;
+    cover_url: string | null;
+    audio_url: string | null;
+    spotify_url: string | null;
+    genre: string | null;
+    bpm: number | null;
+    musical_key: string | null;
+    track_number: number | null;
+    play_count: number | null;
+    created_at: string;
+  };
 
-        debounceTimer = setTimeout(async () => {
-            try {
-                // Connect to Core Engine (Go)
-                // Use PUBLIC_CORE_API_URL or fallback to localhost
-                const API_URL = import.meta.env.PUBLIC_CORE_API_URL || 'http://localhost:8080';
-                
-                const res = await fetch(`${API_URL}/api/v1/spotify/search?q=${encodeURIComponent(query)}`);
-                const data = await res.json();
-                
-                if (data.tracks && data.tracks.items.length > 0) {
-                    renderResults(data.tracks.items);
-                } else {
-                    if (searchResults) {
-                        searchResults.innerHTML = '<div class="p-4 text-center text-[var(--text-muted)] text-xs font-bold uppercase">No se encontraron resultados</div>';
-                        searchResults.classList.remove('hidden');
-                    }
-                }
-            } catch (err) {
-                console.error('Error searching:', err);
-            }
-        }, 500);
+  type ArtistCard = ProfileRow & {
+    displayName: string;
+    genres: string[];
+    followers: number;
+    trackCount: number;
+  };
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+  function getEls() {
+    return {
+      artists: $('mp-artists'),
+      tracks: $('mp-tracks'),
+      genres: $('mp-genres'),
+      featured: $('mp-featured'),
+      empty: $('mp-empty'),
+      emptyTitle: $('mp-empty-title'),
+      emptyText: $('mp-empty-text'),
+      search: $<HTMLInputElement>('mp-search'),
+      artistCount: $('mp-artist-count'),
+      trackCount: $('mp-track-count'),
+      artistsCount: $('mp-artists-count'),
+      tracksCount: $('mp-tracks-count'),
+      player: $('mp-player'),
+      audio: $<HTMLAudioElement>('mp-audio'),
+      cover: $<HTMLImageElement>('mp-cover'),
+      coverPh: $('mp-cover-ph'),
+      title: $('mp-title'),
+      artist: $('mp-artist'),
+      toggle: $<HTMLButtonElement>('mp-toggle'),
+      seek: $<HTMLInputElement>('mp-seek'),
+      time: $('mp-time'),
+      close: $<HTMLButtonElement>('mp-close'),
+    };
+  }
+  let els = getEls();
+
+  const state: {
+    artists: ArtistCard[];
+    tracks: TrackRow[];
+    tracksByArtist: Map<string, TrackRow[]>;
+    artistById: Map<string, ArtistCard>;
+    query: string;
+    genre: string;
+    currentTrackId: string | null;
+  } = {
+    artists: [],
+    tracks: [],
+    tracksByArtist: new Map(),
+    artistById: new Map(),
+    query: '',
+    genre: 'todos',
+    currentTrackId: null,
+  };
+
+  function esc(value: unknown): string {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function initials(name: string): string {
+    return (name || '?').trim().slice(0, 2).toUpperCase() || '?';
+  }
+
+  function displayName(profile: ProfileRow): string {
+    return profile.stage_name || profile.nombre || profile.username || 'Artista';
+  }
+
+  function formatPlays(value: number | null): string {
+    const n = Number(value) || 0;
+    if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
+    if (n >= 1000) return `${Math.round(n / 1000)}K`;
+    return String(n);
+  }
+
+  function trackArtist(track: TrackRow): ArtistCard | null {
+    return state.artistById.get(track.artist_id) || null;
+  }
+
+  function filteredTracks(): TrackRow[] {
+    const q = state.query.trim().toLowerCase();
+    return state.tracks.filter((track) => {
+      const artist = trackArtist(track);
+      const haystack = [
+        track.title,
+        track.album,
+        track.genre,
+        artist?.displayName,
+        artist?.username,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (q && !haystack.includes(q)) return false;
+      if (state.genre !== 'todos') {
+        const genres = `${track.genre || ''} ${(artist?.genres || []).join(' ')}`.toLowerCase();
+        if (!genres.includes(state.genre.toLowerCase())) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderGenres(): void {
+    const box = els.genres;
+    if (!box) return;
+    const set = new Set<string>();
+    state.artists.forEach((artist) => artist.genres.forEach((genre) => {
+      const clean = String(genre || '').trim();
+      if (clean) set.add(clean);
+    }));
+    state.tracks.forEach((track) => {
+      const clean = String(track.genre || '').trim();
+      if (clean) set.add(clean);
     });
 
-    function renderResults(tracks: any[]) {
-        if (!searchResults) return;
-        
-        const html = tracks.map(track => {
-            const image = track.album.images[2]?.url || track.album.images[0]?.url;
-            const artist = track.artists.map((a: any) => a.name).join(', ');
-            // Escape quotes for data attributes
-            const safeTrack = JSON.stringify({
-                id: track.id,
-                title: track.name,
-                artist: artist,
-                image: image
-            }).replace(/"/g, '&quot;');
-            
-            const isFav = Favorites.has(track.id);
-            const favClass = isFav ? 'text-[var(--wild-orange)] fill-current' : 'text-[var(--text-muted)] hover:text-[var(--text)]';
-            const fillAttr = isFav ? 'currentColor' : 'none';
+    const genres = Array.from(set).sort((a, b) => a.localeCompare(b)).slice(0, 10);
+    box.innerHTML = ['todos', ...genres]
+      .map((genre) => `<button type="button" class="mp-chip${state.genre === genre ? ' active' : ''}" data-genre="${esc(genre)}">${esc(genre)}</button>`)
+      .join('');
+  }
 
-            return `
-            <div class="flex items-center gap-4 p-3 hover:bg-[var(--bg-card)] cursor-pointer border-b border-[var(--border-faint)] last:border-0 transition-colors group relative" onclick="window.playSpotifyTrack('${track.id}')">
-                <div class="w-10 h-10 rounded overflow-hidden relative flex-shrink-0">
-                    <img src="${image}" width="40" height="40" loading="lazy" decoding="async" class="w-full h-full object-cover" />
-                    <div class="absolute inset-0 bg-[var(--bg)]/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
-                    </div>
-                </div>
-                <div class="flex-1 min-w-0 pr-8">
-                    <h4 class="text-xs font-black text-[var(--text)] uppercase truncate">${track.name}</h4>
-                    <p class="text-[10px] text-[var(--text-muted)] font-bold truncate">${artist}</p>
-                </div>
-                <button 
-                    class="fav-track-btn absolute right-3 top-1/2 -translate-y-1/2 p-2 transition-colors z-10 ${favClass}"
-                    data-track="${safeTrack}"
-                    onclick="event.stopPropagation(); window.toggleTrackFavorite(this, '${track.id}')"
-                >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="${fillAttr}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                </button>
-            </div>
-            `;
-        }).join('');
-        
-        searchResults.innerHTML = html;
-        searchResults.classList.remove('hidden');
+  function renderFeatured(): void {
+    const box = els.featured;
+    if (!box) return;
+    const artist = state.artists.find((item) => item.trackCount > 0) || state.artists[0] || null;
+    if (!artist) {
+      box.innerHTML = '';
+      return;
     }
 
-    (window as any).toggleTrackFavorite = async (btn: HTMLElement, _trackId: string) => {
-        const trackData = JSON.parse(btn.dataset.track || '{}');
-        const isFav = await Favorites.toggle(trackData);
-        
-        const svg = btn.querySelector('svg');
-        if (isFav) {
-            btn.className = "fav-track-btn absolute right-3 top-1/2 -translate-y-1/2 p-2 transition-colors z-10 text-[var(--wild-orange)] fill-current";
-            svg?.setAttribute('fill', 'currentColor');
-        } else {
-            btn.className = "fav-track-btn absolute right-3 top-1/2 -translate-y-1/2 p-2 transition-colors z-10 text-[var(--text-muted)] hover:text-[var(--text)]";
-            svg?.setAttribute('fill', 'none');
-        }
-    };
+    const artistTracks = state.tracksByArtist.get(artist.id) || [];
+    const topTrack = [...artistTracks].sort((a, b) => (b.play_count || 0) - (a.play_count || 0))[0] || null;
+    const cover = topTrack?.cover_url || artist.avatar_url || '';
+    const name = artist.displayName;
+    const meta = [
+      artist.genres.join(' · ') || 'Artista',
+      `${artist.trackCount} tracks`,
+      `${artist.followers} seguidores`,
+    ].join(' · ');
 
-    (window as any).playSpotifyTrack = (id: string) => {
-        window.dispatchEvent(new CustomEvent('play-spotify-track', { detail: { id } }));
-        if (searchResults) searchResults.classList.add('hidden');
-        if (searchInput) searchInput.value = '';
-    };
+    box.innerHTML = `
+      <div class="mp-featured">
+        <div class="mp-featured-bg" style="${cover ? `background-image:url('${esc(cover)}')` : ''}"></div>
+        <div class="mp-featured-shade"></div>
+        <div class="mp-featured-body">
+          <span class="mp-featured-label">Artista destacado</span>
+          <h2 class="mp-featured-name">${esc(name)}</h2>
+          <span class="mp-featured-meta">${esc(meta)}</span>
+          <div class="mp-featured-actions">
+            ${topTrack ? `<button type="button" class="mp-btn" data-play-track="${esc(topTrack.id)}">▶ Escuchar</button>` : ''}
+            <a class="mp-btn mp-btn--ghost" href="/artista/${esc(artist.username || '')}">Ver perfil</a>
+          </div>
+        </div>
+        <div class="mp-featured-cover">
+          ${cover ? `<img src="${esc(cover)}" alt="${esc(name)}" loading="lazy" />` : ''}
+        </div>
+      </div>`;
+  }
 
-    document.addEventListener('click', (e) => {
-        if (searchInput && searchResults && !searchInput.contains(e.target as Node) && !searchResults.contains(e.target as Node)) {
-            searchResults.classList.add('hidden');
-        }
+  function renderArtists(): void {
+    const box = els.artists;
+    if (!box) return;
+    const q = state.query.trim().toLowerCase();
+    const artists = state.artists.filter((artist) => {
+      if (!q) return true;
+      return `${artist.displayName} ${artist.username || ''} ${artist.genres.join(' ')}`
+        .toLowerCase()
+        .includes(q);
     });
 
-  // Player Logic (Replaced by Global Spotify Player)
-  const playBtns = document.querySelectorAll('.play-track-btn');
-  
-  if (playBtns) {
-    playBtns.forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        // Play default track or random one since we don't have IDs for mock data
-        // Ideally we would map mock titles to Spotify IDs
-        (window as any).playSpotifyTrack('4cOdK2wGLETKBW3PvgPWqT'); 
+    if (els.artistsCount) {
+      els.artistsCount.textContent = `${artists.length} artistas`;
+    }
+
+    if (artists.length === 0) {
+      box.innerHTML = `<p class="mp-note">No hay artistas que coincidan con la búsqueda.</p>`;
+      return;
+    }
+
+    box.innerHTML = artists
+      .map((artist) => `
+        <a class="mp-artist" href="/artista/${esc(artist.username || '')}">
+          <span class="mp-artist-avatar">
+            ${artist.avatar_url ? `<img src="${esc(artist.avatar_url)}" alt="" loading="lazy" />` : esc(initials(artist.displayName))}
+          </span>
+          <span class="mp-artist-info">
+            <strong>${esc(artist.displayName)}</strong>
+            <span>${esc(artist.genres.join(' · ') || 'Artista')}</span>
+            <span class="mp-artist-stats">
+              <span>${artist.followers} seguidores</span>
+              <span>${artist.trackCount} tracks</span>
+            </span>
+          </span>
+          <span class="mp-artist-arrow">→</span>
+        </a>`)
+      .join('');
+  }
+
+  function renderTracks(): void {
+    const box = els.tracks;
+    if (!box) return;
+    const tracks = filteredTracks();
+    if (els.tracksCount) els.tracksCount.textContent = `${tracks.length} tracks`;
+
+    if (state.tracks.length === 0) {
+      box.innerHTML = `<p class="mp-note">Estos artistas todavía no tienen tracks publicados.</p>`;
+      return;
+    }
+    if (tracks.length === 0) {
+      box.innerHTML = `<p class="mp-note">Sin resultados para tu búsqueda.</p>`;
+      return;
+    }
+
+    box.innerHTML = tracks
+      .map((track) => {
+        const artist = trackArtist(track);
+        const name = artist?.displayName || 'Artista';
+        return `
+          <div class="mp-track">
+            <button type="button" class="mp-track-play" data-play-track="${esc(track.id)}" aria-label="Reproducir ${esc(track.title)}">▶</button>
+            <div class="mp-track-cover">
+              ${track.cover_url ? `<img src="${esc(track.cover_url)}" alt="" loading="lazy" />` : ''}
+            </div>
+            <div class="mp-track-main">
+              <strong>${esc(track.title)}</strong>
+              <span><a href="/artista/${esc(artist?.username || '')}">${esc(name)}</a>${track.album ? ` · ${esc(track.album)}` : ''}</span>
+            </div>
+            <div class="mp-track-meta">${esc(track.genre || '—')}${track.bpm ? ` · ${track.bpm} BPM` : ''} · ${formatPlays(track.play_count)} plays</div>
+            <span class="mp-track-duration">${esc(track.duration || '—')}</span>
+          </div>`;
+      })
+      .join('');
+  }
+
+  function render(): void {
+    renderGenres();
+    renderFeatured();
+    renderArtists();
+    renderTracks();
+
+    if (els.artistCount) els.artistCount.textContent = String(state.artists.length);
+    if (els.trackCount) els.trackCount.textContent = String(state.tracks.length);
+
+    const empty = els.empty;
+    if (empty) {
+      const noArtists = state.artists.length === 0;
+      empty.hidden = !noArtists;
+      if (noArtists) {
+        if (els.emptyTitle) els.emptyTitle.textContent = 'Aún no hay artistas registrados';
+        if (els.emptyText) els.emptyText.innerHTML = 'Cuando un usuario tenga el rol <strong>Artista</strong> y publique tracks, aparecerá aquí.';
+      }
+      const artistsBox = els.artists;
+      if (artistsBox) artistsBox.style.display = noArtists ? 'none' : '';
+      const tracksBox = els.tracks;
+      if (tracksBox) tracksBox.style.display = noArtists ? 'none' : '';
+    }
+  }
+
+  async function loadData(): Promise<void> {
+    const [profilesRes, rolesRes, userRolesRes, followsRes] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select('*')
+        .not('username', 'is', null)
+        .limit(500),
+      supabase.from('roles').select('id, name, internal_name, role_key'),
+      supabase.from('user_roles').select('user_id, role_id'),
+      supabase.from('follows').select('following_id'),
+    ]);
+
+    const profiles = (profilesRes.data || []) as ProfileRow[];
+    const roles = (rolesRes.data || []) as any[];
+    const userRoles = (userRolesRes.data || []) as any[];
+
+    const artistRoleIds = new Set<number>();
+    roles.forEach((role) => {
+      const key =
+        normalizeRoleKey(role.role_key) ||
+        normalizeRoleKey(role.name) ||
+        normalizeRoleKey(role.internal_name);
+      if (key === 'artist') artistRoleIds.add(Number(role.id));
+    });
+
+    const artistIds = new Set<string>();
+    userRoles.forEach((row) => {
+      if (artistRoleIds.has(Number(row.role_id)) && row.user_id) artistIds.add(row.user_id);
+    });
+    profiles.forEach((profile) => {
+      if (normalizeRoleKey(profile.role) === 'artist') artistIds.add(profile.id);
+    });
+
+    const followers = new Map<string, number>();
+    (followsRes.data || []).forEach((row: any) => {
+      if (row.following_id) followers.set(row.following_id, (followers.get(row.following_id) || 0) + 1);
+    });
+
+    const artistProfiles = profiles.filter((profile) => artistIds.has(profile.id));
+    const ids = artistProfiles.map((profile) => profile.id);
+
+    let tracks: TrackRow[] = [];
+    if (ids.length > 0) {
+      const { data, error } = await supabase
+        .from('artist_tracks')
+        .select('*')
+        .in('artist_id', ids)
+        .eq('is_published', true)
+        .order('created_at', { ascending: false })
+        .limit(500);
+
+      if (error) {
+        console.warn('[música] No se pudo cargar artist_tracks:', error.message);
+      } else {
+        tracks = (data || []) as TrackRow[];
+      }
+    }
+
+    const tracksByArtist = new Map<string, TrackRow[]>();
+    tracks.forEach((track) => {
+      if (!tracksByArtist.has(track.artist_id)) tracksByArtist.set(track.artist_id, []);
+      tracksByArtist.get(track.artist_id)!.push(track);
+    });
+
+    state.tracks = tracks;
+    state.tracksByArtist = tracksByArtist;
+    state.artists = artistProfiles
+      .map((profile) => ({
+        ...profile,
+        displayName: displayName(profile),
+        genres: Array.isArray(profile.genres) ? profile.genres.filter(Boolean) : [],
+        followers: followers.get(profile.id) || 0,
+        trackCount: (tracksByArtist.get(profile.id) || []).length,
+      }))
+      .sort((a, b) => {
+        if (b.followers !== a.followers) return b.followers - a.followers;
+        if (b.trackCount !== a.trackCount) return b.trackCount - a.trackCount;
+        return a.displayName.localeCompare(b.displayName);
       });
+
+    state.artistById = new Map(state.artists.map((artist) => [artist.id, artist]));
+    render();
+  }
+
+  /* ── Reproductor ── */
+  function setPlayingIcon(playing: boolean): void {
+    if (els.toggle) els.toggle.textContent = playing ? '❚❚' : '▶';
+  }
+
+  function showPlayer(track: TrackRow, artist: ArtistCard | null): void {
+    if (!els.player) return;
+    els.player.hidden = false;
+    if (els.title) els.title.textContent = track.title;
+    if (els.artist) els.artist.textContent = artist?.displayName || 'Wild Gvng';
+    if (els.cover) {
+      const cover = track.cover_url || artist?.avatar_url || '';
+      if (cover) {
+        els.cover.src = cover;
+        els.cover.style.display = '';
+        if (els.coverPh) els.coverPh.style.display = 'none';
+      } else {
+        els.cover.removeAttribute('src');
+        els.cover.style.display = 'none';
+        if (els.coverPh) els.coverPh.style.display = '';
+      }
+    }
+    if (els.seek) els.seek.value = '0';
+    if (els.time) els.time.textContent = '0:00';
+  }
+
+  function playTrack(trackId: string): void {
+    const track = state.tracks.find((item) => item.id === trackId);
+    if (!track) return;
+    const artist = trackArtist(track);
+
+    if (track.audio_url && els.audio) {
+      els.audio.src = track.audio_url;
+      els.audio.currentTime = 0;
+      void els.audio.play().catch(() => {
+        showToast('No se pudo reproducir el audio.', { type: 'error' });
+      });
+      state.currentTrackId = track.id;
+      showPlayer(track, artist);
+      return;
+    }
+
+    if (track.spotify_url) {
+      const match = track.spotify_url.match(/track\/([A-Za-z0-9]+)/);
+      if (match) {
+        window.dispatchEvent(new CustomEvent('play-spotify-track', { detail: { id: match[1] } }));
+        showToast('Reproduciendo en Spotify');
+        return;
+      }
+      window.open(track.spotify_url, '_blank', 'noopener');
+      return;
+    }
+
+    showToast('Este track todavía no tiene audio.', { type: 'error' });
+  }
+
+  function formatTime(value: number): string {
+    if (!Number.isFinite(value) || value < 0) return '0:00';
+    const total = Math.floor(value);
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    return `${minutes}:${String(seconds).padStart(2, '0')}`;
+  }
+
+  function bindPlayerEvents(): void {
+    els.toggle?.addEventListener('click', () => {
+      if (!els.audio) return;
+      if (els.audio.paused) void els.audio.play();
+      else els.audio.pause();
+    });
+
+    els.close?.addEventListener('click', () => {
+      if (els.audio) {
+        els.audio.pause();
+        els.audio.removeAttribute('src');
+      }
+      state.currentTrackId = null;
+      if (els.player) els.player.hidden = true;
+      setPlayingIcon(false);
+    });
+
+    const seekEl = els.seek;
+    const audioEl = els.audio;
+    seekEl?.addEventListener('input', () => {
+      if (!audioEl || !audioEl.duration) return;
+      audioEl.currentTime = (Number(seekEl.value) / 100) * audioEl.duration;
+    });
+
+    els.audio?.addEventListener('play', () => setPlayingIcon(true));
+    els.audio?.addEventListener('pause', () => setPlayingIcon(false));
+    els.audio?.addEventListener('ended', () => setPlayingIcon(false));
+    els.audio?.addEventListener('timeupdate', () => {
+      if (!els.audio) return;
+      const duration = els.audio.duration;
+      if (Number.isFinite(duration) && duration > 0) {
+        if (els.seek) els.seek.value = String((els.audio.currentTime / duration) * 100);
+        if (els.time) els.time.textContent = `${formatTime(els.audio.currentTime)} / ${formatTime(duration)}`;
+      }
+    });
+
+    els.search?.addEventListener('input', () => {
+      state.query = els.search?.value || '';
+      renderArtists();
+      renderTracks();
     });
   }
 
-  // Freestyler Modal Logic
-  const modal = document.getElementById('freestyler-modal') as HTMLDialogElement;
-  const closeModalBtn = document.getElementById('close-modal');
-  const triggers = document.querySelectorAll('.freestyler-trigger');
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element | null;
+    const playBtn = target?.closest('[data-play-track]') as HTMLElement | null;
+    if (playBtn) {
+      event.preventDefault();
+      const id = playBtn.getAttribute('data-play-track') || '';
+      if (id) playTrack(id);
+      return;
+    }
 
-  if (modal && closeModalBtn) {
-      triggers.forEach(trigger => {
-          trigger.addEventListener('click', (e) => {
-              e.stopPropagation(); // Prevent details/summary conflict if any
-              const card = trigger.closest('.freestyler-card') as HTMLElement;
-              const data = JSON.parse(card.dataset.freestyler || '{}');
-              
-              // Populate
-              const nameEl = document.getElementById('modal-name');
-              const bioEl = document.getElementById('modal-bio');
-              const imgEl = document.getElementById('modal-image') as HTMLImageElement;
-              const historyBody = document.getElementById('modal-history-body');
-              
-              if (nameEl) nameEl.textContent = data.name;
-              if (bioEl) bioEl.textContent = data.bio || 'Sin biografía disponible.';
-              if (imgEl) imgEl.src = data.image;
-              
-              if (historyBody && data.fullHistory) {
-                  historyBody.innerHTML = data.fullHistory.map((h: any) => `
-                      <tr class="text-xs hover:bg-[var(--bg-card)] transition-colors">
-                          <td class="py-3 font-bold text-[var(--text)] uppercase">${h.event}</td>
-                          <td class="py-3 text-[var(--text-muted)] uppercase">${h.result}</td>
-                          <td class="py-3 text-right font-mono text-[var(--wild-orange)]">${h.points} PTS</td>
-                      </tr>
-                  `).join('');
-              } else if (historyBody) {
-                  historyBody.innerHTML = '<tr><td colspan="3" class="py-4 text-center text-[var(--text-muted)] text-xs">No hay historial disponible</td></tr>';
-              }
+    const chip = target?.closest('.mp-chip') as HTMLElement | null;
+    if (chip) {
+      state.genre = chip.dataset.genre || 'todos';
+      renderGenres();
+      renderTracks();
+    }
+  });
 
-              modal.showModal();
-          });
-      });
+  function bootMusicPage(): void {
+    const page = document.querySelector('.mp-page') as HTMLElement | null;
+    if (!page || page.dataset.mpInit === '1') return;
+    page.dataset.mpInit = '1';
 
-      closeModalBtn.addEventListener('click', () => {
-          modal.close();
-      });
-
-      modal.addEventListener('click', (e) => {
-          const rect = modal.getBoundingClientRect();
-          // Check if click is outside
-          const isOutside = (
-              e.clientY < rect.top ||
-              e.clientY > rect.bottom ||
-              e.clientX < rect.left ||
-              e.clientX > rect.right
-          );
-          if (isOutside) {
-              modal.close();
-          }
-      });
+    els = getEls();
+    state.query = '';
+    state.genre = 'todos';
+    state.currentTrackId = null;
+    bindPlayerEvents();
+    void loadData();
   }
+
+  bootMusicPage();
+  document.addEventListener('astro:page-load', bootMusicPage);
 </script>

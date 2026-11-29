@@ -124,6 +124,8 @@ function ensureStyles(): void {
 .sf--wide .sf-head-right { gap: 10px; }
 .sf--wide .sf-head-right > span { font-size: 9px; }
 .sf--wide .sf-row { gap: 16px; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
+.sf--wide .sf-row--fill { justify-content: space-evenly; overflow-x: hidden; scroll-snap-type: none; }
+.sf-wrap--fill .sf-arrow { display: none; }
 .sf--wide .sf-item { flex: 0 0 78px; scroll-snap-align: start; }
 .sf--wide .sf-ring {
   width: 72px; height: 72px;
@@ -138,6 +140,7 @@ function ensureStyles(): void {
   .sf--wide .sf-item { flex-basis: 70px; }
   .sf--wide .sf-ring { width: 64px; height: 64px; }
   .sf--wide .sf-name { max-width: 70px; }
+  .sf--wide .sf-row--fill .sf-item { flex-basis: 70px; }
 }
 `;
   document.head.appendChild(style);
@@ -211,6 +214,32 @@ async function fetchSeenIds(storyIds: string[], meId: string): Promise<Set<strin
   return seen;
 }
 
+function syncShelfLayout(): void {
+  const row = rootEl?.querySelector('.sf-row') as HTMLElement | null;
+  if (!row) return;
+  const wrap = row.closest('.sf-row-wrap') as HTMLElement | null;
+  const items = row.querySelectorAll('.sf-item').length;
+  if (!items) return;
+
+  const mobile = window.matchMedia('(max-width: 1023px)').matches;
+  const itemWidth = mobile ? 70 : 82;
+  const gap = 16;
+  const needed = items * itemWidth + Math.max(0, items - 1) * gap;
+  const fits = needed <= row.clientWidth - 4;
+
+  row.classList.toggle('sf-row--fill', fits);
+  wrap?.classList.toggle('sf-wrap--fill', fits);
+}
+
+let shelfResizeBound = false;
+function bindShelfResize(): void {
+  if (shelfResizeBound) return;
+  shelfResizeBound = true;
+  window.addEventListener('resize', () => {
+    window.requestAnimationFrame(syncShelfLayout);
+  }, { passive: true });
+}
+
 function renderShelf(meId: string): void {
   if (!rootEl) return;
   if (!groups.length) {
@@ -258,6 +287,8 @@ function renderShelf(meId: string): void {
       </div>
       <button type="button" class="sf-arrow sf-arrow--next" data-sf-scroll="1" aria-label="Más historias">›</button>
     </div>`;
+
+  window.requestAnimationFrame(syncShelfLayout);
 }
 
 function getProfileDirectory(): any[] {
@@ -407,6 +438,7 @@ export async function initStoryFeed(containerId = 'story-feed'): Promise<void> {
   if (!root) return;
   rootEl = root;
   ensureStyles();
+  bindShelfResize();
 
   const { data: { session } } = await supabase.auth.getSession();
   const meId = session?.user?.id || null;
