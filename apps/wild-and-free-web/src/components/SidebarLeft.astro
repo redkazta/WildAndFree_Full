@@ -41,8 +41,7 @@ const navGroups = [
 const isActive = (href: string) => {
   if (currentPath === href) return true;
   if (href === '/wild-writings' && currentPath === '/wild-writings') return true;
-  	  if (href === '/the-wild-times' && currentPath === '/the-wild-times') return true;
-  if (href === '/artistas' && currentPath.startsWith('/artista')) return true;
+	  if (href === '/the-wild-times' && currentPath === '/the-wild-times') return true;
 	  if (href === '/mensajes' && currentPath.startsWith('/mensajes')) return true;
   return false;
 };

@@ -58,7 +58,6 @@ const isActive = (href: string) => {
   if (currentPath === href) return true;
   if (href === '/wild-writings' && currentPath === '/wild-writings') return true;
   if (href === '/the-wild-times' && currentPath.startsWith('/the-wild-times')) return true;
-  if (href === '/artistas' && currentPath.startsWith('/artista/')) return true;
   if (href === '/mensajes' && currentPath.startsWith('/mensajes')) return true;
   if (href === '/eventos' && currentPath.startsWith('/evento/')) return true;
   if (href === '/radio' && currentPath.startsWith('/radio')) return true;

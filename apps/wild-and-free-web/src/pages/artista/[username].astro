@@ -174,12 +174,30 @@ const followingCount = artist?.following ?? 0;
       <div class="ig-info">
         <div class="ig-top">
           <h1 class="ig-username">{artist.slug}</h1>
-          {isVerified && <span class="ap-header-verified" title="Cuenta verificada">✓</span>}
+          <span id="ig-verified" class="ap-header-verified" title="Cuenta verificada" hidden={!isVerified}>✓</span>
         </div>
 
         <div class="ig-identity">
           <strong>{artist.nombre}</strong>
-          <span class:list={["ig-chip", ownerRoleKey === 'fan' && "ig-chip--fan"]}>{roleLabel}</span>
+        </div>
+
+        <div class="ig-tags" id="ig-tags">
+          <span id="ig-role-chip" class:list={["ig-chip", ownerRoleKey === 'fan' && "ig-chip--fan"]}>{roleLabel}</span>
+          {(artist.tags || [])
+            .filter((tag) => tag.name.toLowerCase() !== roleLabel.toLowerCase())
+            .map((tag) => (
+              <span
+                class:list={[
+                  "tag-badge",
+                  "tag-md",
+                  tag.animation && tag.animation !== 'none' && `tag-anim-${tag.animation}`,
+                ]}
+                style={`--tag-c:${tag.color}`}
+              >
+                <span class="tag-badge-dot"></span>
+                {tag.name}
+              </span>
+            ))}
         </div>
 
         <div class="ig-stats">
@@ -392,6 +410,7 @@ const followingCount = artist?.following ?? 0;
     width: 28px; height: 28px; border-radius: 50%;
     display: inline-flex; align-items: center; justify-content: center;
   }
+  .ap-header-verified[hidden] { display: none !important; }
   .ap-header-meta {
     font-size: 0.7rem; color: var(--text-secondary);
     display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
@@ -779,7 +798,7 @@ const followingCount = artist?.following ?? 0;
     display: inline-flex; align-items: center; gap: 5px;
     max-width: 180px; padding: 6px 12px;
     border: none; border-radius: 16px;
-    background: var(--text); color: var(--bg);
+    background: var(--text) !important; color: var(--bg) !important;
     font-family: inherit; font-size: 11px; font-weight: 800;
     cursor: default; z-index: 2;
     box-shadow: 0 6px 18px rgba(0,0,0,0.3);
@@ -788,18 +807,20 @@ const followingCount = artist?.following ?? 0;
   .ig-note::after {
     content: '';
     position: absolute;
-    background: var(--text);
+    background: var(--text) !important;
     border-radius: 50%;
   }
   .ig-note::before { width: 8px; height: 8px; left: 20px; bottom: -7px; }
   .ig-note::after { width: 5px; height: 5px; left: 13px; bottom: -15px; }
   .ig-note[hidden] { display: none !important; }
   .ig-note[data-owner="true"] { cursor: pointer; }
-  .ig-note-emoji { font-size: 12px; line-height: 1; }
+  .ig-note-emoji { font-size: 12px; line-height: 1; color: var(--bg) !important; }
   .ig-note-text {
     max-width: 126px;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--bg) !important;
   }
+  .ig-note-plus { color: var(--bg) !important; border-color: var(--bg) !important; }
   .ig-note-plus {
     display: none; align-items: center; justify-content: center;
     width: 14px; height: 14px; border: 1px solid currentColor;
@@ -848,6 +869,11 @@ const followingCount = artist?.following ?? 0;
   .ig-stat-btn:hover b { text-decoration: underline; }
   .ig-stat-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
   .ig-identity { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 14px; }
+  .ig-tags {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 6px; margin-top: 8px;
+  }
+  .ig-tags .tag-badge { line-height: 1.2; }
   .ig-chip {
     padding: 3px 10px; border-radius: 99px;
     background: var(--primary-soft, rgba(201,131,0,0.15)); color: var(--primary);
@@ -1075,6 +1101,64 @@ const followingCount = artist?.following ?? 0;
     .ig-grid { gap: 3px; }
     .feed-tabs { gap: 32px; }
   }
+
+  /* Ajustes mobile-first */
+  @media (max-width: 768px) {
+    .ig-head { align-items: start; }
+    .ig-avatar-wrap { align-self: start; }
+    .ig-info > .ig-identity,
+    .ig-info > .ig-tags,
+    .ig-info > .ig-stats,
+    .ig-info > .ig-bio,
+    .ig-info > .ig-meta,
+    .ig-info > .ig-links,
+    .ig-info > .ig-mutuals,
+    .ig-info > .ig-actions { grid-column: 1 / -1; }
+    .ig-identity { margin-top: 16px; }
+    .ig-tags { margin-top: 6px; gap: 5px; }
+    .ig-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+      margin-top: 14px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border-faint);
+      border-bottom: 1px solid var(--border-faint);
+      text-align: center;
+    }
+    .ig-stats > span,
+    .ig-stats > button {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 1px; min-width: 0; font-size: 10px; line-height: 1.15;
+    }
+    .ig-stats b { font-size: 16px; }
+    .ig-bio { margin-top: 12px; max-width: none; }
+    .ig-links { margin-top: 10px; gap: 10px; }
+    .ig-mutuals { align-items: flex-start; margin-top: 10px; }
+    .ig-mutual-text { font-size: 11px; }
+    .ig-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 16px;
+      width: 100%;
+    }
+    .ig-actions .ig-btn {
+      width: 100%; min-width: 0;
+      padding: 10px 6px;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+    }
+    .ig-actions .ig-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .ap-body .ig-grid {
+      margin-left: -12px;
+      margin-right: -12px;
+      gap: 2px;
+    }
+    .feed-tabs { gap: 28px; margin-bottom: 14px; }
+    .ig-avatar-edit { width: 30px; height: 30px; }
+  }
 </style>
 
 <style is:global>
@@ -1177,6 +1261,9 @@ const followingCount = artist?.following ?? 0;
     animation: pf-shimmer 1.2s infinite;
   }
   @keyframes pf-shimmer { 100% { transform: translateX(100%); } }
+  @media (max-width: 768px) {
+    .ap-body .ig-cell { border-radius: 0; border-left: none; border-right: none; }
+  }
   .ig-mention { color: var(--primary); font-weight: 700; text-decoration: none; }
   .ig-mention:hover { text-decoration: underline; }
 </style>
@@ -1188,6 +1275,7 @@ const followingCount = artist?.following ?? 0;
   import { showToast } from '../../lib/toast';
   import { renderMentions } from '../../lib/mentions';
   import { postTypePath, postShortId } from '../../lib/slug';
+  import { getUserTags } from '../../lib/tags-gateway.js';
 
   (async function() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -1195,9 +1283,57 @@ const followingCount = artist?.following ?? 0;
 
     // Rol real del dueño del perfil (se resuelve en build y viaja por data-)
     const root = document.querySelector('.ap') as HTMLElement | null;
-    const profileOwnerRole = (root?.dataset.artistRole || 'fan').toLowerCase();
+    let profileOwnerRole = (root?.dataset.artistRole || 'fan').toLowerCase();
     const profileOwnerId = root?.dataset.artistId;
-    const canReceiveInteractions = !['admin', 'owner'].includes(profileOwnerRole);
+    let canReceiveInteractions = !['admin', 'owner'].includes(profileOwnerRole);
+
+    function roleText(role: string): string {
+      const value = (role || '').toLowerCase();
+      if (value === 'artist') return 'Artista';
+      if (value.startsWith('staff')) return 'Staff';
+      if (value === 'admin' || value === 'owner') return 'Admin';
+      return 'Fan';
+    }
+
+    // Rol y tags en vivo: evita depender del build y corrige roles desactualizados
+    if (profileOwnerId) {
+      try {
+        const live = await getUserTags(profileOwnerId);
+        const liveRole = String(live.role || profileOwnerRole).toLowerCase();
+        profileOwnerRole = liveRole;
+        canReceiveInteractions = !['admin', 'owner'].includes(liveRole);
+
+        const chip = document.getElementById('ig-role-chip');
+        if (chip) {
+          chip.textContent = roleText(liveRole);
+          chip.classList.toggle('ig-chip--fan', liveRole === 'fan');
+        }
+
+        const verified = document.getElementById('ig-verified');
+        if (verified) {
+          verified.hidden = !['artist', 'admin', 'staff', 'owner'].includes(liveRole);
+        }
+
+        const tagsBox = document.getElementById('ig-tags');
+        if (tagsBox) {
+          tagsBox.querySelectorAll('.tag-badge').forEach((el) => el.remove());
+          (live.tags || [])
+            .filter((tag: any) => (tag.name || '').toLowerCase() !== roleText(liveRole).toLowerCase())
+            .forEach((tag: any) => {
+            const badge = document.createElement('span');
+            badge.className = `tag-badge tag-md${tag.animation && tag.animation !== 'none' ? ` tag-anim-${tag.animation}` : ''}`;
+            badge.style.setProperty('--tag-c', tag.color || '#C98300');
+            const dot = document.createElement('span');
+            dot.className = 'tag-badge-dot';
+            badge.appendChild(dot);
+            badge.appendChild(document.createTextNode(tag.name || 'TAG'));
+            tagsBox.appendChild(badge);
+          });
+        }
+      } catch (err) {
+        console.warn('[perfil] No se pudieron cargar los tags en vivo:', err);
+      }
+    }
 
     // Si es tu propio perfil, mostrar acciones de dueño
     const isOwner = Boolean(currentUserId && profileOwnerId && currentUserId === profileOwnerId);
