@@ -1343,7 +1343,6 @@ const followingCount = artist?.following ?? 0;
   import { renderMentions } from '../../lib/mentions';
   import { postPublicPath } from '../../lib/slug';
   import { getUserTags } from '../../lib/tags-gateway.js';
-  import { pickHighestRole } from '../../lib/roles';
 
   async function initProfilePage(): Promise<void> {
     const { data: { session } } = await supabase.auth.getSession();
@@ -2424,42 +2423,12 @@ const followingCount = artist?.following ?? 0;
     // id del dueño para las queries de contenido exclusivo
     const artistId = profileOwnerId;
 
-    // ── GET USER ROLE ──
-    let userRole: string | null = null;
-    if (currentUserId) {
-      try {
-        const { data: roleRows } = await supabase
-          .from('user_roles')
-          .select('role_id')
-          .eq('user_id', currentUserId);
-        if (roleRows && roleRows.length > 0) {
-          const roleIds = roleRows.map((r: any) => r.role_id);
-          const { data: roles } = await supabase
-            .from('roles')
-            .select('name, internal_name')
-            .in('id', roleIds);
-          if (roles) {
-            userRole = pickHighestRole(roles.map((r: any) => r.name || r.internal_name)) || 'fan';
-          }
-        }
-      } catch (e) {
-        console.warn('Could not fetch role:', e);
-      }
-    }
-
-    // Show exclusive tab only when there is published content the visitor can see
-    // (owner included). Un perfil sin exclusivos nunca muestra el candado.
+    // El candado aparece siempre que el perfil tenga exclusivos publicados,
+    // sin importar el rol del visitante: los fans también pueden desbloquear.
     const exclusiveTab = document.querySelector('.exclusive-tab');
     if (exclusiveTab) {
-      const ownerCanPublishExclusive = ['admin', 'staff', 'artist'].includes(profileOwnerRole);
-      const allowedRoles = ['admin', 'staff', 'artist'];
-      const isOwner = Boolean(currentUserId && artistId && currentUserId === artistId);
-      const canViewExclusive =
-        currentUserId && artistId &&
-        (allowedRoles.includes(userRole || '') || isOwner);
-
       let hasExclusiveContent = false;
-      if (ownerCanPublishExclusive && artistId) {
+      if (artistId) {
         const { count } = await supabase
           .from('exclusive_content')
           .select('id', { count: 'exact', head: true })
@@ -2467,12 +2436,7 @@ const followingCount = artist?.following ?? 0;
           .eq('status', 'published');
         hasExclusiveContent = (count || 0) > 0;
       }
-
-      if (ownerCanPublishExclusive && canViewExclusive && hasExclusiveContent) {
-        exclusiveTab.classList.remove('hidden-tab');
-      } else {
-        exclusiveTab.classList.add('hidden-tab');
-      }
+      exclusiveTab.classList.toggle('hidden-tab', !hasExclusiveContent);
     }
 
     // ── EXCLUSIVE CONTENT ──
