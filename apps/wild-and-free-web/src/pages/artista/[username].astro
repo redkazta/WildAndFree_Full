@@ -198,11 +198,6 @@ const followingCount = artist?.following ?? 0;
                   tag.animation && tag.animation !== 'none' && `tag-anim-${tag.animation}`,
                 ]}
                 style={`--tag-c:${tag.color}`}
-                data-tag-id={tag.id}
-                data-tag-name={tag.name}
-                tabindex="0"
-                role="button"
-                aria-label={`Ver actividad de la etiqueta ${tag.name}`}
               >
                 <span class="tag-badge-dot"></span>
                 {tag.name}
@@ -1287,49 +1282,6 @@ const followingCount = artist?.following ?? 0;
   }
   .ig-mention { color: var(--primary); font-weight: 700; text-decoration: none; }
   .ig-mention:hover { text-decoration: underline; }
-
-  /* Stats de etiquetas (hover / tap) */
-  .tag-stats-pop {
-    position: fixed;
-    z-index: 5000;
-    min-width: 184px;
-    max-width: 240px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
-    color: var(--text);
-    font-size: 11px;
-    line-height: 1.4;
-    pointer-events: none;
-  }
-  .tag-stats-pop[hidden] { display: none !important; }
-  .tag-stats-pop > strong {
-    display: block;
-    margin-bottom: 6px;
-    font-size: 9px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .tag-stats-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 1px 0;
-  }
-  .tag-stats-row b { font-weight: 900; }
-  .tag-stats-row span:last-child { color: var(--text-muted); }
-  .tag-badge[data-tag-id] { cursor: pointer; }
-  .tag-badge[data-tag-id]:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 3px;
-  }
 </style>
 
 <script>
@@ -1360,140 +1312,7 @@ const followingCount = artist?.following ?? 0;
       return 'Fan';
     }
 
-    // ── Stats de etiquetas (hover / tap) ──
-    const tagStatsCache = new Map<string, { posts: number; likes: number; comments: number }>();
-    let tagStatsPop: HTMLElement | null = null;
-    let tagStatsHideTimer: number | undefined;
-    let tagStatsRequest = 0;
-
-    function ensureTagStatsPop(): HTMLElement {
-      if (tagStatsPop) return tagStatsPop;
-      const pop = document.createElement('div');
-      pop.id = 'tag-stats-pop';
-      pop.className = 'tag-stats-pop';
-      pop.hidden = true;
-      pop.innerHTML = '<strong></strong>' +
-        '<div class="tag-stats-row"><span>❤️</span><b data-stat="likes">0</b><span>reacciones</span></div>' +
-        '<div class="tag-stats-row"><span>💬</span><b data-stat="comments">0</b><span>comentarios</span></div>' +
-        '<div class="tag-stats-row"><span>📸</span><b data-stat="posts">0</b><span>publicaciones</span></div>';
-      document.body.appendChild(pop);
-      tagStatsPop = pop;
-      return pop;
-    }
-
-    function positionTagStatsPop(anchor: HTMLElement): void {
-      const pop = ensureTagStatsPop();
-      const rect = anchor.getBoundingClientRect();
-      const width = 210;
-      const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-      let top = rect.bottom + 8;
-      if (top + 130 > window.innerHeight) top = Math.max(8, rect.top - 136);
-      pop.style.left = `${left}px`;
-      pop.style.top = `${top}px`;
-    }
-
-    function paintTagStats(
-      anchor: HTMLElement,
-      stats: { posts: number; likes: number; comments: number }
-    ): void {
-      const pop = ensureTagStatsPop();
-      const name = pop.querySelector('strong');
-      if (name) name.textContent = anchor.dataset.tagName || 'Etiqueta';
-      (['likes', 'comments', 'posts'] as const).forEach((key) => {
-        const el = pop.querySelector(`[data-stat="${key}"]`);
-        if (el) el.textContent = String(stats[key] ?? 0);
-      });
-      pop.hidden = false;
-      positionTagStatsPop(anchor);
-    }
-
-    async function loadTagStats(tagId: string): Promise<{ posts: number; likes: number; comments: number }> {
-      const empty = { posts: 0, likes: 0, comments: 0 };
-      try {
-        const { data: members } = await supabase
-          .from('user_has_tags')
-          .select('user_id')
-          .eq('tag_id', Number(tagId));
-        const userIds = Array.from(new Set((members || []).map((m: any) => m.user_id).filter(Boolean)));
-        if (userIds.length === 0) return empty;
-
-        const { data: posts } = await supabase
-          .from('crew_posts')
-          .select('id')
-          .in('author_id', userIds)
-          .eq('status', 'published')
-          .limit(500);
-        const postIds = (posts || []).map((p: any) => p.id).filter(Boolean);
-        if (postIds.length === 0) return empty;
-
-        const [likes, comments] = await Promise.all([
-          supabase.from('wall_likes').select('*', { count: 'exact', head: true }).in('post_id', postIds),
-          supabase.from('wall_comments').select('*', { count: 'exact', head: true }).in('post_id', postIds).is('deleted_at', null),
-        ]);
-        return {
-          posts: postIds.length,
-          likes: typeof likes.count === 'number' ? likes.count : 0,
-          comments: typeof comments.count === 'number' ? comments.count : 0,
-        };
-      } catch (err) {
-        console.warn('[perfil] No se pudieron cargar las stats del tag:', err);
-        return empty;
-      }
-    }
-
-    function showTagStats(anchor: HTMLElement): void {
-      if (tagStatsHideTimer) window.clearTimeout(tagStatsHideTimer);
-      const tagId = anchor.dataset.tagId;
-      if (!tagId) return;
-      const request = ++tagStatsRequest;
-      const cached = tagStatsCache.get(tagId);
-      if (cached) {
-        paintTagStats(anchor, cached);
-        return;
-      }
-      paintTagStats(anchor, { posts: 0, likes: 0, comments: 0 });
-      void loadTagStats(tagId).then((stats) => {
-        tagStatsCache.set(tagId, stats);
-        if (request !== tagStatsRequest) return;
-        if (!tagStatsPop || tagStatsPop.hidden) return;
-        paintTagStats(anchor, stats);
-      });
-    }
-
-    function hideTagStats(): void {
-      const pop = tagStatsPop;
-      if (!pop) return;
-      tagStatsHideTimer = window.setTimeout(() => {
-        pop.hidden = true;
-      }, 160);
-    }
-
-    function bindTagStatsBadges(): void {
-      document.querySelectorAll<HTMLElement>('.tag-badge[data-tag-id]').forEach((badge) => {
-        if (badge.dataset.tagBound === '1') return;
-        badge.dataset.tagBound = '1';
-        badge.addEventListener('mouseenter', () => showTagStats(badge));
-        badge.addEventListener('mouseleave', hideTagStats);
-        badge.addEventListener('focus', () => showTagStats(badge));
-        badge.addEventListener('blur', hideTagStats);
-        badge.addEventListener('click', (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          showTagStats(badge);
-        });
-      });
-    }
-
-    document.addEventListener('click', (event) => {
-      const target = event.target as Element | null;
-      if (!target) return;
-      if (target.closest('.tag-badge') || target.closest('.tag-stats-pop')) return;
-      if (tagStatsPop) tagStatsPop.hidden = true;
-    });
-    window.addEventListener('scroll', () => {
-      if (tagStatsPop) tagStatsPop.hidden = true;
-    }, { passive: true });
-    bindTagStatsBadges();
+    // ── Tags del perfil ──
 
     // Rol y tags en vivo: evita depender del build y corrige roles desactualizados
     if (profileOwnerId) {
@@ -1523,20 +1342,12 @@ const followingCount = artist?.following ?? 0;
             const badge = document.createElement('span');
             badge.className = `tag-badge tag-md${tag.animation && tag.animation !== 'none' ? ` tag-anim-${tag.animation}` : ''}`;
             badge.style.setProperty('--tag-c', tag.color || '#C98300');
-            if (tag.id != null) {
-              badge.dataset.tagId = String(tag.id);
-              badge.dataset.tagName = tag.name || 'Etiqueta';
-              badge.tabIndex = 0;
-              badge.setAttribute('role', 'button');
-              badge.setAttribute('aria-label', `Ver actividad de la etiqueta ${tag.name || ''}`);
-            }
             const dot = document.createElement('span');
             dot.className = 'tag-badge-dot';
             badge.appendChild(dot);
             badge.appendChild(document.createTextNode(tag.name || 'TAG'));
             tagsBox.appendChild(badge);
           });
-          bindTagStatsBadges();
         }
       } catch (err) {
         console.warn('[perfil] No se pudieron cargar los tags en vivo:', err);
