@@ -26,12 +26,12 @@ const notFound = !artist;
 const ownerRole = ((artist?.role || 'fan') + '').toLowerCase();
 const ownerRoleKey = ownerRole.startsWith('staff') ? 'staff' : ownerRole;
 const isArtistProfile = ownerRoleKey === 'artist';
-const isVerified = ['artist', 'admin', 'staff'].includes(ownerRoleKey);
+const isVerified = ['artist', 'admin', 'staff', 'owner'].includes(ownerRoleKey);
 const roleLabel = ownerRoleKey === 'artist'
   ? 'Artista'
   : ownerRoleKey === 'staff'
     ? 'Staff'
-    : ownerRoleKey === 'admin'
+    : ['admin', 'owner'].includes(ownerRoleKey)
       ? 'Admin'
       : 'Fan';
 
@@ -1197,6 +1197,7 @@ const followingCount = artist?.following ?? 0;
     const root = document.querySelector('.ap') as HTMLElement | null;
     const profileOwnerRole = (root?.dataset.artistRole || 'fan').toLowerCase();
     const profileOwnerId = root?.dataset.artistId;
+    const canReceiveInteractions = !['admin', 'owner'].includes(profileOwnerRole);
 
     // Si es tu propio perfil, mostrar acciones de dueño
     const isOwner = Boolean(currentUserId && profileOwnerId && currentUserId === profileOwnerId);
@@ -1665,7 +1666,7 @@ const followingCount = artist?.following ?? 0;
     }
 
     // Invitados: solo Compartir. Con sesión y sin ser el dueño: Seguir + Mensaje.
-    if (currentUserId && profileOwnerId && currentUserId !== profileOwnerId) {
+    if (currentUserId && profileOwnerId && currentUserId !== profileOwnerId && canReceiveInteractions) {
       if (followBtn) followBtn.hidden = false;
       if (messageBtn) messageBtn.hidden = false;
 
@@ -1864,6 +1865,7 @@ const followingCount = artist?.following ?? 0;
       const avatars = document.getElementById('ig-mutual-avatars');
       const textEl = document.getElementById('ig-mutual-text');
       if (!box || !avatars || !textEl) return;
+      if (!canReceiveInteractions) return;
       if (!currentUserId || !profileOwnerId || currentUserId === profileOwnerId) return;
 
       try {

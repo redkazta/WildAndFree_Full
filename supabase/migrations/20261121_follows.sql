@@ -57,6 +57,13 @@ FROM public.profiles a
 CROSS JOIN public.profiles b
 WHERE a.id <> b.id
   AND NOT EXISTS (SELECT 1 FROM public.follows)
+  AND NOT EXISTS (
+    SELECT 1
+    FROM public.user_roles ur
+    JOIN public.roles r ON r.id = ur.role_id
+    WHERE ur.user_id = b.id
+      AND lower(r.name) IN ('admin', 'owner')
+  )
   AND (('x' || substr(md5(a.id::text || b.id::text), 1, 8))::bit(32)::bigint % 3) = 0
 ON CONFLICT DO NOTHING;
 
