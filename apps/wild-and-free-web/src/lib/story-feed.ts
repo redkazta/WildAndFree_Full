@@ -107,16 +107,35 @@ function timeOfLatest(group: StoryGroup): number {
   }, 0);
 }
 
-async function fetchActiveStories(userIds: string[]): Promise<StoryItem[]> {
+async function fetchActiveStories(userIds?: string[]): Promise<StoryItem[]> {
+  const columns = 'id, user_id, media_url, text_content, background, caption, created_at, expires_at';
+  const now = new Date().toISOString();
+
+  // Sin filtro: todas las historias activas de la crew (incluye invitados).
+  if (!userIds) {
+    const { data, error } = await supabase
+      .from('stories')
+      .select(columns)
+      .gt('expires_at', now)
+      .order('created_at', { ascending: true })
+      .limit(300);
+
+    if (error) {
+      console.warn('[story-feed] No se pudieron cargar las historias:', error.message);
+      return [];
+    }
+    return (data || []) as StoryItem[];
+  }
+
   if (!userIds.length) return [];
   const rows: StoryItem[] = [];
   for (let i = 0; i < userIds.length; i += 100) {
     const chunk = userIds.slice(i, i + 100);
     const { data, error } = await supabase
       .from('stories')
-      .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at')
+      .select(columns)
       .in('user_id', chunk)
-      .gt('expires_at', new Date().toISOString())
+      .gt('expires_at', now)
       .order('created_at', { ascending: true });
 
     if (error) {
@@ -193,80 +212,86 @@ function renderShelf(meId: string): void {
     </div>`;
 }
 
-async function loadAndRender(meId: string): Promise<void> {
+async function loadAndRender(meId: string | null): Promise<void> {
   if (!rootEl) return;
-  {
+
+  const [{ data: profiles }, stories] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select(PROFILE_FIELDS)
+      .not('username', 'is', null)
+      .limit(500),
+    fetchActiveStories(),
+  ]);
+
+  if (!stories.length) {
+    groups = [];
+    renderShelf(meId || '');
+    return;
+  }
+
+  // A quién sigue el usuario: solo sirve para ordenar, no para ocultar historias.
+  const followedIds = new Set<string>();
+  if (meId) {
     const { data: follows } = await supabase
       .from('follows')
       .select('following_id')
       .eq('follower_id', meId)
-      .limit(200);
-
-    const ids = Array.from(new Set([
-      meId,
-      ...((follows || []).map((row: any) => row.following_id).filter(Boolean)),
-    ]));
-    if (!ids.length) {
-      groups = [];
-      renderShelf(meId);
-      return;
-    }
-
-    const [{ data: profiles }, stories] = await Promise.all([
-      supabase.from('profiles').select(PROFILE_FIELDS).in('id', ids),
-      fetchActiveStories(ids),
-    ]);
-
-    if (!stories.length) {
-      groups = [];
-      renderShelf(meId);
-      return;
-    }
-
-    const seen = await fetchSeenIds(stories.map((story) => story.id), meId);
-    const byUser = new Map<string, StoryItem[]>();
-    stories.forEach((story) => {
-      if (!byUser.has(story.user_id)) byUser.set(story.user_id, []);
-      byUser.get(story.user_id)!.push(story);
+      .limit(500);
+    (follows || []).forEach((row: any) => {
+      if (row.following_id) followedIds.add(row.following_id);
     });
-
-    const profileById = new Map<string, any>();
-    (profiles || []).forEach((profile: any) => profileById.set(profile.id, profile));
-
-    const next: StoryGroup[] = [];
-    byUser.forEach((list, userId) => {
-      const profile = profileById.get(userId);
-      if (!profile || !profile.username) return;
-      const isOwn = userId === meId;
-      const firstUnseen = list.findIndex((story) => !seen.has(story.id));
-      const hasUnseen = isOwn || firstUnseen >= 0;
-      const user: StoryUser = {
-        id: profile.id,
-        username: profile.username,
-        nombre: profile.nombre,
-        avatar_url: profile.avatar_url,
-      };
-      next.push({
-        user,
-        stories: list,
-        isOwn,
-        hasUnseen,
-        startIndex: firstUnseen >= 0 ? firstUnseen : 0,
-      });
-    });
-
-    next.sort((a, b) => {
-      if (a.isOwn && !b.isOwn) return -1;
-      if (!a.isOwn && b.isOwn) return 1;
-      const aUnseen = a.hasUnseen ? 1 : 0;
-      const bUnseen = b.hasUnseen ? 1 : 0;
-      if (aUnseen !== bUnseen) return bUnseen - aUnseen;
-      return timeOfLatest(b) - timeOfLatest(a);
-    });
-
-    groups = next;
-    renderShelf(meId);
   }
+
+  const seen = meId
+    ? await fetchSeenIds(stories.map((story) => story.id), meId)
+    : new Set<string>();
+
+  const byUser = new Map<string, StoryItem[]>();
+  stories.forEach((story) => {
+    if (!byUser.has(story.user_id)) byUser.set(story.user_id, []);
+    byUser.get(story.user_id)!.push(story);
+  });
+
+  const profileById = new Map<string, any>();
+  (profiles || []).forEach((profile: any) => profileById.set(profile.id, profile));
+
+  const next: StoryGroup[] = [];
+  byUser.forEach((list, userId) => {
+    const profile = profileById.get(userId);
+    if (!profile || !profile.username) return;
+    const isOwn = Boolean(meId && userId === meId);
+    const firstUnseen = list.findIndex((story) => !seen.has(story.id));
+    const hasUnseen = isOwn || firstUnseen >= 0;
+    const user: StoryUser = {
+      id: profile.id,
+      username: profile.username,
+      nombre: profile.nombre,
+      avatar_url: profile.avatar_url,
+    };
+    next.push({
+      user,
+      stories: list,
+      isOwn,
+      hasUnseen,
+      startIndex: firstUnseen >= 0 ? firstUnseen : 0,
+    });
+  });
+
+  const tier = (group: StoryGroup): number =>
+    group.isOwn ? 0 : followedIds.has(group.user.id) ? 1 : 2;
+
+  next.sort((a, b) => {
+    const tierDiff = tier(a) - tier(b);
+    if (tierDiff !== 0) return tierDiff;
+    const aUnseen = a.hasUnseen ? 1 : 0;
+    const bUnseen = b.hasUnseen ? 1 : 0;
+    if (aUnseen !== bUnseen) return bUnseen - aUnseen;
+    return timeOfLatest(b) - timeOfLatest(a);
+  });
+
+  groups = next;
+  renderShelf(meId || '');
 }
 
 async function openSharedStory(storyId: string, meId: string | null): Promise<void> {
@@ -318,13 +343,6 @@ export async function initStoryFeed(containerId = 'story-feed'): Promise<void> {
   const meId = session?.user?.id || null;
 
   const sharedStoryId = new URLSearchParams(window.location.search).get('story');
-
-  if (!meId) {
-    groups = [];
-    renderShelf('');
-    if (sharedStoryId) void openSharedStory(sharedStoryId, null);
-    return;
-  }
 
   await loadAndRender(meId);
   if (sharedStoryId) await openSharedStory(sharedStoryId, meId);

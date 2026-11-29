@@ -35,7 +35,13 @@ const artists = await getArtistsFromDB();
     <section class="roster-grid-section">
       <div class="container">
         <div class="roster-grid" id="roster-grid">
-          {artists.map((artist, idx) => (
+          {artists.length === 0 ? (
+            <div class="roster-empty">
+              <p class="roster-empty-title">Aún no hay artistas en el roster</p>
+              <p class="roster-empty-text">Para aparecer aquí, un usuario necesita el rol <strong>Artista</strong>. Los perfiles Fan, Staff y Admin tienen página pública, pero no se listan en el roster.</p>
+              <a href="/registro" class="roster-empty-cta">REGISTRARME COMO ARTISTA</a>
+            </div>
+          ) : artists.map((artist, idx) => (
             <a
               href={`/artista/${artist.slug}`}
               class="artist-card"
@@ -170,6 +176,42 @@ const artists = await getArtistsFromDB();
   .roster-grid-section {
     padding: 40px 0 80px;
   }
+  .roster-empty {
+    grid-column: 1 / -1;
+    padding: 56px 24px;
+    text-align: center;
+    border: 1px dashed var(--border-muted);
+    border-radius: 20px;
+    background: var(--bg-card);
+  }
+  .roster-empty-title {
+    margin: 0 0 8px;
+    font-size: 1.1rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text);
+  }
+  .roster-empty-text {
+    margin: 0 auto 20px;
+    max-width: 520px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+  .roster-empty-text strong { color: var(--primary); }
+  .roster-empty-cta {
+    display: inline-block;
+    padding: 12px 22px;
+    border-radius: 10px;
+    background: var(--primary);
+    color: #000;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+  }
+  .roster-empty-cta:hover { filter: brightness(1.06); }
   .roster-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

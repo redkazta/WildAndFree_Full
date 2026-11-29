@@ -1294,7 +1294,7 @@ const followingCount = artist?.following ?? 0;
   import { getUserTags } from '../../lib/tags-gateway.js';
   import { pickHighestRole } from '../../lib/roles';
 
-  (async function() {
+  async function initProfilePage(): Promise<void> {
     const { data: { session } } = await supabase.auth.getSession();
     const currentUserId = session?.user?.id;
 
@@ -2437,7 +2437,7 @@ const followingCount = artist?.following ?? 0;
     if (document.getElementById('exclusive-content-root')) {
       loadExclusiveContent();
     }
-  })();
+  }
 
   // Historias destacadas (se reinicia en cada navegación del ClientRouter)
   function bootHighlights(): void {
@@ -2449,6 +2449,16 @@ const followingCount = artist?.following ?? 0;
     initHighlights('highlights-row', id);
   }
 
-  bootHighlights();
-  document.addEventListener('astro:page-load', bootHighlights);
+  // Con ClientRouter el script del módulo no se vuelve a ejecutar al cambiar
+  // de perfil; hay que reinicializar sobre el nuevo DOM en cada navegación.
+  function bootProfilePage(): void {
+    const pageRoot = document.querySelector('.ap') as HTMLElement | null;
+    if (!pageRoot || pageRoot.dataset.profileInit === '1') return;
+    pageRoot.dataset.profileInit = '1';
+    void initProfilePage();
+    bootHighlights();
+  }
+
+  bootProfilePage();
+  document.addEventListener('astro:page-load', bootProfilePage);
 </script>
