@@ -14,35 +14,26 @@ import '../styles/wild-times-feed.css';
 ---
 
 <Layout config={config}>
-  <div class="min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans pb-20">
+  <div class="tw-app bg-[var(--bg)] text-[var(--text)] font-sans">
 
-    <!-- MASTHEAD -->
-    <header class="border-b-2 border-[var(--border)] py-5 md:py-6 px-4 md:px-8">
-      <div class="max-w-[1400px] mx-auto">
-        <div class="flex flex-wrap justify-between items-end gap-x-4 gap-y-1 border-b border-[var(--border)] pb-2 mb-2 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.16em] md:tracking-[0.2em] text-[var(--text-muted)]">
-          <span>Vol. 1 — Edición Digital</span>
-          <span class="hidden sm:inline">Torreón, Coahuila, MX</span>
-          <span class="text-[var(--primary)]">GRATIS</span>
+    <!-- LOCK: masthead + historias siempre visibles -->
+    <div class="tw-lock">
+      <header class="tw-masthead">
+        <div class="tw-masthead-inner">
+          <h1 class="tw-masthead-title">THE WILD <span>TIMES</span></h1>
+          <span class="tw-masthead-city">Torreón, Coahuila</span>
         </div>
-        <h1 class="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter uppercase leading-[0.85] text-[var(--text)]">
-          THE WILD <span class="text-[var(--primary)]">TIMES</span>
-        </h1>
-        <div class="flex flex-wrap items-center gap-2 sm:gap-4 mt-2 border-t border-[var(--border)] pt-2">
-          <span class="bg-[var(--primary)] text-[var(--bg)] px-3 py-0.5 text-[9px] md:text-[10px] font-black uppercase tracking-wider">Fanzine Oficial</span>
-          <span class="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.14em] md:tracking-[0.2em] text-[var(--text-muted)]">Noticias · Cultura · Música · Calle</span>
-        </div>
-      </div>
-    </header>
+      </header>
 
-    <!-- MAIN LAYOUT: Left (25%) News + Right (75%) Feed -->
-    <div class="max-w-[1400px] mx-auto px-4 md:px-8 py-6 md:py-8">
-      <div class="flex flex-col lg:flex-row gap-6 lg:gap-8">
+      <!-- Historias de la crew (fijas bajo el masthead) -->
+      <section id="story-feed" class="sf sf--wide" hidden aria-label="Historias de la crew"></section>
+    </div>
 
-        <!-- LEFT: SIDEBAR NOTICIAS (solo announcements, 25%) -->
-        <aside class="lg:w-[25%] flex-shrink-0" id="news-feed">
-          <div class="sticky top-24 space-y-6">
-            <!-- Historias de la crew (2 burbujas visibles, deslizable) -->
-            <section id="story-feed" class="sf" hidden aria-label="Historias de la crew"></section>
+    <div class="tw-body">
+
+      <!-- LEFT: SIDEBAR NOTICIAS -->
+      <aside class="tw-news" id="news-feed">
+        <div class="tw-news-inner">
 
             <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <h2 class="text-xs font-black uppercase tracking-[0.3em] text-[var(--text-muted)]">📰 Anuncios</h2>
@@ -57,8 +48,8 @@ import '../styles/wild-times-feed.css';
           </div>
         </aside>
 
-        <!-- RIGHT: FEED AREA (75%) -->
-        <main class="lg:w-[75%]" id="feed-area">
+        <!-- RIGHT: FEED AREA (único que hace scroll) -->
+        <main class="tw-feed" id="feed-area">
 
           <!-- Featured Article (shown when clicking a news item) -->
           <div id="featured-article" class="hidden mb-10"></div>
@@ -94,18 +85,115 @@ import '../styles/wild-times-feed.css';
             </div>
           </div>
 
-        </main>
-
-      </div>
+        <Sponsors />
+      </main>
     </div>
-
-    <Sponsors />
   </div>
 
   <style is:global>
-    /* Mobile-first: noticias en carrusel compacto y filtros deslizables */
+    /* ═══ App shell: masthead + historias fijos, solo el feed hace scroll ═══ */
+    .tw-app {
+      height: calc(100dvh - 80px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .tw-lock {
+      flex-shrink: 0;
+      position: relative;
+      z-index: 40;
+      background: var(--bg);
+    }
+    .tw-masthead { border-bottom: 2px solid var(--border); }
+    .tw-masthead-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 10px 32px 8px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .tw-masthead-title {
+      margin: 0;
+      font-size: clamp(2rem, 4.2vw, 3.6rem);
+      line-height: 0.85;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      text-transform: uppercase;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .tw-masthead-title span { color: var(--primary); }
+    .tw-masthead-city {
+      padding-bottom: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Historias dentro del lock */
+    #story-feed.sf--wide {
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 10px 32px 12px;
+    }
+
+    .tw-body {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 18px 32px 0;
+      display: flex;
+      gap: 28px;
+    }
+    .tw-news {
+      width: 25%;
+      flex-shrink: 0;
+      overflow-y: auto;
+      padding-bottom: 24px;
+      scrollbar-width: thin;
+    }
+    .tw-news-inner { display: flex; flex-direction: column; gap: 18px; }
+    .tw-feed {
+      flex: 1;
+      min-width: 0;
+      overflow-y: auto;
+      padding-bottom: 48px;
+      scrollbar-width: thin;
+    }
+
+    /* ── Móvil / tablet: scroll normal, lock pegado bajo el header ── */
     @media (max-width: 1023px) {
-      #news-feed .sticky { position: static; }
+      .tw-app { height: auto; overflow: visible; }
+      .tw-lock {
+        position: sticky;
+        top: 80px;
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+      }
+      .tw-masthead-inner { padding: 8px 16px 6px; }
+      .tw-masthead-title { font-size: clamp(1.7rem, 8vw, 2.6rem); }
+      .tw-masthead-city { font-size: 7.5px; letter-spacing: 0.12em; }
+      #story-feed.sf--wide { padding: 8px 12px 10px; }
+      .tw-body {
+        display: block;
+        padding: 12px 16px 0;
+      }
+      .tw-news {
+        width: auto;
+        overflow: visible;
+        padding-bottom: 0;
+        margin-bottom: 18px;
+      }
+      .tw-news-inner { gap: 12px; }
+      .tw-feed { overflow: visible; padding-bottom: 28px; }
+
       #news-list {
         display: flex;
         gap: 10px;
@@ -131,6 +219,9 @@ import '../styles/wild-times-feed.css';
       }
       #feed-filters::-webkit-scrollbar { display: none; }
       #feed-filters .filter-btn { flex: 0 0 auto; }
+    }
+    @media (max-width: 768px) {
+      .tw-lock { top: 56px; }
     }
     @media (max-width: 480px) {
       #news-list > * { flex-basis: 232px; max-width: 232px; }

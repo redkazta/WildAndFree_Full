@@ -3,6 +3,7 @@
 
 import { supabase } from './supabase';
 import { openStoryViewer, type StoryGroup, type StoryItem, type StoryUser } from './story-viewer';
+import { openStoryComposer } from './story-composer';
 import {
   requestStoryNotificationPermission,
   storyNotificationPermission,
@@ -93,8 +94,39 @@ function ensureStyles(): void {
 }
 .sf-item:hover .sf-name { color: var(--primary); }
 .sf-item:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 10px; }
+.sf-row-wrap { position: relative; }
+.sf-arrow {
+  position: absolute; top: 36px; transform: translateY(-50%); z-index: 2;
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid var(--border-muted); background: var(--bg); color: var(--text);
+  font-family: inherit; font-size: 18px; line-height: 1;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.sf-arrow--prev { left: -8px; }
+.sf-arrow--next { right: -8px; }
+.sf-arrow:hover { border-color: var(--primary); color: var(--primary); }
+.sf-add {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 1px solid var(--border-muted); background: var(--bg-card); color: var(--text);
+  font-family: inherit; font-size: 16px; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.sf-add:hover { border-color: var(--primary); color: var(--primary); }
+@media (max-width: 1023px), (pointer: coarse) {
+  .sf-arrow { display: none; }
+}
 @media (min-width: 1024px) {
   .sf-ring { width: 72px; height: 72px; }
+}
+/* Barra ancha del feed principal */
+.sf--wide .sf-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 8px; }
+.sf--wide .sf-row { gap: 14px; padding: 2px 2px 6px; }
+.sf--wide .sf-item { flex: 0 0 76px; }
+.sf--wide .sf-ring { width: 70px; height: 70px; }
+.sf--wide .sf-name { font-size: 9px; }
+@media (max-width: 1023px) {
+  .sf--wide .sf-item { flex-basis: 68px; }
+  .sf--wide .sf-ring { width: 62px; height: 62px; }
 }
 `;
   document.head.appendChild(style);
@@ -187,28 +219,33 @@ function renderShelf(meId: string): void {
     <div class="sf-head">
       <h2>📸 Historias</h2>
       <div class="sf-head-right">
+        ${meId ? '<button type="button" class="sf-add" data-story-create title="Publicar historia" aria-label="Publicar historia">＋</button>' : ''}
         ${canAskNotifications ? '<button type="button" class="sf-bell" data-story-notify title="Activar avisos de likes" aria-label="Activar avisos de likes">🔔</button>' : ''}
         <span>${totalUsers}</span>
       </div>
     </div>
-    <div class="sf-row" role="list">
-      ${groups.map((group) => {
-        const user = group.user;
-        const isOwn = user.id === meId;
-        const label = isOwn ? 'Tu historia' : (user.username ? `@${user.username}` : (user.nombre || 'Crew'));
-        const count = group.stories.length;
-        const ringClass = isOwn ? 'sf-ring--own' : (group.hasUnseen ? '' : 'sf-ring--seen');
-        return `
-          <button type="button" class="sf-item" role="listitem" data-story-user="${esc(user.id)}" aria-label="Ver historias de ${esc(label)}">
-            <span class="sf-ring ${ringClass}">
-              ${user.avatar_url
-                ? `<img src="${esc(user.avatar_url)}" alt="" loading="lazy" />`
-                : `<span class="sf-ph">${esc((user.nombre || user.username || '?').slice(0, 2).toUpperCase())}</span>`}
-              ${count > 1 ? `<span class="sf-count">${count}</span>` : ''}
-            </span>
-            <span class="sf-name">${esc(label)}</span>
-          </button>`;
-      }).join('')}
+    <div class="sf-row-wrap">
+      <button type="button" class="sf-arrow sf-arrow--prev" data-sf-scroll="-1" aria-label="Historias anteriores">‹</button>
+      <div class="sf-row" role="list">
+        ${groups.map((group) => {
+          const user = group.user;
+          const isOwn = user.id === meId;
+          const label = isOwn ? 'Tu historia' : (user.username ? `@${user.username}` : (user.nombre || 'Crew'));
+          const count = group.stories.length;
+          const ringClass = isOwn ? 'sf-ring--own' : (group.hasUnseen ? '' : 'sf-ring--seen');
+          return `
+            <button type="button" class="sf-item" role="listitem" data-story-user="${esc(user.id)}" aria-label="Ver historias de ${esc(label)}">
+              <span class="sf-ring ${ringClass}">
+                ${user.avatar_url
+                  ? `<img src="${esc(user.avatar_url)}" alt="" loading="lazy" />`
+                  : `<span class="sf-ph">${esc((user.nombre || user.username || '?').slice(0, 2).toUpperCase())}</span>`}
+                ${count > 1 ? `<span class="sf-count">${count}</span>` : ''}
+              </span>
+              <span class="sf-name">${esc(label)}</span>
+            </button>`;
+        }).join('')}
+      </div>
+      <button type="button" class="sf-arrow sf-arrow--next" data-sf-scroll="1" aria-label="Más historias">›</button>
     </div>`;
 }
 
@@ -351,6 +388,28 @@ export async function initStoryFeed(containerId = 'story-feed'): Promise<void> {
     rootEl.dataset.bound = '1';
     rootEl.addEventListener('click', (event) => {
       const target = event.target as Element | null;
+
+      const scrollBtn = target?.closest('[data-sf-scroll]') as HTMLElement | null;
+      if (scrollBtn) {
+        event.preventDefault();
+        const row = rootEl?.querySelector('.sf-row') as HTMLElement | null;
+        if (row) {
+          const dir = Number(scrollBtn.dataset.sfScroll) || 1;
+          row.scrollBy({ left: dir * Math.max(200, row.clientWidth * 0.8), behavior: 'smooth' });
+        }
+        return;
+      }
+
+      const createBtn = target?.closest('[data-story-create]') as HTMLElement | null;
+      if (createBtn) {
+        event.preventDefault();
+        if (!meId) return;
+        openStoryComposer(meId, () => {
+          if (rootEl) void loadAndRender(meId);
+        });
+        return;
+      }
+
       const notifyBtn = target?.closest('[data-story-notify]') as HTMLElement | null;
       if (notifyBtn) {
         event.preventDefault();
