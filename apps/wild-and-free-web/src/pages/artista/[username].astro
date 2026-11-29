@@ -1276,6 +1276,7 @@ const followingCount = artist?.following ?? 0;
   import { renderMentions } from '../../lib/mentions';
   import { postTypePath, postShortId } from '../../lib/slug';
   import { getUserTags } from '../../lib/tags-gateway.js';
+  import { pickHighestRole } from '../../lib/roles';
 
   (async function() {
     const { data: { session } } = await supabase.auth.getSession();
@@ -2251,14 +2252,10 @@ const followingCount = artist?.following ?? 0;
           const roleIds = roleRows.map((r: any) => r.role_id);
           const { data: roles } = await supabase
             .from('roles')
-            .select('name')
+            .select('name, internal_name')
             .in('id', roleIds);
           if (roles) {
-            const names = roles.map((r: any) => r.name);
-            if (names.includes('admin')) userRole = 'admin';
-            else if (names.includes('staff')) userRole = 'staff';
-            else if (names.includes('artist')) userRole = 'artist';
-            else userRole = 'fan';
+            userRole = pickHighestRole(roles.map((r: any) => r.name || r.internal_name)) || 'fan';
           }
         }
       } catch (e) {

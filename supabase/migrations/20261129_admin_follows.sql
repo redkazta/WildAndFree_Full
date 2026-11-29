@@ -14,21 +14,27 @@ AS $$
   SELECT COALESCE(
     (
       SELECT CASE
-        WHEN lower(r.name) IN ('owner', 'admin') THEN 'admin'
-        WHEN lower(r.name) LIKE 'staff%' THEN 'staff'
-        WHEN lower(r.name) = 'artist' THEN 'artist'
-        WHEN lower(r.name) = 'fan' THEN 'fan'
-        ELSE lower(r.name)
+        WHEN lower(trim(r.name)) IN (
+          'owner', 'admin', 'administrador', 'administrator',
+          'ceo', 'ceo wildgvng', 'ceo wild gvng', 'fundador', 'founder'
+        ) THEN 'admin'
+        WHEN lower(trim(r.name)) LIKE 'staff%'
+          OR lower(trim(r.name)) IN ('manager', 'gerente', 'moderator', 'moderador', 'coordinator', 'coordinador') THEN 'staff'
+        WHEN lower(trim(r.name)) IN ('artist', 'artista', 'talento', 'talent') THEN 'artist'
+        ELSE 'fan'
       END
       FROM public.user_roles ur
       JOIN public.roles r ON r.id = ur.role_id
       WHERE ur.user_id = p_user_id
       ORDER BY CASE
-        WHEN lower(r.name) IN ('owner', 'admin') THEN 5
-        WHEN lower(r.name) LIKE 'staff%' THEN 4
-        WHEN lower(r.name) = 'artist' THEN 3
-        WHEN lower(r.name) = 'fan' THEN 2
-        ELSE 1
+        WHEN lower(trim(r.name)) IN (
+          'owner', 'admin', 'administrador', 'administrator',
+          'ceo', 'ceo wildgvng', 'ceo wild gvng', 'fundador', 'founder'
+        ) THEN 5
+        WHEN lower(trim(r.name)) LIKE 'staff%'
+          OR lower(trim(r.name)) IN ('manager', 'gerente', 'moderator', 'moderador', 'coordinator', 'coordinador') THEN 4
+        WHEN lower(trim(r.name)) IN ('artist', 'artista', 'talento', 'talent') THEN 3
+        ELSE 2
       END DESC
       LIMIT 1
     ),

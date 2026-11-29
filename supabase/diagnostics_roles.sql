@@ -34,7 +34,7 @@ GROUP BY p.id, p.username
 ORDER BY p.username;
 
 -- 3) Roles disponibles
-SELECT id, name, internal_name
+SELECT id, name, internal_name, public.role_key(name) AS clave_canonica
 FROM public.roles
 ORDER BY name;
 
@@ -56,16 +56,15 @@ FROM public.profiles p
 WHERE lower(p.username) = 'admin';
 
 -- =====================================================
--- CORRECCIÓN OPCIONAL
--- Si el usuario 'admin' debe ser admin de verdad, descomenta:
+-- CORRECCIÓN
+-- Ya no hace falta hacer nada a mano: ejecuta
+--   supabase/migrations/20261130_role_resolution.sql
+-- que normaliza roles, arregla profiles.role y abre la lectura pública.
 -- =====================================================
--- INSERT INTO public.user_roles (user_id, role_id)
--- SELECT p.id, r.id
--- FROM public.profiles p
--- JOIN public.roles r ON lower(r.name) = 'admin'
--- WHERE lower(p.username) = 'admin'
---   AND NOT EXISTS (
---     SELECT 1
---     FROM public.user_roles ur
---     WHERE ur.user_id = p.id AND ur.role_id = r.id
---   );
+
+-- 5) Políticas de lectura (deben existir tras la migración)
+SELECT tablename, policyname, roles
+FROM pg_policies
+WHERE schemaname = 'public'
+  AND tablename IN ('user_roles', 'roles', 'user_has_tags', 'tags')
+ORDER BY tablename;

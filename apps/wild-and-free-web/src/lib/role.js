@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { normalizeRoleKey, pickHighestRole } from './roles'
 
 export const getSession = async () => {
   const { data, error } = await supabase.auth.getSession()
@@ -6,18 +7,7 @@ export const getSession = async () => {
   return { session: data?.session ?? null, error: null }
 }
 
-const normalizeRole = (role) => {
-  if (!role) return null
-  return String(role).trim().toLowerCase()
-}
-
-const pickHighestRole = (roles) => {
-  const normalized = (roles || []).map(normalizeRole).filter(Boolean)
-  if (normalized.includes('admin')) return 'admin'
-  if (normalized.includes('artist')) return 'artist'
-  if (normalized.includes('fan')) return 'fan'
-  return normalized[0] || null
-}
+const normalizeRole = (role) => normalizeRoleKey(role)
 
 const getRoleFromRpc = async () => {
   const candidates = ['get_my_role', 'getMyRole', 'current_role']
@@ -86,7 +76,9 @@ const getRoleFromUserRoles = async (userId) => {
       return null
     }
 
-    const names = rolesRows.map((row) => row?.name || row?.internal_name).filter(Boolean)
+    const names = rolesRows
+      .map((row) => row?.name || row?.internal_name)
+      .filter(Boolean)
     const picked = pickHighestRole(names)
     return picked
   } catch {

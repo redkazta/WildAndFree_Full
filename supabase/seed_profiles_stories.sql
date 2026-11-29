@@ -331,6 +331,85 @@ BEGIN
   END IF;
 END $$;
 
+-- Refuerzo 2: hasta 12 publicaciones y 6 destacadas por usuario
+DO $$
+DECLARE
+  r RECORD;
+  i INTEGER := 0;
+  v_hl UUID;
+  extra_post_imgs TEXT[] := ARRAY[
+    'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1571330735066-03aaa9429d89?w=800&h=800&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1493225255756-d9584f8606e9?w=800&h=800&fit=crop&q=80'
+  ];
+  extra_posts TEXT[] := ARRAY[
+    'De gira con la crew. Próxima parada: la calle. #WildGvng',
+    'Freestyle de madrugada, sin filtro. #BandaSalvaje',
+    'Nuevo drop en el canal. Dale play. #WildGvngMX',
+    'Lo que viene se cocina lento. #Torreón'
+  ];
+BEGIN
+  FOR r IN SELECT id FROM public.profiles ORDER BY created_at LOOP
+    i := i + 1;
+
+    -- 4 publicaciones extra (hasta 12 por usuario)
+    IF (SELECT count(*) FROM public.crew_posts WHERE author_id = r.id) < 12 THEN
+      INSERT INTO public.crew_posts (author_id, content, image_url, post_type, status, published_at) VALUES
+        (r.id, extra_posts[((i - 1) % 4) + 1], extra_post_imgs[((i - 1) % 4) + 1], 'general', 'published', NOW() - INTERVAL '40 days'),
+        (r.id, extra_posts[(i % 4) + 1], extra_post_imgs[(i % 4) + 1], 'general', 'published', NOW() - INTERVAL '32 days'),
+        (r.id, extra_posts[((i + 1) % 4) + 1], extra_post_imgs[((i + 1) % 4) + 1], 'promotion', 'published', NOW() - INTERVAL '26 days'),
+        (r.id, extra_posts[((i + 2) % 4) + 1], extra_post_imgs[((i + 2) % 4) + 1], 'general', 'published', NOW() - INTERVAL '24 days');
+    END IF;
+
+    -- Destacada extra: Freestyle
+    IF NOT EXISTS (SELECT 1 FROM public.highlights WHERE user_id = r.id AND title = 'Freestyle') THEN
+      v_hl := NULL;
+      INSERT INTO public.highlights (user_id, title, cover_url)
+      SELECT r.id, 'Freestyle', s.media_url
+      FROM public.stories s
+      WHERE s.user_id = r.id
+      ORDER BY s.created_at ASC
+      OFFSET 2 LIMIT 1
+      RETURNING id INTO v_hl;
+
+      IF v_hl IS NOT NULL THEN
+        INSERT INTO public.highlight_stories (highlight_id, story_id, position)
+        SELECT v_hl, id, (row_number() OVER (ORDER BY created_at))::int - 1
+        FROM (
+          SELECT id, created_at FROM public.stories
+          WHERE user_id = r.id
+          ORDER BY created_at ASC
+          OFFSET 2 LIMIT 2
+        ) s;
+      END IF;
+    END IF;
+
+    -- Destacada extra: Ciudad
+    IF NOT EXISTS (SELECT 1 FROM public.highlights WHERE user_id = r.id AND title = 'Ciudad') THEN
+      v_hl := NULL;
+      INSERT INTO public.highlights (user_id, title, cover_url)
+      SELECT r.id, 'Ciudad', s.media_url
+      FROM public.stories s
+      WHERE s.user_id = r.id
+      ORDER BY s.created_at ASC
+      OFFSET 3 LIMIT 1
+      RETURNING id INTO v_hl;
+
+      IF v_hl IS NOT NULL THEN
+        INSERT INTO public.highlight_stories (highlight_id, story_id, position)
+        SELECT v_hl, id, (row_number() OVER (ORDER BY created_at))::int - 1
+        FROM (
+          SELECT id, created_at FROM public.stories
+          WHERE user_id = r.id
+          ORDER BY created_at ASC
+          OFFSET 3 LIMIT 2
+        ) s;
+      END IF;
+    END IF;
+  END LOOP;
+END $$;
+
 -- Verificación
 SELECT
   (SELECT count(*) FROM public.profiles) AS perfiles,

@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { normalizeRoleKey, ROLE_RANK } from "../lib/roles";
 
 export interface Artist {
   id: string;
@@ -98,10 +99,7 @@ export async function getAllPublicProfiles(): Promise<Artist[]> {
     const { data: allRoles } = await supabase.from("roles").select("id, name, internal_name");
     const { data: allUserRoles } = await supabase.from("user_roles").select("user_id, role_id");
 
-    const roleRank: Record<string, number> = {
-      owner: 5, admin: 5, staff: 4, staff_manager: 4, staff_marketing: 4,
-      artist: 3, fan: 2, user: 1, guest: 0,
-    };
+    const roleRank: Record<string, number> = ROLE_RANK;
     const roleById: Record<string, { name: string; internal_name: string }> = {};
     (allRoles || []).forEach((r: any) => {
       roleById[r.id] = { name: r.name, internal_name: r.internal_name };
@@ -111,10 +109,11 @@ export async function getAllPublicProfiles(): Promise<Artist[]> {
     (allUserRoles || []).forEach((ur: any) => {
       const r = roleById[ur.role_id];
       if (!r) return;
-      const name = r.name || r.internal_name;
+      const key = normalizeRoleKey(r.name) || normalizeRoleKey(r.internal_name);
+      if (!key) return;
       const current = roleByUser[ur.user_id];
-      if (!current || (roleRank[name] ?? 0) > (roleRank[current] ?? 0)) {
-        roleByUser[ur.user_id] = name;
+      if (!current || (roleRank[key] ?? 0) > (roleRank[current] ?? 0)) {
+        roleByUser[ur.user_id] = key;
       }
     });
 
@@ -199,7 +198,7 @@ export async function getAllPublicProfiles(): Promise<Artist[]> {
 
     return profiles.map((p: any) => {
       const artist = mapProfileToArtist(p);
-      artist.role = roleByUser[p.id] || p.role || 'fan';
+      artist.role = roleByUser[p.id] || normalizeRoleKey(p.role) || 'fan';
       artist.stats.partnean = partnearCounts[p.id] || 0;
       artist.followers = followerCounts[p.id] || 0;
       artist.following = followingCounts[p.id] || 0;

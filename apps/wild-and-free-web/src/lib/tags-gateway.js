@@ -1,28 +1,5 @@
 import { supabase } from "./supabase";
-
-const ROLE_PRIORITY = {
-  owner: 1,
-  admin: 2,
-  staff_manager: 3,
-  staff: 4,
-  staff_marketing: 5,
-  artist: 6,
-  fan: 7,
-};
-
-function pickHighestRole(roles) {
-  const normalized = roles.map((r) => String(r).trim().toLowerCase()).filter(Boolean);
-  let best = null;
-  let bestPriority = Infinity;
-  for (const r of normalized) {
-    const p = ROLE_PRIORITY[r] ?? 100;
-    if (p < bestPriority) {
-      bestPriority = p;
-      best = r;
-    }
-  }
-  return best;
-}
+import { pickHighestRole } from "./roles";
 
 export async function getUserTags(userId) {
   // 1) Fetch role from user_roles + roles
@@ -38,11 +15,13 @@ export async function getUserTags(userId) {
       if (roleIds.length > 0) {
         const { data: rolesRows } = await supabase
           .from("roles")
-          .select("name")
+          .select("name, internal_name")
           .in("id", roleIds);
 
         if (Array.isArray(rolesRows) && rolesRows.length > 0) {
-          const names = rolesRows.map((r) => r.name).filter(Boolean);
+          const names = rolesRows
+            .map((r) => r.name || r.internal_name)
+            .filter(Boolean);
           role = pickHighestRole(names);
         }
       }
