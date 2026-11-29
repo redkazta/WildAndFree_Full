@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Sponsors from '../components/Sponsors.astro';
 import tenantConfig from '../../../../packages/shared-types/tenant-config.json';
+import { getAllPublicProfiles } from '../data/artists';
 
 const tenant = tenantConfig['wild-and-free'];
 const config = {
@@ -10,11 +11,22 @@ const config = {
   secondary_color: tenant.secondary_color
 };
 
+// Directorio de perfiles publicado en el HTML. La barra de historias lo usa
+// como respaldo si RLS no deja leer todos los perfiles desde el navegador.
+const profileDirectory = (await getAllPublicProfiles()).map((profile) => ({
+  id: profile.id,
+  username: profile.slug,
+  nombre: profile.nombre,
+  avatar_url: profile.imagenes.profile || null,
+}));
+const profileDirectoryJson = JSON.stringify(profileDirectory).replace(/</g, '\\u003c');
+
 import '../styles/wild-times-feed.css';
 ---
 
 <Layout config={config}>
   <div class="tw-app bg-[var(--bg)] text-[var(--text)] font-sans">
+    <script type="application/json" id="wg-profile-directory" set:html={profileDirectoryJson}></script>
 
     <!-- LOCK: masthead + historias siempre visibles -->
     <div class="tw-lock">

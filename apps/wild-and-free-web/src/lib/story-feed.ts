@@ -120,13 +120,24 @@ function ensureStyles(): void {
 }
 /* Barra ancha del feed principal */
 .sf--wide .sf-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 8px; }
-.sf--wide .sf-row { gap: 14px; padding: 2px 2px 6px; }
-.sf--wide .sf-item { flex: 0 0 76px; }
-.sf--wide .sf-ring { width: 70px; height: 70px; }
-.sf--wide .sf-name { font-size: 9px; }
+.sf--wide .sf-head h2 { font-size: 11px; letter-spacing: 0.26em; }
+.sf--wide .sf-head-right { gap: 10px; }
+.sf--wide .sf-head-right > span { font-size: 9px; }
+.sf--wide .sf-row { gap: 16px; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
+.sf--wide .sf-item { flex: 0 0 78px; scroll-snap-align: start; }
+.sf--wide .sf-ring {
+  width: 72px; height: 72px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+.sf--wide .sf-item:hover .sf-ring { transform: translateY(-2px) scale(1.03); }
+.sf--wide .sf-item:active .sf-ring { transform: scale(0.97); }
+.sf--wide .sf-name { max-width: 78px; font-size: 9.5px; letter-spacing: 0.02em; }
+.sf--wide .sf-count { min-width: 20px; height: 20px; font-size: 9px; }
 @media (max-width: 1023px) {
-  .sf--wide .sf-item { flex-basis: 68px; }
-  .sf--wide .sf-ring { width: 62px; height: 62px; }
+  .sf--wide .sf-item { flex-basis: 70px; }
+  .sf--wide .sf-ring { width: 64px; height: 64px; }
+  .sf--wide .sf-name { max-width: 70px; }
 }
 `;
   document.head.appendChild(style);
@@ -249,35 +260,50 @@ function renderShelf(meId: string): void {
     </div>`;
 }
 
+function getProfileDirectory(): any[] {
+  try {
+    const el = document.getElementById('wg-profile-directory');
+    if (!el?.textContent) return [];
+    const parsed = JSON.parse(el.textContent);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 async function loadAndRender(meId: string | null): Promise<void> {
   if (!rootEl) return;
 
-  const [{ data: profiles }, stories] = await Promise.all([
+  const [{ data: profiles }, allStories, followsRes] = await Promise.all([
     supabase
       .from('profiles')
       .select(PROFILE_FIELDS)
       .not('username', 'is', null)
       .limit(500),
     fetchActiveStories(),
+    meId
+      ? supabase.from('follows').select('following_id').eq('follower_id', meId).limit(500)
+      : Promise.resolve({ data: [] as any[] }),
   ]);
+
+  const followedIds = new Set<string>();
+  ((followsRes as any)?.data || []).forEach((row: any) => {
+    if (row?.following_id) followedIds.add(row.following_id);
+  });
+
+  // Con sesión: historias de la gente que sigues + las tuyas.
+  // Si no hay seguidas (o no hay sesión), se muestra toda la crew activa.
+  let stories = allStories;
+  if (meId) {
+    const allowed = new Set<string>([meId, ...followedIds]);
+    const connected = allStories.filter((story) => allowed.has(story.user_id));
+    if (connected.length > 0) stories = connected;
+  }
 
   if (!stories.length) {
     groups = [];
     renderShelf(meId || '');
     return;
-  }
-
-  // A quién sigue el usuario: solo sirve para ordenar, no para ocultar historias.
-  const followedIds = new Set<string>();
-  if (meId) {
-    const { data: follows } = await supabase
-      .from('follows')
-      .select('following_id')
-      .eq('follower_id', meId)
-      .limit(500);
-    (follows || []).forEach((row: any) => {
-      if (row.following_id) followedIds.add(row.following_id);
-    });
   }
 
   const seen = meId
@@ -290,7 +316,11 @@ async function loadAndRender(meId: string | null): Promise<void> {
     byUser.get(story.user_id)!.push(story);
   });
 
+  // Directorio generado en build + perfiles en vivo (por si RLS limita la lectura).
   const profileById = new Map<string, any>();
+  getProfileDirectory().forEach((profile: any) => {
+    if (profile?.id) profileById.set(profile.id, profile);
+  });
   (profiles || []).forEach((profile: any) => profileById.set(profile.id, profile));
 
   const next: StoryGroup[] = [];
@@ -345,19 +375,21 @@ async function openSharedStory(storyId: string, meId: string | null): Promise<vo
       supabase.from('profiles').select(PROFILE_FIELDS).eq('id', story.user_id).maybeSingle(),
       fetchActiveStories([story.user_id]),
     ]);
-    if (!profile) return;
+    const directoryProfile = getProfileDirectory().find((item: any) => item.id === story.user_id) || null;
+    const resolved = profile || directoryProfile;
+    if (!resolved) return;
 
     const list = active.length ? active : [story as StoryItem];
     const startIndex = Math.max(0, list.findIndex((item) => item.id === story.id));
     const user: StoryUser = {
-      id: profile.id,
-      username: profile.username,
-      nombre: profile.nombre,
-      avatar_url: profile.avatar_url,
+      id: resolved.id,
+      username: resolved.username,
+      nombre: resolved.nombre,
+      avatar_url: resolved.avatar_url,
     };
 
     await openStoryViewer(
-      { user, stories: list, isOwn: Boolean(meId && meId === profile.id) },
+      { user, stories: list, isOwn: Boolean(meId && meId === resolved.id) },
       {
         startIndex,
         onClose: () => {

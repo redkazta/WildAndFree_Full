@@ -1,12 +1,26 @@
 -- =====================================================
--- Wild Gvng — Más historias para la barra de /the-wild-times
+-- Wild Gvng — Más historias + follows para /the-wild-times
 -- Ejecutar en el SQL Editor de Supabase.
 --
--- Inserta 3 historias por cada perfil con username (imagen, texto, imagen)
--- usando IDs deterministas: puedes correrlo varias veces sin duplicar.
--- Al volver a correrlo, renueva la expiración a 24 h.
+-- 1) Hace que todos sigan a todos (excepto cuentas admin), para que la
+--    barra de historias tenga contenido de varias personas.
+-- 2) Inserta 3 historias por cada perfil con username (imagen, texto, imagen)
+--    usando IDs deterministas: puedes correrlo varias veces sin duplicar.
+--    Al volver a correrlo, renueva la expiración a 24 h.
 -- =====================================================
 
+-- 1) Follows all-to-all (los admins no reciben follows)
+INSERT INTO public.follows (follower_id, following_id)
+SELECT a.id, b.id
+FROM public.profiles a
+CROSS JOIN public.profiles b
+WHERE a.id <> b.id
+  AND a.username IS NOT NULL
+  AND b.username IS NOT NULL
+  AND public.resolve_user_role(b.id) <> 'admin'
+ON CONFLICT (follower_id, following_id) DO NOTHING;
+
+-- 2) Historias nuevas
 DO $$
 DECLARE
   p RECORD;
@@ -77,6 +91,7 @@ END $$;
 
 -- Verificación
 SELECT
+  (SELECT count(*) FROM public.follows) AS follows_total,
   count(*) FILTER (WHERE expires_at > NOW()) AS historias_activas,
   count(DISTINCT user_id) FILTER (WHERE expires_at > NOW()) AS usuarios_con_historias
 FROM public.stories;
