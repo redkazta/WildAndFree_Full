@@ -11,6 +11,7 @@ export type StoryRecord = {
   text_content: string | null;
   background: string | null;
   created_at: string;
+  close_friends_only?: boolean | null;
 };
 
 type Gradient = { css: string; a: string; b: string };
@@ -650,7 +651,7 @@ async function publishStory(): Promise<void> {
         expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         close_friends_only: closeFriendsOnly,
       })
-      .select('id, media_url, text_content, background, created_at')
+      .select('id, media_url, text_content, background, created_at, close_friends_only')
       .single();
 
     if (error && /close_friends_only|column/i.test(error.message || '')) {
@@ -663,7 +664,7 @@ async function publishStory(): Promise<void> {
           background: photoDataUrl ? null : activeGradient.css,
           expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         })
-        .select('id, media_url, text_content, background, created_at')
+        .select('id, media_url, text_content, background, created_at, close_friends_only')
         .single();
       if (!retry.error && retry.data) {
         playUiSound('success');

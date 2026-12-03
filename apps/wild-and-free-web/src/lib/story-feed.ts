@@ -63,8 +63,8 @@ function ensureStyles(): void {
   display: flex; align-items: center; justify-content: center;
 }
 .sf-ring--close {
-  padding: 12px;
-  background: #E0F2FE;
+  padding: 12px !important;
+  background: #E0F2FE !important;
   box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.55);
 }
 .sf-ring img {
@@ -81,7 +81,7 @@ function ensureStyles(): void {
 .sf-ring--seen {
   background: rgba(255, 255, 255, 0.7);
 }
-.sf-ring--close.sf-ring--seen { background: #E0F2FE; opacity: 0.8; }
+.sf-ring--close.sf-ring--seen { background: #E0F2FE !important; opacity: 0.8; }
 [data-theme="light"] .sf-ring--seen {
   background: rgba(0, 0, 0, 0.3);
 }

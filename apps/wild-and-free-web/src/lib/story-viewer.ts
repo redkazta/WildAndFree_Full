@@ -552,7 +552,8 @@ async function renderStory(): Promise<void> {
   const token = ++renderToken;
 
   const isOwn = Boolean(meId && meId === group.user.id);
-  r.stage.classList.toggle('sv-stage--close', Boolean(story.close_friends_only));
+  const groupHasClose = group.stories.some((item) => Boolean(item.close_friends_only));
+  r.stage.classList.toggle('sv-stage--close', groupHasClose);
   const ownerName = group.user.nombre || group.user.username || 'Wild Member';
   const username = group.user.username ? `@${group.user.username}` : ownerName;
 

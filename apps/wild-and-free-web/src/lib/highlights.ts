@@ -165,15 +165,15 @@ function ensureStyles(): void {
   box-shadow: none;
 }
 .ig-avatar-wrap--story.ig-avatar-wrap--story-close::before {
-  background: #E0F2FE;
-  inset: -15px;
+  background: #E0F2FE !important;
+  inset: -15px !important;
   box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.55);
 }
 .ig-avatar-wrap--story.ig-avatar-wrap--story-seen::before {
   background: rgba(255, 255, 255, 0.7);
 }
 .ig-avatar-wrap--story.ig-avatar-wrap--story-close.ig-avatar-wrap--story-seen::before {
-  background: #E0F2FE;
+  background: #E0F2FE !important;
   opacity: 0.8;
 }
 [data-theme="light"] .ig-avatar-wrap--story.ig-avatar-wrap--story-seen::before {
@@ -184,7 +184,7 @@ function ensureStyles(): void {
 }
 @media (max-width: 768px) {
   .ig-avatar-wrap--story::before { inset: -3px; }
-  .ig-avatar-wrap--story.ig-avatar-wrap--story-close::before { inset: -9px; }
+  .ig-avatar-wrap--story.ig-avatar-wrap--story-close::before { inset: -9px !important; }
 }
 @media (max-width: 600px) {
   .wg-hl-viewer-stage { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; }
