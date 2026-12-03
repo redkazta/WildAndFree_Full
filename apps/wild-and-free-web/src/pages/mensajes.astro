@@ -57,9 +57,11 @@ import Layout from '../layouts/Layout.astro';
           <header class="ms-thread-head">
             <button type="button" class="ms-back" id="ms-back" aria-label="Volver a mensajes">←</button>
             <a class="ms-peer" id="ms-peer" href="#">
-              <span class="ms-peer-avatar" id="ms-peer-avatar"></span>
+              <span class="ms-peer-avatar-box wg-star-host">
+                <span class="ms-peer-avatar" id="ms-peer-avatar"></span>
+                <span class="wg-close-star ms-peer-star" id="ms-peer-star" style="--wg-star-size:18px" role="img" aria-label="Te tiene en close friends" title="Te tiene en close friends" hidden>★</span>
+              </span>
               <span class="ms-peer-text">
-                <span class="wg-close-star ms-peer-star" id="ms-peer-star" role="img" aria-label="Te tiene en close friends" title="Te tiene en close friends" hidden>★</span>
                 <span class="ms-peer-name" id="ms-peer-name"></span>
                 <span class="ms-peer-sub" id="ms-peer-sub"></span>
               </span>
@@ -334,8 +336,6 @@ import Layout from '../layouts/Layout.astro';
     font-size: 13px; font-weight: 700;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .ms-name-wrap { position: relative; display: inline-flex; min-width: 0; }
-  .ms-name-wrap .wg-close-star { position: absolute; left: 0; top: -10px; width: 13px; height: 13px; font-size: 8px; }
   .ms-conv-prev {
     font-size: 12px; color: var(--text-muted);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -437,8 +437,9 @@ import Layout from '../layouts/Layout.astro';
     font-size: 13px; font-weight: 700;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .ms-peer-text { position: relative; display: flex; flex-direction: column; min-width: 0; }
-  .ms-peer-star { position: absolute; left: 0; top: -12px; width: 14px; height: 14px; font-size: 9px; }
+  .ms-peer-text { display: flex; flex-direction: column; min-width: 0; }
+  .ms-peer-avatar-box { flex-shrink: 0; }
+  .ms-peer-avatar-box.ms-peer-avatar-box--ring .ms-peer-star { bottom: 5px; }
   .ms-messages {
     flex: 1;
     overflow-y: auto;
@@ -1006,6 +1007,7 @@ import Layout from '../layouts/Layout.astro';
 
   /* ── Globito de nota en la lista de chats ── */
   .ms-av-cell { position: relative; display: inline-flex; flex-shrink: 0; }
+  .ms-av-cell.ms-av-cell--ring .ms-av-star { bottom: 5px; }
   .ms-av-note {
     position: absolute;
     left: 50%; bottom: calc(100% - 7px);
@@ -1312,10 +1314,23 @@ import Layout from '../layouts/Layout.astro';
     return value || null;
   }
 
+  function avatarWithStar(peer: Peer | null, sizeClass: string, ring?: StoryRing | null): HTMLElement {
+    const box = document.createElement('span');
+    box.className = 'wg-star-host';
+    box.appendChild(makeAvatar(peer, sizeClass, ring));
+    if (ownsCloseStar(closeOwners, peer?.id)) {
+      box.appendChild(createCloseStar('ms-av-star', 20));
+    }
+    return box;
+  }
+
   function makeAvatarCell(peer: Peer | null, ring?: StoryRing | null): HTMLElement {
     const cell = document.createElement('span');
-    cell.className = 'ms-av-cell';
+    cell.className = `ms-av-cell wg-star-host${ring ? ' ms-av-cell--ring' : ''}`;
     cell.appendChild(makeAvatar(peer, 'ms-av', ring));
+    if (ownsCloseStar(closeOwners, peer?.id)) {
+      cell.appendChild(createCloseStar('ms-av-star', 20));
+    }
     const note = freshNote(peer);
     if (note) {
       const bubble = document.createElement('span');
@@ -1325,18 +1340,6 @@ import Layout from '../layouts/Layout.astro';
       cell.appendChild(bubble);
     }
     return cell;
-  }
-
-  function nameWithStar(text: string, userId?: string | null): HTMLElement {
-    const strong = document.createElement('strong');
-    strong.textContent = text;
-    if (!ownsCloseStar(closeOwners, userId)) return strong;
-
-    const wrap = document.createElement('span');
-    wrap.className = 'ms-name-wrap';
-    wrap.appendChild(strong);
-    wrap.appendChild(createCloseStar('ms-name-star'));
-    return wrap;
   }
 
   /* ── Anillos de historias ── */
@@ -1545,7 +1548,8 @@ import Layout from '../layouts/Layout.astro';
 
       const body = document.createElement('span');
       body.className = 'ms-conv-body';
-      const name = nameWithStar(c.peer?.nombre || c.peer?.username || 'Usuario', c.peer?.id);
+      const name = document.createElement('strong');
+      name.textContent = c.peer?.nombre || c.peer?.username || 'Usuario';
       const preview = document.createElement('span');
       preview.className = 'ms-conv-prev';
       preview.textContent = c.last?.content || 'Solicitud de mensaje';
@@ -1644,7 +1648,8 @@ import Layout from '../layouts/Layout.astro';
 
       const top = document.createElement('span');
       top.className = 'ms-conv-top';
-      const name = nameWithStar(c.peer?.nombre || c.peer?.username || 'Usuario', c.peer?.id);
+      const name = document.createElement('strong');
+      name.textContent = c.peer?.nombre || c.peer?.username || 'Usuario';
       top.appendChild(name);
 
       if (c.request_status === 'pending') {
@@ -1879,6 +1884,7 @@ import Layout from '../layouts/Layout.astro';
     if (els.peerAvatar) {
       els.peerAvatar.innerHTML = '';
       const ring = activePeer ? storyRings.get(activePeer.id) : null;
+      els.peerStar?.parentElement?.classList.toggle('ms-peer-avatar-box--ring', Boolean(ring));
       const avatar = makeAvatar(activePeer, 'ms-peer-avatar', ring);
       avatar.id = 'ms-peer-avatar';
       avatar.title = ring ? 'Ver historias' : '';
@@ -2623,7 +2629,7 @@ import Layout from '../layouts/Layout.astro';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ms-user';
-      btn.appendChild(makeAvatar(peer, 'ms-av'));
+      btn.appendChild(avatarWithStar(peer, 'ms-av'));
 
       const info = document.createElement('span');
       info.className = 'ms-user-info';

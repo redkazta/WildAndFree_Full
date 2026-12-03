@@ -10,7 +10,7 @@ import {
   storyNotificationsSupported,
 } from './story-notifications';
 import { markStorySeenLocal } from './story-seen';
-import { ensureCloseStarStyles, getCloseFriendOwnerIds, ownsCloseStar } from './close-friends';
+import { closeStarMarkup, ensureCloseStarStyles, getCloseFriendOwnerIds, ownsCloseStar } from './close-friends';
 
 export type StoryItem = {
   id: string;
@@ -142,7 +142,6 @@ function ensureStyles(): void {
   color: var(--primary, #C98300); font-size: 10px; font-weight: 900;
 }
 .sv-user { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.sv-user .wg-close-star { width: 14px; height: 14px; font-size: 9px; margin-bottom: 1px; }
 .sv-user strong, .sv-user a { color: #fff; font-size: 12px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
 .sv-user a { cursor: pointer; }
 .sv-user a:hover, .sv-user a:focus-visible { text-decoration: underline; outline: none; }
@@ -283,9 +282,11 @@ function ensureViewer(): Refs {
         <div class="sv-text" data-sv-text hidden></div>
       </div>
       <div class="sv-top" data-sv-top>
-        <div class="sv-avatar" data-sv-avatar></div>
+        <div class="sv-avatar-wrap wg-star-host">
+          <div class="sv-avatar" data-sv-avatar></div>
+          <span class="wg-close-star sv-close-star" data-sv-close-star style="--wg-star-size:18px" role="img" aria-label="Te tiene en close friends" title="Te tiene en close friends" hidden>★</span>
+        </div>
         <div class="sv-user">
-          <span class="wg-close-star sv-close-star" data-sv-close-star role="img" aria-label="Te tiene en close friends" title="Te tiene en close friends" hidden>★</span>
           <a data-sv-name href="#"></a>
           <span data-sv-time></span>
         </div>
@@ -857,9 +858,12 @@ async function openMessagePicker(): Promise<void> {
 
   refs.pickerList.innerHTML = users.map((user) => `
     <button type="button" class="sv-user-row" data-send-to="${esc(user.id)}">
-      ${user.avatar_url
-        ? `<img class="sv-user-av" src="${esc(user.avatar_url)}" alt="" loading="lazy" />`
-        : `<span class="sv-user-av">${esc((user.nombre || user.username || '?').slice(0, 2).toUpperCase())}</span>`}
+      <span class="wg-star-host">
+        ${user.avatar_url
+          ? `<img class="sv-user-av" src="${esc(user.avatar_url)}" alt="" loading="lazy" />`
+          : `<span class="sv-user-av">${esc((user.nombre || user.username || '?').slice(0, 2).toUpperCase())}</span>`}
+        ${closeStarMarkup(closeOwners, user.id, 'sv-user-star', 16)}
+      </span>
       <span class="sv-user-info">
         <strong>${esc(user.nombre || user.username || 'Usuario')}</strong>
         <span>@${esc(user.username || '')} · ${esc(user.role || 'fan')}</span>
@@ -1028,9 +1032,12 @@ function renderViewersList(viewers: any[]): void {
   if (!refs) return;
   refs.viewersList.innerHTML = viewers.map((viewer) => `
     <div class="sv-user-row">
-      ${viewer.avatar_url
-        ? `<img class="sv-user-av" src="${esc(viewer.avatar_url)}" alt="" loading="lazy" />`
-        : `<span class="sv-user-av">${esc((viewer.nombre || viewer.username || '?').slice(0, 2).toUpperCase())}</span>`}
+      <span class="wg-star-host">
+        ${viewer.avatar_url
+          ? `<img class="sv-user-av" src="${esc(viewer.avatar_url)}" alt="" loading="lazy" />`
+          : `<span class="sv-user-av">${esc((viewer.nombre || viewer.username || '?').slice(0, 2).toUpperCase())}</span>`}
+        ${closeStarMarkup(closeOwners, viewer.id, 'sv-user-star', 16)}
+      </span>
       <span class="sv-user-info">
         <strong>${esc(viewer.nombre || viewer.username || 'Usuario')}</strong>
         <span>@${esc(viewer.username || '')}</span>

@@ -4,6 +4,23 @@ import { getRole } from './role';
 import { postPublicPath } from './slug';
 import { showToast } from './toast';
 import { playReactionSound, playUiSound } from './reaction-sounds';
+import { closeStarMarkup, ensureCloseStarStyles, getCloseFriendOwnerIds } from './close-friends';
+
+let closeOwners = new Set<string>();
+let closeOwnersReady = false;
+
+async function ensureCloseOwners(viewerId?: string | null): Promise<Set<string>> {
+  if (closeOwnersReady) return closeOwners;
+  let uid = viewerId;
+  if (uid === undefined) {
+    const { data: { session } } = await supabase.auth.getSession();
+    uid = session?.user?.id || null;
+  }
+  closeOwners = await getCloseFriendOwnerIds(uid);
+  closeOwnersReady = true;
+  ensureCloseStarStyles();
+  return closeOwners;
+}
 
 const typeLabels: Record<string, { label: string; color: string }> = {
   announcement: { label: '📢 Anuncio', color: 'var(--primary)' },
@@ -117,6 +134,7 @@ export async function loadNewsSidebar(): Promise<void> {
   el.innerHTML = newsSkeletonHtml();
 
   try {
+    await ensureCloseOwners();
     const { data: posts, error } = await supabase
       .from('crew_posts')
       .select('*, author:author_id(nombre, username, avatar_url)')
@@ -136,7 +154,10 @@ export async function loadNewsSidebar(): Promise<void> {
       const author = (p as any).author || {};
       const initials = (author.nombre || author.username || 'WG').substring(0, 2).toUpperCase();
       return `<article class="news-item group flex gap-3 p-3 rounded-xl border border-[var(--border-faint)] hover:border-[var(--primary)] hover:bg-[var(--bg-card)] transition-all cursor-pointer" data-news-id="${p.id}">
-        <div class="news-item-avatar">${initials}</div>
+        <span class="wg-star-host">
+          <div class="news-item-avatar">${initials}</div>
+          ${closeStarMarkup(closeOwners, p.author_id, '', 16)}
+        </span>
         <div class="flex-1 min-w-0">
           <h4 class="text-xs font-black uppercase leading-tight group-hover:text-[var(--primary)] transition-colors">${p.title || ''}</h4>
           <div class="flex items-center gap-2 mt-1 text-[8px] text-[var(--text-faint)]">
@@ -183,7 +204,10 @@ function showFeaturedArticle(post: any): void {
         </div>
         <h2 class="featured-title">${post.title || ''}</h2>
         <div class="featured-author-row">
-          <div class="featured-author-avatar">${(author.nombre || author.username || 'C').substring(0, 2).toUpperCase()}</div>
+          <span class="wg-star-host">
+            <div class="featured-author-avatar">${(author.nombre || author.username || 'C').substring(0, 2).toUpperCase()}</div>
+            ${closeStarMarkup(closeOwners, post.author_id, '', 20)}
+          </span>
           <div>
             <a href="/artista/${author.username || ''}" class="author-name-link featured-author-name">${author.nombre || author.username || 'Wild Gvng Crew'}</a>
             <div class="featured-author-role">Staff</div>
@@ -221,6 +245,7 @@ export async function loadCrewFeed(filter = 'all', showSkeleton = true): Promise
 
   try {
     const { data: { session } } = await supabase.auth.getSession();
+    await ensureCloseOwners(session?.user?.id);
 
     const { data: posts, error } = await supabase
       .from('crew_posts')
@@ -325,6 +350,7 @@ export async function loadCrewPost(postId: string): Promise<void> {
 
   try {
     const { data: { session } } = await supabase.auth.getSession();
+    await ensureCloseOwners(session?.user?.id);
 
     const { data: post, error } = await supabase
       .from('crew_posts')
@@ -442,7 +468,10 @@ function renderCrewPost(p: any, meta: { reactions: Record<string, number>; comme
   return `<article class="feed-card" data-post-id="${p.id}">
     <div class="feed-card-header">
       <div class="feed-card-author">
-        <div class="feed-card-avatar" style="${avatar ? `background-image:url('${avatar}')` : ''}">${avatar ? '' : initials}</div>
+        <span class="wg-star-host">
+          <div class="feed-card-avatar" style="${avatar ? `background-image:url('${avatar}')` : ''}">${avatar ? '' : initials}</div>
+          ${closeStarMarkup(closeOwners, p.author_id, '', 18)}
+        </span>
         <div>
           <a href="/artista/${author.username || ''}" class="author-name-link feed-card-name">${name}</a>
           <div class="feed-card-meta">
@@ -859,6 +888,7 @@ async function loadPostComments(postId: string, section: HTMLElement): Promise<v
       list.innerHTML = '<p class="text-[10px] text-[var(--text-muted)] italic">Sin comentarios aún.</p>';
       return;
     }
+    await ensureCloseOwners();
     list.innerHTML = comments.map((c: any) => {
       const avatar = c.avatar_url || '';
       const name = c.nombre || c.username || 'Anónimo';
@@ -866,7 +896,10 @@ async function loadPostComments(postId: string, section: HTMLElement): Promise<v
       const href = c.username ? `/artista/${encodeURIComponent(c.username)}` : '';
       const nameHtml = href ? `<a class="comment-author-link" href="${href}">${name}</a>` : name;
       return `<div class="comment-item">
-        <div class="comment-avatar" style="${avatar ? `background-image:url('${avatar}')` : ''}">${avatar ? '' : initials}</div>
+        <span class="wg-star-host">
+          <div class="comment-avatar" style="${avatar ? `background-image:url('${avatar}')` : ''}">${avatar ? '' : initials}</div>
+          ${closeStarMarkup(closeOwners, c.user_id, '', 16)}
+        </span>
         <div>
           <div class="comment-author">${nameHtml} <span class="comment-time">${getTimeAgo(new Date(c.created_at))}</span></div>
           <div class="comment-text">${c.content}</div>
@@ -1075,7 +1108,10 @@ function userRowHtml(u: any, extra: string): string {
   const reactEmoji = u.reaction_type ? reactionEmoji(u.reaction_type) : '';
   const reactColor = u.reaction_type ? (reactionMeta(u.reaction_type).color || '') : '';
   return `<div class="reaction-user">
-    <div class="reaction-user-avatar" style="${avatar ? `background-image:url('${avatar}')` : ''}">${avatar ? '' : initials}</div>
+    <span class="wg-star-host">
+      <div class="reaction-user-avatar" style="${avatar ? `background-image:url('${avatar}')` : ''}">${avatar ? '' : initials}</div>
+      ${closeStarMarkup(closeOwners, u.user_id || u.id, '', 18)}
+    </span>
     ${reactEmoji ? `<span class="reaction-row-emoji" style="${reactColor ? `color:${reactColor}` : ''}">${reactEmoji}</span>` : ''}
     <div class="reaction-user-info">
       ${u.username
@@ -1095,6 +1131,7 @@ async function loadReactionTab(type: 'likes' | 'comments' | 'reposts'): Promise<
   if (typeBar) typeBar.style.display = type === 'likes' ? 'flex' : 'none';
 
   try {
+    await ensureCloseOwners();
     if (type === 'comments') {
       const { data } = await supabase.rpc('get_post_comments', { p_post_id: currentReactionPostId });
       body.innerHTML = (data && data.length)

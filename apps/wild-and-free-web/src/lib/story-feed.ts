@@ -65,16 +65,13 @@ function ensureStyles(): void {
   font: inherit; cursor: pointer;
 }
 .sf-avatar { position: relative; display: flex; }
+.sf-avatar.wg-star-host > .wg-close-star { bottom: 4px; }
 .sf-ring {
   position: relative; width: 68px; height: 68px; border-radius: 50%;
   padding: 3px; background: linear-gradient(140deg, #FF5C5C 0%, #FFD166 55%, #C98300 100%);
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 6px 16px rgba(201, 131, 0, .18);
   transition: transform .18s ease, box-shadow .18s ease;
-}
-.sf-avatar .wg-close-star {
-  position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%);
-  z-index: 3; width: 16px; height: 16px; font-size: 11px;
 }
 .sf-item:hover .sf-ring { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(201, 131, 0, .28); }
 .sf-ring img {
@@ -297,14 +294,14 @@ function renderShelf(meId: string): void {
           const ringClass = isOwn ? 'sf-ring--own' : (group.hasUnseen ? '' : 'sf-ring--seen');
           return `
             <button type="button" class="sf-item" role="listitem" data-story-user="${esc(user.id)}" aria-label="Ver historias de ${esc(label)}">
-              <span class="sf-avatar">
+              <span class="sf-avatar wg-star-host">
                 <span class="sf-ring ${ringClass}">
                   ${user.avatar_url
                     ? `<img src="${esc(user.avatar_url)}" alt="" loading="lazy" />`
                     : `<span class="sf-ph">${esc((user.nombre || user.username || '?').slice(0, 2).toUpperCase())}</span>`}
                   ${count > 1 ? `<span class="sf-count">${count}</span>` : ''}
                 </span>
-                ${closeStarMarkup(closeOwners, isOwn ? null : user.id, 'sf-close-star')}
+                ${closeStarMarkup(closeOwners, isOwn ? null : user.id, 'sf-close-star', 22)}
               </span>
               <span class="sf-name">${esc(label)}</span>
             </button>`;

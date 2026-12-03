@@ -1,4 +1,4 @@
-// Distintivo de close friends: estrellita azul junto al nombre.
+// Distintivo de close friends: estrella azul sobre el avatar.
 // Indica que ese usuario te tiene agregado a sus close friends.
 
 import { supabase } from './supabase';
@@ -15,21 +15,25 @@ export function ensureCloseStarStyles(): void {
   style.id = STYLE_ID;
   style.textContent = `
 .wg-close-star {
+  --wg-star-size: 22px;
   display: inline-flex; align-items: center; justify-content: center;
-  width: 15px; height: 15px; border-radius: 50%; flex-shrink: 0;
+  width: var(--wg-star-size); height: var(--wg-star-size);
+  border-radius: 50%; flex-shrink: 0;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 10px; line-height: 1; color: #38BDF8;
-  background: radial-gradient(circle at 32% 26%, rgba(125, 211, 252, .42), rgba(14, 165, 233, .12) 68%, transparent 100%);
-  text-shadow: 0 0 8px rgba(56, 189, 248, .85);
-  filter: drop-shadow(0 0 6px rgba(14, 165, 233, .35));
+  font-size: calc(var(--wg-star-size) * .56); line-height: 1; color: #fff;
+  background: linear-gradient(150deg, #7DD3FC 0%, #38BDF8 45%, #0284C7 100%);
+  text-shadow: 0 1px 2px rgba(2, 32, 56, .35);
+  box-shadow: 0 2px 8px rgba(2, 132, 199, .55), 0 0 0 1.5px rgba(224, 242, 254, .55);
   pointer-events: none; user-select: none;
 }
 .wg-close-star[hidden] { display: none !important; }
 [data-theme="light"] .wg-close-star {
-  color: #0369A1;
-  background: radial-gradient(circle at 32% 26%, rgba(14, 165, 233, .22), rgba(14, 165, 233, .05) 70%, transparent 100%);
-  text-shadow: none;
-  filter: none;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, .4), 0 0 0 1.5px #fff;
+}
+.wg-star-host { position: relative; display: inline-flex; flex-shrink: 0; }
+.wg-star-host > .wg-close-star {
+  position: absolute; left: 50%; bottom: 1px; transform: translateX(-50%);
+  z-index: 4;
 }
 `;
   document.head.appendChild(style);
@@ -85,11 +89,12 @@ export function ownsCloseStar(
   return Boolean(owners && userId && owners.has(userId));
 }
 
-export function createCloseStar(extraClass = ''): HTMLElement {
+export function createCloseStar(extraClass = '', size = 0): HTMLElement {
   ensureCloseStarStyles();
   const star = document.createElement('span');
   star.className = `wg-close-star${extraClass ? ` ${extraClass}` : ''}`;
   star.textContent = '★';
+  if (size > 0) star.style.setProperty('--wg-star-size', `${size}px`);
   star.setAttribute('role', 'img');
   star.setAttribute('aria-label', 'Te tiene en close friends');
   star.title = 'Te tiene en close friends';
@@ -100,8 +105,10 @@ export function closeStarMarkup(
   owners: Set<string> | null | undefined,
   userId: string | null | undefined,
   extraClass = '',
+  size = 0,
 ): string {
   if (!ownsCloseStar(owners, userId)) return '';
   ensureCloseStarStyles();
-  return `<span class="wg-close-star${extraClass ? ` ${extraClass}` : ''}" role="img" aria-label="Te tiene en close friends" title="Te tiene en close friends">★</span>`;
+  const sizeStyle = size > 0 ? ` style="--wg-star-size:${size}px"` : '';
+  return `<span class="wg-close-star${extraClass ? ` ${extraClass}` : ''}"${sizeStyle} role="img" aria-label="Te tiene en close friends" title="Te tiene en close friends">★</span>`;
 }
