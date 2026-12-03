@@ -657,6 +657,12 @@ import Layout from '../layouts/Layout.astro';
     overflow: hidden;
     background: var(--bg);
     text-decoration: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
   }
   .ms-story-media {
     width: 100%;
@@ -806,6 +812,7 @@ import Layout from '../layouts/Layout.astro';
 
 <script>
   import { supabase } from '../lib/supabase';
+  import { openStoryViewer } from '../lib/story-viewer';
   import { playUiSound } from '../lib/reaction-sounds';
   import { showToast } from '../lib/toast';
 
@@ -1231,6 +1238,47 @@ import Layout from '../layouts/Layout.astro';
     list.scrollTop = scrollTop;
   }
 
+  async function openStoryFromMessage(storyId: string): Promise<void> {
+    if (!storyId) return;
+    try {
+      const { data: story, error } = await supabase
+        .from('stories')
+        .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at')
+        .eq('id', storyId)
+        .maybeSingle();
+
+      if (error || !story) {
+        showToast('La historia ya no está disponible.', { type: 'error' });
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id, username, nombre, avatar_url')
+        .eq('id', story.user_id)
+        .maybeSingle();
+
+      if (!profile) {
+        showToast('No se pudo cargar el autor de la historia.', { type: 'error' });
+        return;
+      }
+
+      playUiSound('pop');
+      await openStoryViewer({
+        user: {
+          id: profile.id,
+          username: profile.username || null,
+          nombre: profile.nombre || null,
+          avatar_url: profile.avatar_url || null,
+        },
+        stories: [story as any],
+        startIndex: 0,
+      });
+    } catch {
+      showToast('No se pudo abrir la historia.', { type: 'error' });
+    }
+  }
+
   function renderStoryReply(
     bubble: HTMLElement,
     opts: {
@@ -1250,11 +1298,11 @@ import Layout from '../layouts/Layout.astro';
     bubble.appendChild(label);
 
     if (opts.storyId) {
-      const link = document.createElement('a');
-      link.className = 'ms-story';
-      link.href = `/the-wild-times?story=${encodeURIComponent(opts.storyId)}`;
-      link.target = '_blank';
-      link.rel = 'noopener';
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'ms-story';
+      card.setAttribute('data-story-open', opts.storyId);
+      card.setAttribute('aria-label', 'Ver historia');
 
       const media = document.createElement('span');
       media.className = 'ms-story-media';
@@ -1271,8 +1319,14 @@ import Layout from '../layouts/Layout.astro';
       overlay.className = 'ms-story-overlay';
       overlay.textContent = 'Ver historia';
 
-      link.append(media, overlay);
-      bubble.appendChild(link);
+      card.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (opts.storyId) void openStoryFromMessage(opts.storyId);
+      });
+
+      card.append(media, overlay);
+      bubble.appendChild(card);
     }
 
     if (opts.text) {
