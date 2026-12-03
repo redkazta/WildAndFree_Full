@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import { getAllPublicProfiles, getArtistPosts } from '../../data/artists';
 import type { Artist, ArtistPost } from '../../data/artists';
 import { createClient } from '@supabase/supabase-js';
+import { tagStyle } from '../../lib/tag-colors';
 
 const supabase = createClient(
   import.meta.env.PUBLIC_SUPABASE_URL as string,
@@ -200,7 +201,7 @@ const followingCount = artist?.following ?? 0;
                   "tag-md",
                   tag.animation && tag.animation !== 'none' && `tag-anim-${tag.animation}`,
                 ]}
-                style={`--tag-c:${tag.color}`}
+                style={tagStyle(tag.color)}
               >
                 <span class="tag-badge-dot"></span>
                 {tag.name}
@@ -938,7 +939,18 @@ const followingCount = artist?.following ?? 0;
     display: flex; flex-wrap: wrap; align-items: center;
     gap: 6px; margin-top: 8px;
   }
-  .ig-tags .tag-badge { line-height: 1.2; }
+  .ig-tags .tag-badge {
+    line-height: 1.2;
+    background: var(--tag-c, var(--primary));
+    color: var(--tag-text, #fff);
+    border-color: var(--tag-border, rgba(255,255,255,0.35));
+  }
+  .ig-tags .tag-badge:hover {
+    background: color-mix(in srgb, var(--tag-c, var(--primary)) 84%, #000000 16%);
+    color: var(--tag-text, #fff);
+    border-color: var(--tag-border, rgba(255,255,255,0.35));
+  }
+  .ig-tags .tag-badge-dot { background: currentColor; }
   .ig-chip {
     padding: 3px 10px; border-radius: 99px;
     background: var(--primary-soft, rgba(201,131,0,0.15)); color: var(--primary);
@@ -1418,6 +1430,7 @@ const followingCount = artist?.following ?? 0;
   import { renderMentions } from '../../lib/mentions';
   import { postPublicPath } from '../../lib/slug';
   import { getUserTags } from '../../lib/tags-gateway.js';
+  import { tagStyle } from '../../lib/tag-colors';
 
   async function initProfilePage(): Promise<void> {
     const { data: { session } } = await supabase.auth.getSession();
@@ -1557,7 +1570,7 @@ const followingCount = artist?.following ?? 0;
             .forEach((tag: any) => {
             const badge = document.createElement('span');
             badge.className = `tag-badge tag-md${tag.animation && tag.animation !== 'none' ? ` tag-anim-${tag.animation}` : ''}`;
-            badge.style.setProperty('--tag-c', tag.color || '#C98300');
+            badge.setAttribute('style', tagStyle(tag.color || '#C98300'));
             const dot = document.createElement('span');
             dot.className = 'tag-badge-dot';
             badge.appendChild(dot);
@@ -1724,12 +1737,26 @@ const followingCount = artist?.following ?? 0;
         return;
       }
 
-      const content = `Respondiendo a la nota: “${currentNote}”\n${text}`;
-      const { error } = await supabase.from('messages').insert({
+      const content = text;
+      const payload = {
         conversation_id: conversationId,
         sender_id: currentUserId,
         content,
-      });
+        metadata: {
+          type: 'note_reply',
+          note: currentNote,
+          note_owner_user_id: profileOwnerId,
+        },
+      };
+
+      let { error } = await supabase.from('messages').insert(payload);
+      if (error && /metadata|column/i.test(error.message || '')) {
+        ({ error } = await supabase.from('messages').insert({
+          conversation_id: conversationId,
+          sender_id: currentUserId,
+          content: `Respondiendo a la nota: “${currentNote}”\n${text}`,
+        }));
+      }
 
       if (error) {
         playUiSound('error');

@@ -64,6 +64,9 @@ function parseSocialLinks(raw: unknown): Record<string, string> {
 function mapProfileToArtist(profile: any): Artist {
   const genres = profile.genres || [];
   const estilo = genres.length > 0 ? genres.join(" / ") : "Urbano";
+  const noteUpdatedAt = profile.note_updated_at ? new Date(profile.note_updated_at).getTime() : 0;
+  // Las notas caducan a las 24 h (misma regla que el chat).
+  const noteFresh = !noteUpdatedAt || Date.now() - noteUpdatedAt < 24 * 60 * 60 * 1000;
   return {
     id: profile.id,
     nombre: profile.stage_name || profile.nombre || profile.username,
@@ -73,7 +76,7 @@ function mapProfileToArtist(profile: any): Artist {
     },
     stats: { seguidores: "0", oyentes: "0", partnean: 0 },
     bio: profile.bio || "",
-    note: profile.note || "",
+    note: noteFresh ? (profile.note || "") : "",
     tracks: [],
     estilo,
     origen: profile.ubicacion || "Torreón, Coahuila",

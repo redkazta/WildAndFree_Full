@@ -65,18 +65,46 @@ import Layout from '../layouts/Layout.astro';
             </a>
           </header>
 
+          <div class="ms-thread-status" id="ms-thread-status" hidden></div>
+
           <div class="ms-messages" id="ms-messages"></div>
 
           <form class="ms-form" id="ms-form">
-            <div class="ms-composer">
-              <button type="button" class="ms-emoji" id="ms-emoji" aria-label="Insertar emoji">☺</button>
-              <input class="ms-input" id="ms-input" placeholder="Enviar mensaje…" autocomplete="off" maxlength="2000" />
+            <div class="ms-picker" id="ms-picker" hidden>
+              <div class="ms-picker-tabs">
+                <button type="button" class="ms-picker-tab active" data-picker-tab="emoji">Emojis</button>
+                <button type="button" class="ms-picker-tab" data-picker-tab="stickers">Stickers</button>
+              </div>
+              <div class="ms-picker-body" id="ms-picker-body"></div>
             </div>
-            <button type="submit" class="ms-send" id="ms-send">Enviar</button>
+            <div class="ms-composer">
+              <button type="button" class="ms-emoji" id="ms-emoji" aria-label="Emojis">☺</button>
+              <button type="button" class="ms-emoji ms-sticker-toggle" id="ms-sticker-btn" aria-label="Stickers">✦</button>
+              <input class="ms-input" id="ms-input" placeholder="Enviar mensaje…" autocomplete="off" maxlength="2000" />
+              <div class="ms-recording" id="ms-recording" hidden>
+                <span class="ms-rec-dot" aria-hidden="true"></span>
+                <span class="ms-rec-time" id="ms-rec-time">0:00</span>
+                <button type="button" class="ms-rec-cancel" id="ms-rec-cancel" aria-label="Cancelar audio">✕</button>
+              </div>
+            </div>
+            <button type="submit" class="ms-send" id="ms-send" aria-label="Grabar audio">🎙️</button>
           </form>
         </div>
       </section>
     </div>
+
+    <!-- Responder a la nota del peer desde el chat -->
+    <dialog class="ms-dialog" id="ms-note-dialog">
+      <form class="ms-dialog-box" id="ms-note-form">
+        <header class="ms-dialog-head">
+          <h2>Responder a la nota</h2>
+          <button type="button" class="ms-dialog-close" id="ms-note-close" aria-label="Cerrar">✕</button>
+        </header>
+        <p class="ms-note-quote" id="ms-note-quoted"></p>
+        <textarea class="ms-input ms-note-textarea" id="ms-note-input" rows="3" maxlength="600" placeholder="Escribe tu respuesta…" autocomplete="off"></textarea>
+        <button type="submit" class="ms-cta" id="ms-note-send">Enviar mensaje</button>
+      </form>
+    </dialog>
 
     <!-- Nuevo mensaje -->
     <dialog class="ms-dialog" id="ms-new-dialog">
@@ -808,6 +836,180 @@ import Layout from '../layouts/Layout.astro';
   @media (min-width: 769px) and (max-width: 800px) {
     .ms-app { height: calc(100dvh - 80px); }
   }
+
+  /* ── Estado del peer (historia/nota) ── */
+  .ms-thread-status {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 10px 18px 0;
+    flex-shrink: 0;
+  }
+  .ms-thread-status[hidden] { display: none !important; }
+  .ms-status-story {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-card);
+    color: var(--text);
+    font: inherit; text-align: left; cursor: pointer;
+  }
+  .ms-status-story:hover { border-color: var(--primary); }
+  .ms-status-avatar {
+    width: 38px; height: 38px; flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--bg) center/cover no-repeat;
+    border: 2px solid var(--primary);
+  }
+  .ms-status-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .ms-status-info strong { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+  .ms-status-info span { font-size: 10px; color: var(--text-muted); }
+  .ms-status-note {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-card);
+    font-size: 12px; font-style: italic; line-height: 1.4;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  /* ── Días centrados ── */
+  .ms-day {
+    display: flex; align-items: center; gap: 12px;
+    text-align: center; color: var(--text-muted);
+  }
+  .ms-day::before, .ms-day::after {
+    content: ''; flex: 1; height: 1px;
+    background: var(--border-faint, rgba(255,255,255,.08));
+  }
+
+  /* ── Picker emojis/stickers ── */
+  .ms-form { position: relative; }
+  .ms-picker {
+    position: absolute;
+    left: 12px; right: 12px; bottom: calc(100% + 8px);
+    z-index: 30;
+    background: var(--surface-solid, var(--bg));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55);
+    overflow: hidden;
+  }
+  .ms-picker[hidden] { display: none !important; }
+  .ms-picker-tabs {
+    display: flex; gap: 4px;
+    padding: 8px 10px 0;
+    border-bottom: 1px solid var(--border-faint);
+  }
+  .ms-picker-tab {
+    padding: 6px 10px; border: 0; background: transparent;
+    color: var(--text-muted); font: inherit;
+    font-size: 10px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: .08em;
+    cursor: pointer;
+  }
+  .ms-picker-tab.active { color: var(--primary); box-shadow: inset 0 -2px 0 var(--primary); }
+  .ms-picker-body { max-height: 230px; overflow-y: auto; padding: 8px 10px 12px; }
+  .ms-picker-group > span {
+    display: block; margin: 8px 0 4px;
+    font-size: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--text-muted);
+  }
+  .ms-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 2px; }
+  .ms-emoji-item {
+    width: 32px; height: 32px;
+    border: 0; border-radius: 8px; background: transparent;
+    font-size: 18px; cursor: pointer;
+  }
+  .ms-emoji-item:hover { background: var(--bg-hover); }
+  .ms-picker-grid--stickers { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
+  .ms-sticker {
+    width: 48px; height: 48px;
+    border: 0; border-radius: 10px; background: var(--bg-card);
+    font-size: 28px; cursor: pointer;
+  }
+  .ms-sticker:hover { background: var(--bg-hover); }
+  .ms-sticker-toggle { font-size: 15px; }
+
+  /* ── Grabación ── */
+  .ms-recording {
+    display: none; align-items: center; gap: 8px;
+    flex: 1; min-width: 0; padding: 0 6px;
+  }
+  .ms-form.recording .ms-composer > .ms-emoji,
+  .ms-form.recording .ms-composer > .ms-input { display: none; }
+  .ms-form.recording .ms-recording { display: flex; }
+  .ms-rec-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #ff3b3b;
+    animation: msRecPulse 1s infinite;
+  }
+  @keyframes msRecPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+  .ms-rec-time { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+  .ms-rec-cancel {
+    margin-left: auto;
+    width: 26px; height: 26px;
+    border: 0; border-radius: 50%; background: transparent;
+    color: var(--text-muted); font: inherit; cursor: pointer;
+  }
+  .ms-rec-cancel:hover { color: var(--danger, #ff4444); }
+
+  /* ── Botón enviar/mic ── */
+  .ms-send {
+    width: 42px; height: 42px; padding: 0; flex-shrink: 0;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 17px; line-height: 1;
+  }
+  .ms-send svg { width: 18px; height: 18px; }
+  .ms-send--recording { background: #ff3b3b; color: #fff; }
+
+  /* ── Burbujas especiales ── */
+  .ms-msg--sticker { background: transparent !important; padding: 0 !important; }
+  .ms-sticker-msg { font-size: 48px; line-height: 1; display: block; }
+  .ms-msg--sticker .ms-msg-time { text-align: left; }
+
+  .ms-msg--note { min-width: 190px; }
+  .ms-note-label {
+    display: block; margin-bottom: 5px;
+    font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
+    opacity: .7;
+  }
+  .ms-note-quote {
+    display: block; margin-bottom: 6px;
+    padding: 8px 10px;
+    border-left: 3px solid var(--primary);
+    border-radius: 8px;
+    background: rgba(255,255,255,.06);
+    font-size: 12px; font-style: italic; line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .ms-msg.mine .ms-note-quote { background: rgba(0,0,0,.14); border-left-color: #000; }
+  .ms-note-reply { display: block; font-size: 13px; line-height: 1.4; white-space: pre-wrap; }
+  .ms-note-textarea {
+    width: 100%; resize: vertical; min-height: 84px;
+    padding: 10px 12px; line-height: 1.45;
+    background: var(--bg-card); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    font: inherit; font-size: 13px; outline: none;
+  }
+  .ms-note-textarea:focus { border-color: var(--primary); }
+  #ms-note-send { border: 0; cursor: pointer; }
+  .ms-status-note { cursor: pointer; text-align: left; }
+  .ms-status-note:hover { border-color: var(--primary); }
+  .ms-status-note strong {
+    display: block; margin-bottom: 3px;
+    font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--primary); font-style: normal;
+  }
+
+  .ms-msg--audio audio { width: min(240px, 100%); height: 34px; display: block; }
+  .ms-audio-duration { display: block; margin-top: 3px; font-size: 9px; opacity: .6; }
+
+  @media (max-width: 800px) {
+    .ms-picker { left: 6px; right: 6px; bottom: calc(100% + 6px); }
+    .ms-picker-body { max-height: 200px; }
+  }
 </style>
 
 <script>
@@ -844,6 +1046,31 @@ import Layout from '../layouts/Layout.astro';
     story_created_at?: string | null;
   };
 
+  type NoteReplyMeta = {
+    type: 'note_reply';
+    note?: string | null;
+    note_owner_user_id?: string | null;
+  };
+
+  type StickerMeta = {
+    type: 'sticker';
+    emoji?: string | null;
+  };
+
+  type AudioMeta = {
+    type: 'audio';
+    url?: string | null;
+    duration?: number | null;
+  };
+
+  // Soporte para mensajes viejos que guardaban "Respondiendo a la nota: “...”\ntexto".
+  function parseLegacyNoteReply(content: string | null): { note: string; text: string } | null {
+    if (!content) return null;
+    const match = content.match(/^Respondiendo a la nota:\s*[“"]([\s\S]*?)[”"]\s*\n([\s\S]*)$/i);
+    if (!match) return null;
+    return { note: match[1] || '', text: match[2] || '' };
+  }
+
   // Soporte para mensajes viejos que guardaban "Respondió a tu historia..." + link.
   function parseLegacyStoryReply(content: string | null): { text: string; storyId: string } | null {
     if (!content) return null;
@@ -870,10 +1097,22 @@ import Layout from '../layouts/Layout.astro';
     peerAvatar: $('ms-peer-avatar'),
     peerName: $('ms-peer-name'),
     peerSub: $('ms-peer-sub'),
+    threadStatus: $('ms-thread-status'),
     messages: $('ms-messages'),
     form: $<HTMLFormElement>('ms-form'),
     input: $<HTMLInputElement>('ms-input'),
     emoji: $<HTMLButtonElement>('ms-emoji'),
+    stickerBtn: $<HTMLButtonElement>('ms-sticker-btn'),
+    picker: $('ms-picker'),
+    pickerBody: $('ms-picker-body'),
+    recording: $('ms-recording'),
+    recTime: $('ms-rec-time'),
+    recCancel: $<HTMLButtonElement>('ms-rec-cancel'),
+    noteDialog: $<HTMLDialogElement>('ms-note-dialog'),
+    noteForm: $<HTMLFormElement>('ms-note-form'),
+    noteQuoted: $('ms-note-quoted'),
+    noteInput: $<HTMLTextAreaElement>('ms-note-input'),
+    noteClose: $<HTMLButtonElement>('ms-note-close'),
     send: $<HTMLButtonElement>('ms-send'),
     dialog: $<HTMLDialogElement>('ms-new-dialog'),
     dialogClose: $<HTMLButtonElement>('ms-new-close'),
@@ -891,6 +1130,9 @@ import Layout from '../layouts/Layout.astro';
   let candidates: Peer[] = [];
   let requestsMode = false;
   let pollTimer = 0;
+  let pendingNote = '';
+  let statusToken = 0;
+  let lastStatusAt = 0;
 
   function initials(name: string | null | undefined): string {
     return (name || '?').trim().substring(0, 2).toUpperCase() || '?';
@@ -902,10 +1144,30 @@ import Layout from '../layouts/Layout.astro';
     if (Number.isNaN(date.getTime())) return '';
     const now = new Date();
     const sameDay = date.toDateString() === now.toDateString();
-    if (sameDay) {
-      return date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
-    }
-    return date.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' });
+    const time = date.toLocaleTimeString('es-MX', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    if (sameDay) return time;
+
+    const sameYear = date.getFullYear() === now.getFullYear();
+    const day = date
+      .toLocaleDateString('es-MX', {
+        day: '2-digit',
+        month: 'short',
+        ...(sameYear ? {} : { year: 'numeric' }),
+      })
+      .replace(/\./g, '')
+      .replace(/\s+/g, '-');
+    return `${day} · ${time}`;
+  }
+
+  function formatClock(seconds: number): string {
+    const total = Math.max(0, Math.round(seconds));
+    const min = Math.floor(total / 60);
+    const sec = total % 60;
+    return `${min}:${String(sec).padStart(2, '0')}`;
   }
 
   function formatDay(value: string): string {
@@ -916,7 +1178,45 @@ import Layout from '../layouts/Layout.astro';
     const yesterday = new Date(now);
     yesterday.setDate(now.getDate() - 1);
     if (date.toDateString() === yesterday.toDateString()) return 'Ayer';
-    return date.toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' });
+    const sameYear = date.getFullYear() === now.getFullYear();
+    return date.toLocaleDateString(
+      'es-MX',
+      sameYear
+        ? { day: '2-digit', month: 'long' }
+        : { day: '2-digit', month: 'long', year: 'numeric' },
+    );
+  }
+
+  function previewOf(last: Conversation['last']): string {
+    if (!last) return 'Sin mensajes aún';
+    const mine = last.sender_id === meId;
+    const prefix = mine ? 'Tú: ' : '';
+    const meta: any = last.metadata || null;
+
+    if (meta?.type === 'sticker') return `${prefix}${meta.emoji || 'Sticker'}`;
+    if (meta?.type === 'audio') return `${prefix}🎙️ Nota de voz`;
+
+    if (meta?.type === 'note_reply') {
+      return mine ? 'Tú: respondiste a una nota' : 'Respondió a su nota';
+    }
+    const legacyNote = parseLegacyNoteReply(last.content);
+    if (legacyNote) {
+      return mine ? 'Tú: respondiste a una nota' : 'Respondió a una nota';
+    }
+
+    const legacyStory = parseLegacyStoryReply(last.content);
+    if (meta?.type === 'story_reply' || legacyStory) {
+      if (mine) return 'Tú: respondiste a una historia';
+      const storyText = meta?.type === 'story_reply'
+        ? (last.content || '')
+        : (legacyStory?.text || '');
+      return storyText
+        ? `Respondió a tu historia: “${storyText.slice(0, 40)}”`
+        : 'Respondió a tu historia';
+    }
+
+    if (last.content) return prefix + last.content;
+    return 'Sin mensajes aún';
   }
 
   function makeAvatar(peer: Peer | null, sizeClass: string): HTMLElement {
@@ -1197,27 +1497,7 @@ import Layout from '../layouts/Layout.astro';
 
       const preview = document.createElement('span');
       preview.className = 'ms-conv-prev';
-      const last = c.last;
-      const legacyStory = !last?.metadata ? parseLegacyStoryReply(last?.content || null) : null;
-      const isStoryReply = last?.metadata?.type === 'story_reply' || Boolean(legacyStory);
-
-      if (isStoryReply) {
-        if (last?.sender_id === meId) {
-          preview.textContent = 'Tú: respondiste a una historia';
-        } else {
-          const storyText = last?.metadata?.type === 'story_reply'
-            ? (last.content || '')
-            : (legacyStory?.text || '');
-          preview.textContent = storyText
-            ? `Respondió a tu historia: “${storyText.slice(0, 40)}”`
-            : 'Respondió a tu historia';
-        }
-      } else if (last?.content) {
-        const prefix = last.sender_id === meId ? 'Tú: ' : '';
-        preview.textContent = prefix + last.content;
-      } else {
-        preview.textContent = 'Sin mensajes aún';
-      }
+      preview.textContent = previewOf(c.last);
       body.appendChild(preview);
 
       btn.appendChild(body);
@@ -1337,11 +1617,63 @@ import Layout from '../layouts/Layout.astro';
     }
   }
 
+  function renderNoteReply(
+    bubble: HTMLElement,
+    opts: { mine: boolean; note: string; text: string },
+  ): void {
+    bubble.classList.add('ms-msg--note');
+
+    const label = document.createElement('span');
+    label.className = 'ms-note-label';
+    label.textContent = opts.mine ? 'Respondiste a su nota' : 'Respondió a tu nota';
+    bubble.appendChild(label);
+
+    if (opts.note) {
+      const quote = document.createElement('span');
+      quote.className = 'ms-note-quote';
+      quote.textContent = `“${opts.note}”`;
+      bubble.appendChild(quote);
+    }
+
+    if (opts.text) {
+      const reply = document.createElement('span');
+      reply.className = 'ms-note-reply';
+      reply.textContent = opts.text;
+      bubble.appendChild(reply);
+    }
+  }
+
+  function renderSticker(bubble: HTMLElement, emoji: string): void {
+    bubble.classList.add('ms-msg--sticker');
+    const sticker = document.createElement('span');
+    sticker.className = 'ms-sticker-msg';
+    sticker.textContent = emoji;
+    bubble.appendChild(sticker);
+  }
+
+  function renderAudio(bubble: HTMLElement, url: string, duration: number | null): void {
+    bubble.classList.add('ms-msg--audio');
+    const audio = document.createElement('audio');
+    audio.controls = true;
+    audio.preload = 'metadata';
+    audio.src = url;
+    bubble.appendChild(audio);
+
+    if (duration && duration > 0) {
+      const label = document.createElement('span');
+      label.className = 'ms-audio-duration';
+      label.textContent = `Nota de voz · ${formatClock(duration)}`;
+      bubble.appendChild(label);
+    }
+  }
+
   /* ── Hilo ── */
   async function openConversation(id: string, peerHint: Peer | null = null): Promise<void> {
     activeId = id;
     const conv = conversations.find((c) => c.id === id);
     activePeer = peerHint || conv?.peer || null;
+
+    closePicker();
 
     if (els.threadEmpty) els.threadEmpty.hidden = true;
     if (els.threadView) els.threadView.hidden = false;
@@ -1349,6 +1681,9 @@ import Layout from '../layouts/Layout.astro';
 
     renderPeer();
     renderConversations();
+    pendingNote = '';
+    lastStatusAt = 0;
+    void loadPeerStatus();
     await loadMessages(id);
   }
 
@@ -1369,6 +1704,142 @@ import Layout from '../layouts/Layout.astro';
       avatar.id = 'ms-peer-avatar';
       els.peerAvatar = avatar as HTMLElement;
     }
+  }
+
+  /* ── Estado del peer: historias activas y nota vigente ── */
+  function timeAgoShort(value: string | null): string {
+    if (!value) return '';
+    const diff = Date.now() - new Date(value).getTime();
+    if (Number.isNaN(diff) || diff < 0) return 'ahora';
+    const min = Math.floor(diff / 60000);
+    if (min < 1) return 'hace un momento';
+    if (min < 60) return `hace ${min} min`;
+    const hours = Math.floor(min / 60);
+    if (hours < 24) return `hace ${hours} h`;
+    const days = Math.floor(hours / 24);
+    return `hace ${days} d`;
+  }
+
+  function renderPeerStories(stories: any[], peer: Peer): void {
+    const box = els.threadStatus;
+    if (!box || stories.length === 0) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ms-status-story';
+    btn.title = 'Ver historias';
+
+    const avatar = document.createElement('span');
+    avatar.className = 'ms-status-avatar';
+    if (peer.avatar_url && /^https?:\/\//.test(peer.avatar_url)) {
+      avatar.style.backgroundImage = `url("${peer.avatar_url.replace(/"/g, '%22')}")`;
+    }
+
+    const info = document.createElement('span');
+    info.className = 'ms-status-info';
+    const title = document.createElement('strong');
+    title.textContent = `Historia de ${peer.nombre || peer.username || 'usuario'}`;
+    const sub = document.createElement('span');
+    const latest = stories[stories.length - 1];
+    sub.textContent = `${stories.length} ${stories.length === 1 ? 'historia' : 'historias'} · ${timeAgoShort(latest?.created_at || null)}`;
+    info.append(title, sub);
+
+    btn.append(avatar, info);
+    btn.addEventListener('click', () => {
+      playUiSound('pop');
+      void openStoryViewer({
+        user: {
+          id: peer.id,
+          username: peer.username || null,
+          nombre: peer.nombre || null,
+          avatar_url: peer.avatar_url || null,
+        },
+        stories,
+        startIndex: 0,
+      });
+    });
+
+    box.appendChild(btn);
+  }
+
+  function renderPeerNote(peer: Peer, note: string): void {
+    const box = els.threadStatus;
+    if (!box) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ms-status-note';
+    btn.title = 'Responder a la nota';
+
+    const label = document.createElement('strong');
+    label.textContent = `Nota de ${peer.nombre || peer.username || 'usuario'}`;
+    const text = document.createElement('span');
+    text.textContent = `“${note}”`;
+    btn.append(label, text);
+
+    btn.addEventListener('click', () => {
+      if (!els.noteDialog || !els.noteQuoted || !els.noteInput) return;
+      pendingNote = note;
+      els.noteQuoted.textContent = `“${note}”`;
+      els.noteInput.value = '';
+      els.noteDialog.returnValue = '';
+      els.noteDialog.showModal();
+      window.setTimeout(() => els.noteInput?.focus(), 60);
+    });
+
+    box.appendChild(btn);
+  }
+
+  async function loadPeerStatus(): Promise<void> {
+    const box = els.threadStatus;
+    if (!box) return;
+
+    const peer = activePeer;
+    const token = ++statusToken;
+    box.innerHTML = '';
+    box.hidden = true;
+    lastStatusAt = Date.now();
+    if (!peer) return;
+
+    const [storiesRes, profileRes] = await Promise.all([
+      supabase
+        .from('stories')
+        .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at')
+        .eq('user_id', peer.id)
+        .gt('expires_at', new Date().toISOString())
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('profiles')
+        .select('note, note_updated_at')
+        .eq('id', peer.id)
+        .maybeSingle(),
+    ]);
+
+    if (token !== statusToken) return;
+
+    let note: string | null = null;
+    if (profileRes.error) {
+      // Compatibilidad si aún no se corrió la migración de note_updated_at.
+      const { data } = await supabase
+        .from('profiles')
+        .select('note')
+        .eq('id', peer.id)
+        .maybeSingle();
+      note = (data as any)?.note || null;
+    } else {
+      const row = profileRes.data as any;
+      const updatedAt = row?.note_updated_at ? new Date(row.note_updated_at).getTime() : 0;
+      const fresh = updatedAt > 0 ? Date.now() - updatedAt < 24 * 60 * 60 * 1000 : true;
+      if (fresh) note = row?.note || null;
+    }
+
+    if (token !== statusToken) return;
+
+    const stories = (storiesRes.data || []) as any[];
+    if (stories.length > 0) renderPeerStories(stories, peer);
+    if (note && note.trim()) renderPeerNote(peer, note.trim());
+
+    box.hidden = box.childElementCount === 0;
   }
 
   async function loadMessages(id: string, silent = false): Promise<void> {
@@ -1433,21 +1904,36 @@ import Layout from '../layouts/Layout.astro';
       const bubble = document.createElement('div');
       bubble.className = `ms-msg${m.sender_id === meId ? ' mine' : ''}`;
 
-      const meta: StoryReplyMeta | null = m.metadata && m.metadata.type === 'story_reply' ? m.metadata : null;
-      const legacy = meta ? null : parseLegacyStoryReply(m.content);
-      const story: any = meta || (legacy ? (legacyStories.get(legacy.storyId) || { id: legacy.storyId }) : null);
+      const meta: any = m.metadata || null;
+      const legacyNote = meta ? null : parseLegacyNoteReply(m.content);
 
-      if (story) {
-        renderStoryReply(bubble, {
+      if (meta?.type === 'sticker' && meta.emoji) {
+        renderSticker(bubble, String(meta.emoji));
+      } else if (meta?.type === 'audio' && meta.url) {
+        renderAudio(bubble, String(meta.url), Number(meta.duration) || 0);
+      } else if (meta?.type === 'note_reply' || legacyNote) {
+        renderNoteReply(bubble, {
           mine: m.sender_id === meId,
-          storyId: String(meta?.story_id || legacy?.storyId || ''),
-          mediaUrl: meta?.media_url || story.media_url || null,
-          storyText: meta?.text_content || story.text_content || null,
-          background: meta?.background || story.background || null,
-          text: meta ? (m.content || '') : (legacy?.text || ''),
+          note: String(meta?.note || legacyNote?.note || ''),
+          text: meta ? (m.content || '') : (legacyNote?.text || ''),
         });
       } else {
-        bubble.textContent = m.content || '';
+        const storyMeta: StoryReplyMeta | null = meta?.type === 'story_reply' ? meta : null;
+        const legacy = storyMeta ? null : parseLegacyStoryReply(m.content);
+        const story: any = storyMeta || (legacy ? (legacyStories.get(legacy.storyId) || { id: legacy.storyId }) : null);
+
+        if (story) {
+          renderStoryReply(bubble, {
+            mine: m.sender_id === meId,
+            storyId: String(storyMeta?.story_id || legacy?.storyId || ''),
+            mediaUrl: storyMeta?.media_url || story.media_url || null,
+            storyText: storyMeta?.text_content || story.text_content || null,
+            background: storyMeta?.background || story.background || null,
+            text: storyMeta ? (m.content || '') : (legacy?.text || ''),
+          });
+        } else {
+          bubble.textContent = m.content || '';
+        }
       }
 
       const time = document.createElement('span');
@@ -1471,43 +1957,345 @@ import Layout from '../layouts/Layout.astro';
   }
 
   /* ── Enviar ── */
-  els.form?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!activeId || !meId) return;
+  async function insertMessage(
+    content: string,
+    metadata?: Record<string, any> | null,
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!activeId || !meId) return { ok: false, error: 'Sin conversación activa.' };
 
-    const text = (els.input?.value || '').trim();
-    if (!text) return;
-    if (els.input) els.input.value = '';
-    if (els.send) els.send.disabled = true;
+    const base = { conversation_id: activeId, sender_id: meId, content };
+    const attempt = async (withMeta: boolean) => {
+      const payload: Record<string, any> = { ...base };
+      if (withMeta && metadata) payload.metadata = metadata;
+      return supabase.from('messages').insert(payload);
+    };
 
-    const { error } = await supabase.from('messages').insert({
-      conversation_id: activeId,
-      sender_id: meId,
-      content: text,
-    });
-
-    if (els.send) els.send.disabled = false;
-
-    if (error) {
-      if (els.input) els.input.value = text;
-      playUiSound('error');
-      const denied = error.code === '42501' || /row-level security|permission denied/i.test(error.message || '');
-      showToast(
-        denied ? 'No tienes permiso para escribir en este chat.' : 'No se pudo enviar el mensaje.',
-        { type: 'error' },
-      );
-      return;
+    let res = metadata ? await attempt(true) : await attempt(false);
+    if (metadata && res.error && /metadata|column/i.test(res.error.message || '')) {
+      res = await attempt(false);
     }
+    if (res.error) {
+      const denied = res.error.code === '42501' || /row-level security|permission denied/i.test(res.error.message || '');
+      return {
+        ok: false,
+        error: denied
+          ? 'No tienes permiso para escribir en este chat.'
+          : 'No se pudo enviar el mensaje.',
+      };
+    }
+    return { ok: true };
+  }
 
+  async function refreshAfterSend(): Promise<void> {
+    if (!activeId) return;
     playUiSound('message');
     await loadMessages(activeId, true);
     await loadConversations(true);
     if (els.messages) els.messages.scrollTop = els.messages.scrollHeight;
+  }
+
+  async function sendText(text: string): Promise<void> {
+    if (!text) return;
+    if (els.send) els.send.disabled = true;
+    const result = await insertMessage(text);
+    if (els.send) els.send.disabled = false;
+    if (!result.ok) {
+      playUiSound('error');
+      showToast(result.error || 'No se pudo enviar el mensaje.', { type: 'error' });
+      return;
+    }
+    await refreshAfterSend();
+  }
+
+  async function sendSticker(emoji: string): Promise<void> {
+    if (!emoji || !activeId) return;
+    closePicker();
+    const result = await insertMessage(emoji, { type: 'sticker', emoji });
+    if (!result.ok) {
+      playUiSound('error');
+      showToast(result.error || 'No se pudo enviar el sticker.', { type: 'error' });
+      return;
+    }
+    await refreshAfterSend();
+  }
+
+  async function sendAudio(blob: Blob, duration: number): Promise<void> {
+    if (!meId || !activeId) return;
+
+    const ext = blob.type.includes('ogg') ? 'ogg' : blob.type.includes('mp4') ? 'm4a' : 'webm';
+    const path = `${meId}/messages/audio-${Date.now()}.${ext}`;
+    const upload = await supabase.storage.from('stories').upload(path, blob, {
+      contentType: blob.type || 'audio/webm',
+      upsert: false,
+    });
+
+    let url: string | null = null;
+    const uploadedPath = upload.data?.path;
+    if (!upload.error && uploadedPath) {
+      const { data } = supabase.storage.from('stories').getPublicUrl(uploadedPath);
+      url = data?.publicUrl || null;
+    }
+
+    if (!url) {
+      playUiSound('error');
+      showToast('No se pudo subir la nota de voz.', { type: 'error' });
+      return;
+    }
+
+    const result = await insertMessage(`Nota de voz (${formatClock(duration)})`, {
+      type: 'audio',
+      url,
+      duration,
+    });
+    if (!result.ok) {
+      playUiSound('error');
+      showToast(result.error || 'No se pudo enviar la nota de voz.', { type: 'error' });
+      return;
+    }
+    await refreshAfterSend();
+  }
+
+  /* ── Nota de voz ── */
+  let recorder: MediaRecorder | null = null;
+  let recStream: MediaStream | null = null;
+  let recChunks: BlobPart[] = [];
+  let recStartedAt = 0;
+  let recTick = 0;
+  let recCancelled = false;
+
+  function recordingNow(): boolean {
+    return Boolean(els.form?.classList.contains('recording'));
+  }
+
+  function updateRecordingTime(): void {
+    if (!els.recTime) return;
+    const seconds = Math.max(0, Math.floor((Date.now() - recStartedAt) / 1000));
+    els.recTime.textContent = formatClock(seconds);
+  }
+
+  async function startRecording(): Promise<void> {
+    if (recordingNow()) return;
+    closePicker();
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      showToast('Tu navegador no permite notas de voz.', { type: 'error' });
+      return;
+    }
+
+    try {
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      showToast('Necesitas permitir el micrófono para grabar audio.', { type: 'error' });
+      return;
+    }
+
+    const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+    const mime = preferred.find((type) => MediaRecorder.isTypeSupported(type)) || '';
+    try {
+      recorder = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream);
+    } catch {
+      showToast('No se pudo iniciar la grabación.', { type: 'error' });
+      recStream.getTracks().forEach((track) => track.stop());
+      recStream = null;
+      return;
+    }
+
+    recChunks = [];
+    recCancelled = false;
+    recStartedAt = Date.now();
+    recorder.addEventListener('dataavailable', (event) => {
+      if (event.data && event.data.size > 0) recChunks.push(event.data);
+    });
+    recorder.addEventListener('stop', () => {
+      const duration = (Date.now() - recStartedAt) / 1000;
+      const chunks = recChunks;
+      const type = recorder?.mimeType || 'audio/webm';
+      const cancelled = recCancelled;
+      cleanupRecording();
+      if (!cancelled && chunks.length > 0) {
+        void sendAudio(new Blob(chunks, { type }), Math.max(1, Math.round(duration)));
+      }
+    });
+
+    recorder.start();
+    els.form?.classList.add('recording');
+    if (els.recording) els.recording.hidden = false;
+    if (els.input) els.input.blur();
+    updateSendButton();
+    updateRecordingTime();
+    recTick = window.setInterval(updateRecordingTime, 500);
+  }
+
+  function cleanupRecording(): void {
+    if (recTick) window.clearInterval(recTick);
+    recTick = 0;
+    if (recStream) recStream.getTracks().forEach((track) => track.stop());
+    recStream = null;
+    recorder = null;
+    els.form?.classList.remove('recording');
+    if (els.recording) els.recording.hidden = true;
+    if (els.recTime) els.recTime.textContent = '0:00';
+    updateSendButton();
+  }
+
+  function stopRecording(send = true): void {
+    if (!recorder) {
+      cleanupRecording();
+      return;
+    }
+    recCancelled = !send;
+    try {
+      recorder.stop();
+    } catch {
+      cleanupRecording();
+    }
+  }
+
+  /* ── Emojis y stickers ── */
+  const EMOJI_GROUPS: { label: string; emojis: string[] }[] = [
+    {
+      label: 'Caritas',
+      emojis: ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥳','🤩','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👿','🤡','💩','👻','💀','☠️','👽','👾','🤖','🎃'],
+    },
+    {
+      label: 'Gestos',
+      emojis: ['👋','🤚','🖐️','✋','🖖','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','👐','🤲','🤝','🙏','✍️','💅','🤳','💪','🦾','🦵','🦶','👂','👃','🧠','🫀','🦷','👀','👁️','👅','👄','💋'],
+    },
+    {
+      label: 'Crew',
+      emojis: ['🔥','💯','⚡','✨','💥','💫','⭐','🌟','🌈','☀️','🌤️','🌧️','⛈️','❄️','💨','🌊','🎉','🎊','🎈','🎁','🎀','🪄','🎯','🏆','🥇','🥈','🥉','🏅','🎖️','👑','💎','💰','🪙','🔑','🔒','🔓','🚀','🛸','🐺','🦅','🐍','🦂','🌵','🖤','🤘'],
+    },
+    {
+      label: 'Música',
+      emojis: ['🎵','🎶','🎼','🎤','🎧','🎷','🎸','🎹','🎺','🎻','🥁','🪘','📯','🔔','📢','📣','📻','🎙️','🎚️','🎛️','💿','📀','🎬','🎭','🎨','🖌️','🖍️'],
+    },
+    {
+      label: 'Comida',
+      emojis: ['🍔','🍟','🍕','🌭','🥪','🌮','🌯','🥙','🍳','🥘','🍲','🥣','🥗','🍿','🍱','🍘','🍙','🍚','🍛','🍜','🍝','🍠','🍢','🍣','🍤','🍩','🍪','🎂','🍰','🧁','🍫','🍬','🍭','🍮','🍯','🥛','☕','🍵','🧃','🥤','🧋','🍺','🍻','🥂','🍷','🥃','🍸','🍹','🍾'],
+    },
+    {
+      label: 'Símbolos',
+      emojis: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','☮️','✝️','☪️','🕉️','☸️','✡️','🔯','🕎','☯️','♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓','⛎','🆔','⚛️','🉑','🆚','💮','㊙️','㊗️','🈴','🈵','🅰️','🅱️','🆎','🆑','🅾️','🆘','❌','⭕','🛑','⛔','📛','🚫','💢','♨️','🚷','🚯','🚳','🚱','🔞','📵','🚭','❗','❕','❓','❔','‼️','⁉️','⚠️','🚸','🔱','⚜️','🔰','♻️','✅','💹','❇️','✳️','❎','🌐','💠','Ⓜ️','🌀','💤','🏧','🚾','♿','🅿️','🈳','🈂️','🛂','🛃','🛄','🛅','🚹','🚺','🚼','🚻','🚮','🎦','📶','🈁','🔣','ℹ️','🔤','🔡','🔠','🆖','🆗','🆙','🆒','🆕','🆓','0️⃣','1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟','🔢','#️⃣','*️⃣'],
+    },
+  ];
+
+  const STICKERS = ['🔥','💀','👑','🤘','🖤','💯','⚡','🎸','🎤','🥊','🚀','🐺','👽','🧠','💋','🍾','🖕','💎','🎯','🤡'];
+
+  let pickerTab: 'emoji' | 'stickers' = 'emoji';
+
+  function renderPicker(tab: 'emoji' | 'stickers' = pickerTab): void {
+    pickerTab = tab;
+    const body = els.pickerBody;
+    if (!body) return;
+    body.innerHTML = '';
+    document.querySelectorAll<HTMLElement>('.ms-picker-tab').forEach((el) => {
+      el.classList.toggle('active', el.dataset.pickerTab === tab);
+    });
+
+    if (tab === 'stickers') {
+      const grid = document.createElement('div');
+      grid.className = 'ms-picker-grid ms-picker-grid--stickers';
+      STICKERS.forEach((emoji) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ms-sticker';
+        btn.textContent = emoji;
+        btn.addEventListener('click', () => void sendSticker(emoji));
+        grid.appendChild(btn);
+      });
+      body.appendChild(grid);
+      return;
+    }
+
+    EMOJI_GROUPS.forEach((group) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'ms-picker-group';
+      const label = document.createElement('span');
+      label.textContent = group.label;
+      wrap.appendChild(label);
+      const grid = document.createElement('div');
+      grid.className = 'ms-picker-grid';
+      group.emojis.forEach((emoji) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ms-emoji-item';
+        btn.textContent = emoji;
+        btn.addEventListener('click', () => insertEmoji(emoji));
+        grid.appendChild(btn);
+      });
+      wrap.appendChild(grid);
+      body.appendChild(wrap);
+    });
+  }
+
+  function insertEmoji(emoji: string): void {
+    const input = els.input;
+    if (!input) return;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    input.value = `${input.value.slice(0, start)}${emoji}${input.value.slice(end)}`;
+    input.focus();
+    input.selectionStart = input.selectionEnd = start + emoji.length;
+    updateSendButton();
+  }
+
+  function openPicker(tab: 'emoji' | 'stickers'): void {
+    if (!els.picker) return;
+    if (!els.picker.hidden && pickerTab === tab) {
+      closePicker();
+      return;
+    }
+    renderPicker(tab);
+    els.picker.hidden = false;
+  }
+
+  function closePicker(): void {
+    if (els.picker) els.picker.hidden = true;
+  }
+
+  /* ── Botón enviar/mic ── */
+  const MIC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10v1a7 7 0 0 0 14 0v-1"></path><path d="M12 18v4"></path></svg>';
+  const SEND_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>';
+  const STOP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
+
+  function updateSendButton(): void {
+    if (!els.send) return;
+    if (recordingNow()) {
+      els.send.innerHTML = STOP_ICON;
+      els.send.setAttribute('aria-label', 'Enviar audio');
+      els.send.classList.add('ms-send--recording');
+      return;
+    }
+    els.send.classList.remove('ms-send--recording');
+    const hasText = Boolean((els.input?.value || '').trim());
+    els.send.innerHTML = hasText ? SEND_ICON : MIC_ICON;
+    els.send.setAttribute('aria-label', hasText ? 'Enviar' : 'Grabar audio');
+  }
+
+  els.form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!activeId || !meId) return;
+
+    if (recordingNow()) {
+      stopRecording(true);
+      return;
+    }
+
+    const text = (els.input?.value || '').trim();
+    if (!text) {
+      void startRecording();
+      return;
+    }
+
+    if (els.input) els.input.value = '';
+    updateSendButton();
+    closePicker();
+    await sendText(text);
   });
 
   /* ── Nuevo mensaje ── */
   async function openNewDialog(): Promise<void> {
     if (!els.dialog) return;
+    closePicker();
     if (els.hint) els.hint.hidden = true;
     if (els.userSearch) els.userSearch.value = '';
     els.dialog.returnValue = '';
@@ -1634,13 +2422,59 @@ import Layout from '../layouts/Layout.astro';
     void openNewDialog();
   });
   els.emoji?.addEventListener('click', () => {
-    const input = els.input;
-    if (!input) return;
-    const start = input.selectionStart ?? input.value.length;
-    const end = input.selectionEnd ?? input.value.length;
-    input.value = `${input.value.slice(0, start)}😊${input.value.slice(end)}`;
-    input.focus();
-    input.selectionStart = input.selectionEnd = start + 2;
+    openPicker('emoji');
+  });
+  els.stickerBtn?.addEventListener('click', () => {
+    openPicker('stickers');
+  });
+  document.querySelectorAll<HTMLButtonElement>('.ms-picker-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      renderPicker(tab.dataset.pickerTab === 'stickers' ? 'stickers' : 'emoji');
+    });
+  });
+  document.addEventListener('click', (event) => {
+    if (!els.picker || els.picker.hidden) return;
+    const target = event.target as Node;
+    if (els.picker.contains(target) || els.emoji?.contains(target) || els.stickerBtn?.contains(target)) return;
+    closePicker();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closePicker();
+  });
+  els.input?.addEventListener('input', () => {
+    updateSendButton();
+  });
+  els.recCancel?.addEventListener('click', () => {
+    stopRecording(false);
+  });
+  els.noteClose?.addEventListener('click', () => {
+    els.noteDialog?.close();
+  });
+  els.noteForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const text = (els.noteInput?.value || '').trim();
+    if (!text) {
+      showToast('Escribe una respuesta.', { type: 'error' });
+      return;
+    }
+    const note = pendingNote;
+    const peer = activePeer;
+    if (!peer || !activeId) {
+      els.noteDialog?.close();
+      return;
+    }
+    els.noteDialog?.close();
+    const result = await insertMessage(text, {
+      type: 'note_reply',
+      note,
+      note_owner_user_id: peer.id,
+    });
+    if (!result.ok) {
+      playUiSound('error');
+      showToast(result.error || 'No se pudo enviar la respuesta.', { type: 'error' });
+      return;
+    }
+    await refreshAfterSend();
   });
   els.dialogClose?.addEventListener('click', () => els.dialog?.close());
   els.userSearch?.addEventListener('input', renderCandidates);
@@ -1648,8 +2482,14 @@ import Layout from '../layouts/Layout.astro';
     els.app?.classList.remove('thread-open');
     activeId = null;
     activePeer = null;
+    statusToken += 1;
+    if (els.threadStatus) {
+      els.threadStatus.innerHTML = '';
+      els.threadStatus.hidden = true;
+    }
     if (els.threadView) els.threadView.hidden = true;
     if (els.threadEmpty) els.threadEmpty.hidden = false;
+    stopRecording(false);
     renderConversations();
     playUiSound('nav');
   });
@@ -1667,6 +2507,7 @@ import Layout from '../layouts/Layout.astro';
     if (els.guest) els.guest.hidden = true;
     if (els.app) els.app.hidden = false;
 
+    updateSendButton();
     await loadConversations();
 
     const params = new URLSearchParams(window.location.search);
@@ -1702,6 +2543,7 @@ import Layout from '../layouts/Layout.astro';
       if (document.visibilityState !== 'visible') return;
       void loadConversations(true);
       if (activeId) void loadMessages(activeId, true);
+      if (activeId && Date.now() - lastStatusAt > 60000) void loadPeerStatus();
     }, 5000);
   })();
 
