@@ -59,29 +59,29 @@ function ensureStyles(): void {
 }
 .sf-ring {
   position: relative; width: 68px; height: 68px; border-radius: 50%;
-  padding: 3px; background: linear-gradient(135deg, #0066FF 0%, #7DD3FC 100%);
+  padding: 4px; background: linear-gradient(135deg, #FF5C5C 0%, #FFD166 100%);
   display: flex; align-items: center; justify-content: center;
 }
 .sf-ring--close {
-  padding: 6px;
-  background: #7DD3FC;
-  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.45);
+  padding: 12px;
+  background: #E0F2FE;
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.55);
 }
 .sf-ring img {
   width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
-  border: 3px solid var(--bg, #000); display: block;
+  border: 2px solid var(--bg, #000); display: block;
 }
 .sf-ph {
   width: 100%; height: 100%; border-radius: 50%;
-  border: 3px solid var(--bg, #000); background: var(--bg-card, #111);
+  border: 2px solid var(--bg, #000); background: var(--bg-card, #111);
   display: flex; align-items: center; justify-content: center;
   color: var(--primary, #C98300); font-size: 13px; font-weight: 900;
 }
-.sf-ring--own { background: linear-gradient(135deg, #0066FF 0%, #7DD3FC 100%); }
+.sf-ring--own { background: linear-gradient(135deg, #FF5C5C 0%, #FFD166 100%); }
 .sf-ring--seen {
   background: rgba(255, 255, 255, 0.7);
 }
-.sf-ring--close.sf-ring--seen { background: #7DD3FC; opacity: 0.82; }
+.sf-ring--close.sf-ring--seen { background: #E0F2FE; opacity: 0.8; }
 [data-theme="light"] .sf-ring--seen {
   background: rgba(0, 0, 0, 0.3);
 }

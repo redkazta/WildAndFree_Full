@@ -25,39 +25,41 @@ SET note = NULL,
 WHERE note IS NOT NULL
    OR note_updated_at IS NOT NULL;
 
--- 3) Historias nuevas
-WITH seeds(username, texto, fondo, horas, solo_close) AS (
+-- 3) Historias nuevas (con imagen y caption)
+WITH seeds(username, texto, fondo, horas, solo_close, imagen) AS (
   VALUES
-    ('axelanistrox', 'Sesión nueva en el estudio 🎙️', 'linear-gradient(135deg,#C98300,#8A0303)', 4, FALSE),
-    ('axelanistrox', '¿Qué track quieren que suelte primero?', 'linear-gradient(135deg,#1a1a1a,#C98300)', 2, FALSE),
-    ('axelanistrox', 'Torreón de noche 🔥', 'linear-gradient(135deg,#8A0303,#1a1a1a)', 1, FALSE),
-    ('axelanistrox', 'Solo para mi close crew 🖤', 'linear-gradient(135deg,#0066FF,#7DD3FC)', 1, TRUE),
+    ('axelanistrox', 'Sesión nueva en el estudio 🎙️', 'linear-gradient(135deg,#C98300,#8A0303)', 4, FALSE, 'https://picsum.photos/seed/wg-axel-1/720/1280'),
+    ('axelanistrox', '¿Qué track quieren que suelte primero?', 'linear-gradient(135deg,#1a1a1a,#C98300)', 2, FALSE, 'https://picsum.photos/seed/wg-axel-2/720/1280'),
+    ('axelanistrox', 'Torreón de noche 🔥', 'linear-gradient(135deg,#8A0303,#1a1a1a)', 1, FALSE, 'https://picsum.photos/seed/wg-axel-3/720/1280'),
+    ('axelanistrox', 'Solo para mi close crew 🖤', 'linear-gradient(135deg,#0066FF,#7DD3FC)', 1, TRUE, 'https://picsum.photos/seed/wg-axel-4/720/1280'),
 
-    ('jangelcastanedap', 'En el booth con la crew', 'linear-gradient(135deg,#2b0a0a,#C98300)', 5, FALSE),
-    ('jangelcastanedap', 'Próximo drop en camino…', 'linear-gradient(135deg,#000000,#8A0303)', 3, FALSE),
-    ('jangelcastanedap', 'Gracias por el apoyo 🖤', 'linear-gradient(135deg,#1a1a1a,#3a3a3a)', 1, FALSE),
-    ('jangelcastanedap', 'Close friends, esto va para ustedes', 'linear-gradient(135deg,#0066FF,#7DD3FC)', 1, TRUE),
+    ('jangelcastanedap', 'En el booth con la crew', 'linear-gradient(135deg,#2b0a0a,#C98300)', 5, FALSE, 'https://picsum.photos/seed/wg-jangel-1/720/1280'),
+    ('jangelcastanedap', 'Próximo drop en camino…', 'linear-gradient(135deg,#000000,#8A0303)', 3, FALSE, 'https://picsum.photos/seed/wg-jangel-2/720/1280'),
+    ('jangelcastanedap', 'Gracias por el apoyo 🖤', 'linear-gradient(135deg,#1a1a1a,#3a3a3a)', 1, FALSE, 'https://picsum.photos/seed/wg-jangel-3/720/1280'),
+    ('jangelcastanedap', 'Close friends, esto va para ustedes', 'linear-gradient(135deg,#0066FF,#7DD3FC)', 1, TRUE, 'https://picsum.photos/seed/wg-jangel-4/720/1280'),
 
-    ('rulishergx', 'Ensayo general 🥊', 'linear-gradient(135deg,#8A0303,#000000)', 6, FALSE),
-    ('rulishergx', 'Nuevo beat, nuevo flow', 'linear-gradient(135deg,#C98300,#1a1a1a)', 4, FALSE),
-    ('rulishergx', 'Nos vemos en el show', 'linear-gradient(135deg,#3a0a0a,#C98300)', 2, FALSE),
+    ('rulishergx', 'Ensayo general 🥊', 'linear-gradient(135deg,#8A0303,#000000)', 6, FALSE, 'https://picsum.photos/seed/wg-rulis-1/720/1280'),
+    ('rulishergx', 'Nuevo beat, nuevo flow', 'linear-gradient(135deg,#C98300,#1a1a1a)', 4, FALSE, 'https://picsum.photos/seed/wg-rulis-2/720/1280'),
+    ('rulishergx', 'Nos vemos en el show', 'linear-gradient(135deg,#3a0a0a,#C98300)', 2, FALSE, 'https://picsum.photos/seed/wg-rulis-3/720/1280'),
 
-    ('redkazta', 'Wild Gvng HQ 📍', 'linear-gradient(135deg,#000000,#C98300)', 7, FALSE),
-    ('redkazta', 'Se viene algo grande…', 'linear-gradient(135deg,#8A0303,#000000)', 5, FALSE),
-    ('redkazta', 'Crew, manténganse activos', 'linear-gradient(135deg,#1a1a1a,#5a2a00)', 3, FALSE),
-    ('redkazta', 'Behind the scenes para close friends 👀', 'linear-gradient(135deg,#0066FF,#7DD3FC)', 2, TRUE),
+    ('redkazta', 'Wild Gvng HQ 📍', 'linear-gradient(135deg,#000000,#C98300)', 7, FALSE, 'https://picsum.photos/seed/wg-red-1/720/1280'),
+    ('redkazta', 'Se viene algo grande…', 'linear-gradient(135deg,#8A0303,#000000)', 5, FALSE, 'https://picsum.photos/seed/wg-red-2/720/1280'),
+    ('redkazta', 'Crew, manténganse activos', 'linear-gradient(135deg,#1a1a1a,#5a2a00)', 3, FALSE, 'https://picsum.photos/seed/wg-red-3/720/1280'),
+    ('redkazta', 'Behind the scenes para close friends 👀', 'linear-gradient(135deg,#0066FF,#7DD3FC)', 2, TRUE, 'https://picsum.photos/seed/wg-red-4/720/1280'),
 
-    ('admin', 'Anuncio de la crew', 'linear-gradient(135deg,#000000,#8A0303)', 8, FALSE),
-    ('admin', 'Nuevas fechas pronto 🗓️', 'linear-gradient(135deg,#2b0a0a,#C98300)', 6, FALSE),
-    ('admin', 'Bienvenidos a Wild Gvng', 'linear-gradient(135deg,#1a1a1a,#C98300)', 4, FALSE),
+    ('admin', 'Anuncio de la crew', 'linear-gradient(135deg,#000000,#8A0303)', 8, FALSE, 'https://picsum.photos/seed/wg-admin-1/720/1280'),
+    ('admin', 'Nuevas fechas pronto 🗓️', 'linear-gradient(135deg,#2b0a0a,#C98300)', 6, FALSE, 'https://picsum.photos/seed/wg-admin-2/720/1280'),
+    ('admin', 'Bienvenidos a Wild Gvng', 'linear-gradient(135deg,#1a1a1a,#C98300)', 4, FALSE, 'https://picsum.photos/seed/wg-admin-3/720/1280'),
 
-    ('angel', 'Esperando el próximo drop 👀', 'linear-gradient(135deg,#1a1a1a,#8A0303)', 3, FALSE),
-    ('angel', 'Ya listo para el show', 'linear-gradient(135deg,#C98300,#1a1a1a)', 1, FALSE)
+    ('angel', 'Esperando el próximo drop 👀', 'linear-gradient(135deg,#1a1a1a,#8A0303)', 3, FALSE, 'https://picsum.photos/seed/wg-angel-1/720/1280'),
+    ('angel', 'Ya listo para el show', 'linear-gradient(135deg,#C98300,#1a1a1a)', 1, FALSE, 'https://picsum.photos/seed/wg-angel-2/720/1280')
 )
-INSERT INTO public.stories (user_id, text_content, background, created_at, expires_at, close_friends_only)
+INSERT INTO public.stories (user_id, media_url, caption, text_content, background, created_at, expires_at, close_friends_only)
 SELECT
   p.id,
+  s.imagen,
   s.texto,
+  NULL,
   s.fondo,
   NOW() - (s.horas || ' hours')::interval,
   NOW() - (s.horas || ' hours')::interval + INTERVAL '24 hours',
@@ -80,6 +82,15 @@ SET note = n.texto,
     note_updated_at = NOW()
 FROM fresh_notes n
 WHERE p.username = n.username;
+
+-- 5) Avatares de ejemplo para perfiles sin foto
+UPDATE public.profiles p
+SET avatar_url = 'https://i.pravatar.cc/200?u=' || p.username
+WHERE p.username IN (
+  'axelanistrox', 'jangelcastanedap', 'rulishergx',
+  'redkazta', 'admin', 'angel'
+)
+  AND (p.avatar_url IS NULL OR btrim(p.avatar_url) = '');
 
 COMMIT;
 

@@ -990,17 +990,18 @@ import Layout from '../layouts/Layout.astro';
   /* ── Anillo de historias en avatares ── */
   .ms-av-ring {
     display: inline-flex; align-items: center; justify-content: center;
-    padding: 2px; border-radius: 50%; flex-shrink: 0;
-    background: linear-gradient(135deg, #0066FF 0%, #7DD3FC 100%);
+    padding: 4px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, #FF5C5C 0%, #FFD166 100%);
   }
   .ms-av-ring > .ms-av,
   .ms-av-ring > .ms-peer-avatar { border: 2px solid var(--bg); }
   .ms-av-ring--close {
-    padding: 4px; background: #7DD3FC;
-    box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.45);
+    padding: 12px; background: #E0F2FE;
+    box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.55);
   }
+  .ms-av-ring--close > .ms-peer-avatar { width: 32px; height: 32px; }
   .ms-av-ring--seen { background: rgba(255, 255, 255, 0.35); }
-  .ms-av-ring--close.ms-av-ring--seen { background: #7DD3FC; opacity: 0.82; }
+  .ms-av-ring--close.ms-av-ring--seen { background: #E0F2FE; opacity: 0.8; }
 
   @media (max-width: 800px) {
     .ms-picker { left: 6px; right: 6px; bottom: calc(100% + 6px); }
