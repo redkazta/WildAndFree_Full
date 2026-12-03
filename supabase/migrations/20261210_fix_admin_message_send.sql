@@ -27,6 +27,9 @@ AS $$
   );
 $$;
 
+REVOKE ALL ON FUNCTION public.conversation_has_admin(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.conversation_has_admin(UUID) TO authenticated;
+
 DROP POLICY IF EXISTS "Members send messages" ON public.messages;
 CREATE POLICY "Members send messages" ON public.messages
   FOR INSERT TO authenticated
