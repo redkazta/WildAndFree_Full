@@ -178,6 +178,7 @@ const followingCount = artist?.following ?? 0;
 
       <div class="ig-info">
         <div class="ig-top">
+          <span id="ig-close-star" class="wg-close-star ig-close-star" role="img" aria-label="Te tiene en close friends" title="Te tiene en close friends" hidden>★</span>
           <h1 class="ig-username">{artist.slug}</h1>
           <span id="ig-verified" class="ap-header-verified" title="Cuenta verificada" hidden={!isVerified}>✓</span>
         </div>
@@ -902,7 +903,8 @@ const followingCount = artist?.following ?? 0;
     flex-direction: column;
     align-items: stretch;
   }
-  .ig-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ig-top { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ig-close-star { position: absolute; top: -14px; left: 1px; width: 16px; height: 16px; font-size: 11px; }
   .ig-username {
     margin: 0; font-size: 1.7rem; font-weight: 900;
     letter-spacing: -0.02em; color: var(--text);
@@ -1487,6 +1489,7 @@ const followingCount = artist?.following ?? 0;
   import { initHighlights } from '../../lib/highlights';
   import { playUiSound } from '../../lib/reaction-sounds';
   import { showToast } from '../../lib/toast';
+  import { ensureCloseStarStyles, getCloseFriendOwnerIds, ownsCloseStar } from '../../lib/close-friends';
   import { renderMentions } from '../../lib/mentions';
   import { postPublicPath } from '../../lib/slug';
   import { getUserTags } from '../../lib/tags-gateway.js';
@@ -1501,6 +1504,15 @@ const followingCount = artist?.following ?? 0;
     let profileOwnerRole = (root?.dataset.artistRole || 'fan').toLowerCase();
     const profileOwnerId = root?.dataset.artistId;
     let canReceiveInteractions = !['admin', 'owner'].includes(profileOwnerRole);
+
+    // Estrellita azul: el dueño del perfil te tiene en sus close friends.
+    ensureCloseStarStyles();
+    if (currentUserId && profileOwnerId && currentUserId !== profileOwnerId) {
+      void getCloseFriendOwnerIds(currentUserId).then((owners) => {
+        const star = document.getElementById('ig-close-star');
+        if (star) star.hidden = !ownsCloseStar(owners, profileOwnerId);
+      });
+    }
 
     // ── WALLET (Wild Tokens) ──
     const wtChip = document.getElementById('wt-chip');

@@ -156,7 +156,8 @@ function ensureStyles(): void {
 }
 .ig-avatar-wrap--story::before {
   content: ''; position: absolute; inset: -5px; border-radius: 50%;
-  background: linear-gradient(135deg, #FF5C5C 0%, #FFD166 100%);
+  background: linear-gradient(140deg, #FF5C5C 0%, #FFD166 55%, #C98300 100%);
+  box-shadow: 0 6px 18px rgba(201, 131, 0, .25);
   z-index: 0;
 }
 .ig-avatar-wrap--story .ig-avatar {
@@ -164,27 +165,15 @@ function ensureStyles(): void {
   border-color: var(--bg);
   box-shadow: none;
 }
-.ig-avatar-wrap--story.ig-avatar-wrap--story-close::before {
-  background: #E0F2FE !important;
-  inset: -15px !important;
-  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.55);
-}
 .ig-avatar-wrap--story.ig-avatar-wrap--story-seen::before {
   background: rgba(255, 255, 255, 0.7);
-}
-.ig-avatar-wrap--story.ig-avatar-wrap--story-close.ig-avatar-wrap--story-seen::before {
-  background: #E0F2FE !important;
-  opacity: 0.8;
+  box-shadow: none;
 }
 [data-theme="light"] .ig-avatar-wrap--story.ig-avatar-wrap--story-seen::before {
   background: rgba(0, 0, 0, 0.3);
 }
-[data-theme="light"] .ig-avatar-wrap--story.ig-avatar-wrap--story-close.ig-avatar-wrap--story-seen::before {
-  background: #E0F2FE;
-}
 @media (max-width: 768px) {
   .ig-avatar-wrap--story::before { inset: -3px; }
-  .ig-avatar-wrap--story.ig-avatar-wrap--story-close::before { inset: -9px !important; }
 }
 @media (max-width: 600px) {
   .wg-hl-viewer-stage { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; }
@@ -674,10 +663,9 @@ function applyStoryRing(): void {
   if (!avatarEl) return;
   const wrap = avatarEl.closest('.ig-avatar-wrap') as HTMLElement | null;
   const hasStories = activeStories.length > 0;
-  const closeOnly = activeStories.some((story) => Boolean((story as any).close_friends_only));
   wrap?.classList.toggle('ig-avatar-wrap--story', hasStories);
-  wrap?.classList.toggle('ig-avatar-wrap--story-close', hasStories && closeOnly);
   wrap?.classList.toggle('ig-avatar-wrap--story-seen', hasStories && activeStoriesSeen);
+  wrap?.classList.remove('ig-avatar-wrap--story-close');
   avatarEl.title = hasStories ? 'Ver historias' : '';
   avatarEl.style.cursor = hasStories ? 'pointer' : '';
 }

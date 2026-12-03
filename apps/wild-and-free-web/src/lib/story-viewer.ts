@@ -10,6 +10,7 @@ import {
   storyNotificationsSupported,
 } from './story-notifications';
 import { markStorySeenLocal } from './story-seen';
+import { ensureCloseStarStyles, getCloseFriendOwnerIds, ownsCloseStar } from './close-friends';
 
 export type StoryItem = {
   id: string;
@@ -69,6 +70,7 @@ let likeChannelStoryId: string | null = null;
 const viewersCache = new Map<string, { at: number; viewers: any[] }>();
 const mediaAspectCache = new Map<string, number>();
 let currentMediaAspect = 9 / 16;
+let closeOwners = new Set<string>();
 
 function esc(value: string): string {
   return String(value || '')
@@ -104,20 +106,12 @@ function ensureStyles(): void {
   const style = document.createElement('style');
   style.id = STYLE_ID;
   style.textContent = `
-.sv-root { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.94); }
+.sv-root { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 24%, rgba(30, 22, 8, .9), rgba(0, 0, 0, .97) 72%); backdrop-filter: blur(6px); }
 .sv-root[hidden], .sv-sheet[hidden], .sv-share-menu[hidden] { display: none !important; }
 .sv-stage {
   position: relative; width: min(430px, 100vw); height: min(100dvh, 900px);
-  background: #000; overflow: hidden; border-radius: 14px; touch-action: pan-y;
-}
-.sv-stage--close::after {
-  content: '';
-  position: absolute; inset: 0;
-  border: 6px solid #E0F2FE;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.65);
-  pointer-events: none;
-  z-index: 30;
+  background: #050505; overflow: hidden; border-radius: 16px; touch-action: pan-y;
+  box-shadow: 0 26px 80px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .06);
 }
 .sv-media { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .sv-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -127,8 +121,8 @@ function ensureStyles(): void {
   font-weight: 800; line-height: 1.35; color: #fff; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .sv-progress { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 4px; z-index: 7; }
-.sv-progress span { flex: 1; height: 2.5px; border-radius: 2px; background: rgba(255,255,255,.3); overflow: hidden; }
-.sv-progress span::after { content: ''; display: block; height: 100%; width: 0; background: #fff; }
+.sv-progress span { flex: 1; height: 3px; border-radius: 999px; background: rgba(255,255,255,.22); overflow: hidden; }
+.sv-progress span::after { content: ''; display: block; height: 100%; width: 0; background: linear-gradient(90deg, #FFD166, #fff); box-shadow: 0 0 8px rgba(255,255,255,.55); }
 .sv-progress span.sv-done::after { width: 100%; }
 .sv-progress span.sv-run::after { animation: svBar 15s linear forwards; }
 .sv-progress span.sv-paused::after { animation-play-state: paused; }
@@ -136,17 +130,19 @@ function ensureStyles(): void {
 .sv-top {
   position: absolute; top: 0; left: 0; right: 0; z-index: 8;
   display: flex; align-items: center; gap: 9px;
-  padding: calc(22px + env(safe-area-inset-top)) 12px 12px;
-  background: linear-gradient(to bottom, rgba(0,0,0,.72), transparent);
+  padding: calc(22px + env(safe-area-inset-top)) 12px 16px;
+  background: linear-gradient(to bottom, rgba(0,0,0,.82), rgba(0,0,0,.3) 62%, transparent);
 }
 .sv-avatar {
   width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
   background: var(--bg-card, #111) center/cover no-repeat;
-  border: 2px solid rgba(255,255,255,.8);
+  border: 2px solid rgba(255,255,255,.9);
+  box-shadow: 0 0 0 3px rgba(201, 131, 0, .22);
   display: flex; align-items: center; justify-content: center;
   color: var(--primary, #C98300); font-size: 10px; font-weight: 900;
 }
 .sv-user { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sv-user .wg-close-star { width: 14px; height: 14px; font-size: 9px; margin-bottom: 1px; }
 .sv-user strong, .sv-user a { color: #fff; font-size: 12px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
 .sv-user a { cursor: pointer; }
 .sv-user a:hover, .sv-user a:focus-visible { text-decoration: underline; outline: none; }
@@ -178,8 +174,8 @@ function ensureStyles(): void {
   position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 9;
   width: min(100%, 620px);
   display: flex; flex-direction: column; gap: 8px;
-  padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, rgba(0,0,0,.8), transparent);
+  padding: 14px 12px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgba(0,0,0,.9), rgba(0,0,0,.42) 55%, transparent);
 }
 .sv-reply { display: flex; align-items: center; gap: 8px; }
 .sv-reply[hidden] { display: none !important; }
@@ -198,9 +194,11 @@ function ensureStyles(): void {
 .sv-action {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 8px 12px; border-radius: 999px; border: none;
-  background: rgba(255,255,255,.14); color: #fff;
+  background: rgba(255,255,255,.12); color: #fff;
   font: inherit; font-size: 11px; font-weight: 800; cursor: pointer;
+  transition: background .15s ease, transform .15s ease;
 }
+.sv-action:hover { background: rgba(255,255,255,.2); transform: translateY(-1px); }
 .sv-action[hidden] { display: none !important; }
 .sv-action.sv-liked { background: #ff3040; color: #fff; }
 .sv-action.sv-like-static { pointer-events: none; opacity: .85; }
@@ -272,6 +270,7 @@ function ensureViewer(): Refs {
   if (refs && root && document.body.contains(root)) return refs;
 
   ensureStyles();
+  ensureCloseStarStyles();
 
   root = document.createElement('div');
   root.className = 'sv-root';
@@ -286,6 +285,7 @@ function ensureViewer(): Refs {
       <div class="sv-top" data-sv-top>
         <div class="sv-avatar" data-sv-avatar></div>
         <div class="sv-user">
+          <span class="wg-close-star sv-close-star" data-sv-close-star role="img" aria-label="Te tiene en close friends" title="Te tiene en close friends" hidden>★</span>
           <a data-sv-name href="#"></a>
           <span data-sv-time></span>
         </div>
@@ -342,6 +342,7 @@ function ensureViewer(): Refs {
     img: $('[data-sv-img]'),
     text: $('[data-sv-text]'),
     avatar: $('[data-sv-avatar]'),
+    star: $('[data-sv-close-star]'),
     name: $('[data-sv-name]'),
     time: $('[data-sv-time]'),
     date: $('[data-sv-date]'),
@@ -482,6 +483,7 @@ export async function openStoryViewer(nextGroup: StoryGroup, options: ViewerOpti
 
   const { data } = await supabase.auth.getSession();
   meId = data?.session?.user?.id || null;
+  closeOwners = meId ? await getCloseFriendOwnerIds(meId) : new Set<string>();
 
   group = {
     ...nextGroup,
@@ -552,13 +554,13 @@ async function renderStory(): Promise<void> {
   const token = ++renderToken;
 
   const isOwn = Boolean(meId && meId === group.user.id);
-  const groupHasClose = group.stories.some((item) => Boolean(item.close_friends_only));
-  r.stage.classList.toggle('sv-stage--close', groupHasClose);
+  const isCloseOwner = !isOwn && ownsCloseStar(closeOwners, group.user.id);
   const ownerName = group.user.nombre || group.user.username || 'Wild Member';
   const username = group.user.username ? `@${group.user.username}` : ownerName;
 
   r.avatar.style.backgroundImage = group.user.avatar_url ? `url("${group.user.avatar_url}")` : '';
   r.avatar.textContent = group.user.avatar_url ? '' : ownerName.slice(0, 2).toUpperCase();
+  r.star.hidden = !isCloseOwner;
 
   const nameEl = r.name as HTMLAnchorElement;
   nameEl.textContent = username;
@@ -864,7 +866,8 @@ async function openMessagePicker(): Promise<void> {
       </span>
     </button>`).join('');
 
-  refs.pickerList.querySelectorAll<HTMLElement>('[data-send-to]').forEach((btn) => {
+  const pickerList = refs.pickerList as HTMLElement;
+  pickerList.querySelectorAll<HTMLElement>('[data-send-to]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetId = btn.dataset.sendTo || '';
       const targetName = users.find((u) => u.id === targetId)?.nombre || 'usuario';
@@ -1039,7 +1042,8 @@ function renderViewersList(viewers: any[]): void {
 
 function updateViewersTimes(): void {
   if (!refs) return;
-  refs.viewersList.querySelectorAll<HTMLElement>('[data-sv-viewed-at]').forEach((el) => {
+  const viewersList = refs.viewersList as HTMLElement;
+  viewersList.querySelectorAll<HTMLElement>('[data-sv-viewed-at]').forEach((el) => {
     const iso = el.dataset.svViewedAt;
     if (iso) el.textContent = formatViewedAt(iso);
   });

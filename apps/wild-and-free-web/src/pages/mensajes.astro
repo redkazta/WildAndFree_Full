@@ -59,6 +59,7 @@ import Layout from '../layouts/Layout.astro';
             <a class="ms-peer" id="ms-peer" href="#">
               <span class="ms-peer-avatar" id="ms-peer-avatar"></span>
               <span class="ms-peer-text">
+                <span class="wg-close-star ms-peer-star" id="ms-peer-star" role="img" aria-label="Te tiene en close friends" title="Te tiene en close friends" hidden>★</span>
                 <span class="ms-peer-name" id="ms-peer-name"></span>
                 <span class="ms-peer-sub" id="ms-peer-sub"></span>
               </span>
@@ -333,6 +334,8 @@ import Layout from '../layouts/Layout.astro';
     font-size: 13px; font-weight: 700;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
+  .ms-name-wrap { position: relative; display: inline-flex; min-width: 0; }
+  .ms-name-wrap .wg-close-star { position: absolute; left: 0; top: -10px; width: 13px; height: 13px; font-size: 8px; }
   .ms-conv-prev {
     font-size: 12px; color: var(--text-muted);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -434,6 +437,8 @@ import Layout from '../layouts/Layout.astro';
     font-size: 13px; font-weight: 700;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
+  .ms-peer-text { position: relative; display: flex; flex-direction: column; min-width: 0; }
+  .ms-peer-star { position: absolute; left: 0; top: -12px; width: 14px; height: 14px; font-size: 9px; }
   .ms-messages {
     flex: 1;
     overflow-y: auto;
@@ -683,9 +688,6 @@ import Layout from '../layouts/Layout.astro';
     flex-direction: column;
     gap: 7px;
     min-width: 180px;
-  }
-  .ms-msg--story-close {
-    box-shadow: inset 0 0 0 2px #E0F2FE;
   }
   .ms-story-label {
     font-size: 9px;
@@ -1040,13 +1042,7 @@ import Layout from '../layouts/Layout.astro';
   }
   .ms-av-ring > .ms-av,
   .ms-av-ring > .ms-peer-avatar { border: 2px solid var(--bg); }
-  .ms-av-ring--close {
-    padding: 12px !important; background: #E0F2FE !important;
-    box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.55);
-  }
-  .ms-av-ring--close > .ms-peer-avatar { width: 32px; height: 32px; }
   .ms-av-ring--seen { background: rgba(255, 255, 255, 0.35); }
-  .ms-av-ring--close.ms-av-ring--seen { background: #E0F2FE !important; opacity: 0.8; }
 
   @media (max-width: 800px) {
     .ms-picker { left: 6px; right: 6px; bottom: calc(100% + 6px); }
@@ -1059,6 +1055,7 @@ import Layout from '../layouts/Layout.astro';
   import { openStoryViewer } from '../lib/story-viewer';
   import { playUiSound } from '../lib/reaction-sounds';
   import { showToast } from '../lib/toast';
+  import { createCloseStar, ensureCloseStarStyles, getCloseFriendOwnerIds, ownsCloseStar } from '../lib/close-friends';
 
   type Peer = {
     id: string;
@@ -1150,6 +1147,7 @@ import Layout from '../layouts/Layout.astro';
     back: $<HTMLButtonElement>('ms-back'),
     peer: $<HTMLAnchorElement>('ms-peer'),
     peerAvatar: $('ms-peer-avatar'),
+    peerStar: $('ms-peer-star'),
     peerName: $('ms-peer-name'),
     peerSub: $('ms-peer-sub'),
     messages: $('ms-messages'),
@@ -1181,6 +1179,7 @@ import Layout from '../layouts/Layout.astro';
   };
 
   let meId: string | null = null;
+  let closeOwners = new Set<string>();
   let conversations: Conversation[] = [];
   let activeId: string | null = null;
   let activePeer: Peer | null = null;
@@ -1300,7 +1299,7 @@ import Layout from '../layouts/Layout.astro';
     if (!ring) return holder;
 
     const wrap = document.createElement('span');
-    wrap.className = `ms-av-ring${ring.close ? ' ms-av-ring--close' : ''}${ring.seen ? ' ms-av-ring--seen' : ''}`;
+    wrap.className = `ms-av-ring${ring.seen ? ' ms-av-ring--seen' : ''}`;
     wrap.appendChild(holder);
     return wrap;
   }
@@ -1326,6 +1325,18 @@ import Layout from '../layouts/Layout.astro';
       cell.appendChild(bubble);
     }
     return cell;
+  }
+
+  function nameWithStar(text: string, userId?: string | null): HTMLElement {
+    const strong = document.createElement('strong');
+    strong.textContent = text;
+    if (!ownsCloseStar(closeOwners, userId)) return strong;
+
+    const wrap = document.createElement('span');
+    wrap.className = 'ms-name-wrap';
+    wrap.appendChild(strong);
+    wrap.appendChild(createCloseStar('ms-name-star'));
+    return wrap;
   }
 
   /* ── Anillos de historias ── */
@@ -1534,8 +1545,7 @@ import Layout from '../layouts/Layout.astro';
 
       const body = document.createElement('span');
       body.className = 'ms-conv-body';
-      const name = document.createElement('strong');
-      name.textContent = c.peer?.nombre || c.peer?.username || 'Usuario';
+      const name = nameWithStar(c.peer?.nombre || c.peer?.username || 'Usuario', c.peer?.id);
       const preview = document.createElement('span');
       preview.className = 'ms-conv-prev';
       preview.textContent = c.last?.content || 'Solicitud de mensaje';
@@ -1634,8 +1644,7 @@ import Layout from '../layouts/Layout.astro';
 
       const top = document.createElement('span');
       top.className = 'ms-conv-top';
-      const name = document.createElement('strong');
-      name.textContent = c.peer?.nombre || c.peer?.username || 'Usuario';
+      const name = nameWithStar(c.peer?.nombre || c.peer?.username || 'Usuario', c.peer?.id);
       top.appendChild(name);
 
       if (c.request_status === 'pending') {
@@ -1861,6 +1870,9 @@ import Layout from '../layouts/Layout.astro';
     if (els.peerName) {
       els.peerName.textContent = activePeer?.nombre || activePeer?.username || 'Usuario';
     }
+    if (els.peerStar) {
+      els.peerStar.hidden = !ownsCloseStar(closeOwners, activePeer?.id);
+    }
     if (els.peerSub) {
       els.peerSub.textContent = activePeer?.username ? `@${activePeer.username}` : '';
     }
@@ -1901,7 +1913,7 @@ import Layout from '../layouts/Layout.astro';
       return;
     }
     if (!hasWrapper || !ring) return;
-    els.peerAvatar.className = `ms-av-ring${ring.close ? ' ms-av-ring--close' : ''}${ring.seen ? ' ms-av-ring--seen' : ''}`;
+    els.peerAvatar.className = `ms-av-ring${ring.seen ? ' ms-av-ring--seen' : ''}`;
     els.peerAvatar.title = 'Ver historias';
     els.peerAvatar.style.cursor = 'pointer';
   }
@@ -2743,6 +2755,9 @@ import Layout from '../layouts/Layout.astro';
 
     if (els.guest) els.guest.hidden = true;
     if (els.app) els.app.hidden = false;
+
+    ensureCloseStarStyles();
+    closeOwners = await getCloseFriendOwnerIds(meId);
 
     updateSendButton();
     void loadShop();

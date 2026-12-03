@@ -10,12 +10,14 @@ import {
   storyNotificationsSupported,
 } from './story-notifications';
 import { getSeenStoryIdsLocal } from './story-seen';
+import { closeStarMarkup, ensureCloseStarStyles, getCloseFriendOwnerIds } from './close-friends';
 
 const STYLE_ID = 'wg-story-feed-style';
 const PROFILE_FIELDS = 'id, username, nombre, avatar_url';
 
 let rootEl: HTMLElement | null = null;
 let groups: StoryGroup[] = [];
+let closeOwners = new Set<string>();
 
 function esc(value: string): string {
   return String(value || '')
@@ -33,14 +35,19 @@ function ensureStyles(): void {
 .sf[hidden] { display: none !important; }
 .sf-head {
   display: flex; align-items: center; justify-content: space-between;
-  border-bottom: 1px solid var(--border); padding-bottom: 3px; margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-faint, var(--border)); padding-bottom: 7px; margin-bottom: 12px;
 }
 .sf-head h2 {
   margin: 0; font-size: 10px; font-weight: 900; letter-spacing: .3em;
-  text-transform: uppercase; color: var(--text-muted);
+  text-transform: uppercase; color: var(--text-secondary, var(--text-muted));
 }
 .sf-head-right { display: flex; align-items: center; gap: 8px; }
-.sf-head span { font-size: 8px; color: var(--primary); font-weight: 900; }
+.sf-head span {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 6px; border-radius: 999px;
+  background: color-mix(in srgb, var(--primary, #C98300) 16%, transparent);
+  font-size: 9px; color: var(--primary, #C98300); font-weight: 900;
+}
 .sf-bell {
   border: none; background: none; padding: 2px; cursor: pointer;
   font-size: 13px; line-height: 1; font-family: inherit;
@@ -57,16 +64,19 @@ function ensureStyles(): void {
   padding: 0; border: none; background: none; color: inherit;
   font: inherit; cursor: pointer;
 }
+.sf-avatar { position: relative; display: flex; }
 .sf-ring {
   position: relative; width: 68px; height: 68px; border-radius: 50%;
-  padding: 4px; background: linear-gradient(135deg, #FF5C5C 0%, #FFD166 100%);
+  padding: 3px; background: linear-gradient(140deg, #FF5C5C 0%, #FFD166 55%, #C98300 100%);
   display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 16px rgba(201, 131, 0, .18);
+  transition: transform .18s ease, box-shadow .18s ease;
 }
-.sf-ring--close {
-  padding: 12px !important;
-  background: #E0F2FE !important;
-  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.55);
+.sf-avatar .wg-close-star {
+  position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%);
+  z-index: 3; width: 16px; height: 16px; font-size: 11px;
 }
+.sf-item:hover .sf-ring { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(201, 131, 0, .28); }
 .sf-ring img {
   width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
   border: 2px solid var(--bg, #000); display: block;
@@ -81,7 +91,6 @@ function ensureStyles(): void {
 .sf-ring--seen {
   background: rgba(255, 255, 255, 0.7);
 }
-.sf-ring--close.sf-ring--seen { background: #E0F2FE !important; opacity: 0.8; }
 [data-theme="light"] .sf-ring--seen {
   background: rgba(0, 0, 0, 0.3);
 }
@@ -136,7 +145,7 @@ function ensureStyles(): void {
 .sf--wide .sf-ring {
   width: 72px; height: 72px;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 20px rgba(201, 131, 0, .22);
 }
 .sf--wide .sf-item:hover .sf-ring { transform: translateY(-2px) scale(1.03); }
 .sf--wide .sf-item:active .sf-ring { transform: scale(0.97); }
@@ -285,16 +294,17 @@ function renderShelf(meId: string): void {
           const isOwn = user.id === meId;
           const label = isOwn ? 'Tu historia' : (user.username ? `@${user.username}` : (user.nombre || 'Crew'));
           const count = group.stories.length;
-          const ringClass = group.closeOnly
-            ? `sf-ring--close${group.hasUnseen ? '' : ' sf-ring--seen'}`
-            : (isOwn ? 'sf-ring--own' : (group.hasUnseen ? '' : 'sf-ring--seen'));
+          const ringClass = isOwn ? 'sf-ring--own' : (group.hasUnseen ? '' : 'sf-ring--seen');
           return `
             <button type="button" class="sf-item" role="listitem" data-story-user="${esc(user.id)}" aria-label="Ver historias de ${esc(label)}">
-              <span class="sf-ring ${ringClass}">
-                ${user.avatar_url
-                  ? `<img src="${esc(user.avatar_url)}" alt="" loading="lazy" />`
-                  : `<span class="sf-ph">${esc((user.nombre || user.username || '?').slice(0, 2).toUpperCase())}</span>`}
-                ${count > 1 ? `<span class="sf-count">${count}</span>` : ''}
+              <span class="sf-avatar">
+                <span class="sf-ring ${ringClass}">
+                  ${user.avatar_url
+                    ? `<img src="${esc(user.avatar_url)}" alt="" loading="lazy" />`
+                    : `<span class="sf-ph">${esc((user.nombre || user.username || '?').slice(0, 2).toUpperCase())}</span>`}
+                  ${count > 1 ? `<span class="sf-count">${count}</span>` : ''}
+                </span>
+                ${closeStarMarkup(closeOwners, isOwn ? null : user.id, 'sf-close-star')}
               </span>
               <span class="sf-name">${esc(label)}</span>
             </button>`;
@@ -320,7 +330,7 @@ function getProfileDirectory(): any[] {
 async function loadAndRender(meId: string | null): Promise<void> {
   if (!rootEl) return;
 
-  const [{ data: profiles }, allStories, followsRes, closeFriendsRes] = await Promise.all([
+  const [{ data: profiles }, allStories, followsRes, owners] = await Promise.all([
     supabase
       .from('profiles')
       .select(PROFILE_FIELDS)
@@ -330,26 +340,21 @@ async function loadAndRender(meId: string | null): Promise<void> {
     meId
       ? supabase.from('follows').select('following_id').eq('follower_id', meId).limit(500)
       : Promise.resolve({ data: [] as any[] }),
-    meId
-      ? supabase.from('close_friends').select('owner_id').eq('friend_id', meId).limit(500)
-      : Promise.resolve({ data: [] as any[] }),
+    meId ? getCloseFriendOwnerIds(meId) : Promise.resolve(new Set<string>()),
   ]);
+
+  closeOwners = owners instanceof Set ? owners : new Set<string>();
 
   const followedIds = new Set<string>();
   ((followsRes as any)?.data || []).forEach((row: any) => {
     if (row?.following_id) followedIds.add(row.following_id);
   });
 
-  const closeOwnerIds = new Set<string>();
-  ((closeFriendsRes as any)?.data || []).forEach((row: any) => {
-    if (row?.owner_id) closeOwnerIds.add(row.owner_id);
-  });
-
   // Con sesión: historias de la gente que sigues + las tuyas.
   // Si no hay seguidas (o no hay sesión), se muestra toda la crew activa.
   let stories = allStories;
   if (meId) {
-    const allowed = new Set<string>([meId, ...followedIds, ...closeOwnerIds]);
+    const allowed = new Set<string>([meId, ...followedIds, ...closeOwners]);
     const connected = allStories.filter((story) => allowed.has(story.user_id));
     if (connected.length > 0) stories = connected;
   }
@@ -462,6 +467,7 @@ export async function initStoryFeed(containerId = 'story-feed'): Promise<void> {
   if (!root) return;
   rootEl = root;
   ensureStyles();
+  ensureCloseStarStyles();
   bindShelfResize();
 
   const { data: { session } } = await supabase.auth.getSession();
