@@ -110,6 +110,15 @@ function ensureStyles(): void {
   position: relative; width: min(430px, 100vw); height: min(100dvh, 900px);
   background: #000; overflow: hidden; border-radius: 14px; touch-action: pan-y;
 }
+.sv-stage--close::after {
+  content: '';
+  position: absolute; inset: 0;
+  border: 6px solid #E0F2FE;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.65);
+  pointer-events: none;
+  z-index: 30;
+}
 .sv-media { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .sv-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sv-text {
@@ -543,6 +552,7 @@ async function renderStory(): Promise<void> {
   const token = ++renderToken;
 
   const isOwn = Boolean(meId && meId === group.user.id);
+  r.stage.classList.toggle('sv-stage--close', Boolean(story.close_friends_only));
   const ownerName = group.user.nombre || group.user.username || 'Wild Member';
   const username = group.user.username ? `@${group.user.username}` : ownerName;
 
@@ -792,6 +802,7 @@ async function sendReply(): Promise<void> {
       caption: story.caption || null,
       story_owner: group.user.username || null,
       story_created_at: story.created_at || null,
+      close_friends_only: Boolean(story.close_friends_only),
     },
   });
   if (sendError) {

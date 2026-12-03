@@ -378,6 +378,31 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 					border-color: var(--primary);
 					background: var(--bg-hover);
 				}
+				.header-wt {
+					display: inline-flex;
+					align-items: center;
+					gap: 4px;
+					padding: 2px 8px 2px 3px;
+					border-radius: 999px;
+					background: linear-gradient(135deg, #F5B400, #FFD76A);
+					color: #1a1200;
+					font-size: 8px;
+					font-weight: 900;
+					line-height: 1;
+					letter-spacing: 0;
+				}
+				.header-wt-coin {
+					width: 13px;
+					height: 13px;
+					border-radius: 50%;
+					background: #1a1200;
+					color: #FFD76A;
+					display: inline-flex;
+					align-items: center;
+					justify-content: center;
+					font-size: 5px;
+					font-weight: 900;
+				}
 
 				/* Auth login button: wrapped in same-sized container */
 				.auth-login-wrap {

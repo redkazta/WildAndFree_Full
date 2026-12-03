@@ -65,8 +65,6 @@ import Layout from '../layouts/Layout.astro';
             </a>
           </header>
 
-          <div class="ms-thread-status" id="ms-thread-status" hidden></div>
-
           <div class="ms-messages" id="ms-messages"></div>
 
           <form class="ms-form" id="ms-form">
@@ -74,12 +72,17 @@ import Layout from '../layouts/Layout.astro';
               <div class="ms-picker-tabs">
                 <button type="button" class="ms-picker-tab active" data-picker-tab="emoji">Emojis</button>
                 <button type="button" class="ms-picker-tab" data-picker-tab="stickers">Stickers</button>
+                <span class="ms-picker-balance" id="ms-picker-balance">WT 0</span>
               </div>
               <div class="ms-picker-body" id="ms-picker-body"></div>
             </div>
             <div class="ms-composer">
-              <button type="button" class="ms-emoji" id="ms-emoji" aria-label="Emojis">☺</button>
-              <button type="button" class="ms-emoji ms-sticker-toggle" id="ms-sticker-btn" aria-label="Stickers">✦</button>
+              <button type="button" class="ms-emoji" id="ms-emoji" aria-label="Emojis">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><path d="M9 9h.01M15 9h.01"/></svg>
+              </button>
+              <button type="button" class="ms-emoji ms-sticker-toggle" id="ms-sticker-btn" aria-label="Stickers">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 0-8 8h4l4-4v-4Z"/><path d="M16 20v-4h4"/><path d="M9 10h.01M15 10h.01M8.5 14s1.3 1.5 3.5 1.5 3.5-1.5 3.5-1.5"/></svg>
+              </button>
               <input class="ms-input" id="ms-input" placeholder="Enviar mensaje…" autocomplete="off" maxlength="2000" />
               <div class="ms-recording" id="ms-recording" hidden>
                 <span class="ms-rec-dot" aria-hidden="true"></span>
@@ -93,19 +96,6 @@ import Layout from '../layouts/Layout.astro';
       </section>
     </div>
 
-    <!-- Responder a la nota del peer desde el chat -->
-    <dialog class="ms-dialog" id="ms-note-dialog">
-      <form class="ms-dialog-box" id="ms-note-form">
-        <header class="ms-dialog-head">
-          <h2>Responder a la nota</h2>
-          <button type="button" class="ms-dialog-close" id="ms-note-close" aria-label="Cerrar">✕</button>
-        </header>
-        <p class="ms-note-quote" id="ms-note-quoted"></p>
-        <textarea class="ms-input ms-note-textarea" id="ms-note-input" rows="3" maxlength="600" placeholder="Escribe tu respuesta…" autocomplete="off"></textarea>
-        <button type="submit" class="ms-cta" id="ms-note-send">Enviar mensaje</button>
-      </form>
-    </dialog>
-
     <!-- Nuevo mensaje -->
     <dialog class="ms-dialog" id="ms-new-dialog">
       <div class="ms-dialog-box">
@@ -116,6 +106,23 @@ import Layout from '../layouts/Layout.astro';
         <input class="ms-input" id="ms-user-search" placeholder="Buscar usuario…" autocomplete="off" />
         <p class="ms-dialog-hint" id="ms-dialog-hint"></p>
         <div class="ms-users" id="ms-users"></div>
+      </div>
+    </dialog>
+
+    <!-- Comprar emoji/sticker con Wild Tokens -->
+    <dialog class="ms-dialog" id="ms-shop-dialog">
+      <div class="ms-dialog-box">
+        <header class="ms-dialog-head">
+          <h2>Comprar con WT</h2>
+          <button type="button" class="ms-dialog-close" id="ms-shop-close" aria-label="Cerrar">✕</button>
+        </header>
+        <div class="ms-shop-preview" id="ms-shop-preview"></div>
+        <p class="ms-shop-name" id="ms-shop-name"></p>
+        <p class="ms-shop-meta" id="ms-shop-meta"></p>
+        <div class="ms-shop-actions">
+          <button type="button" class="ms-cta ms-cta--ghost" id="ms-shop-cancel">Cancelar</button>
+          <button type="button" class="ms-cta" id="ms-shop-buy">Comprar</button>
+        </div>
       </div>
     </dialog>
   </div>
@@ -468,6 +475,12 @@ import Layout from '../layouts/Layout.astro';
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--text-muted);
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; text-align: center;
+  }
+  .ms-day::before, .ms-day::after {
+    content: ''; flex: 1; height: 1px;
+    background: var(--border-faint, rgba(255,255,255,.08));
   }
   .ms-form {
     display: flex; align-items: center; gap: 10px;
@@ -477,11 +490,13 @@ import Layout from '../layouts/Layout.astro';
     background: var(--bg);
   }
   .ms-emoji {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 0; line-height: 1;
     font-size: 20px;
-    line-height: 1;
     color: var(--text-muted);
     flex-shrink: 0;
   }
+  .ms-emoji svg { width: 18px; height: 18px; display: block; }
   .ms-input {
     flex: 1;
     min-width: 0;
@@ -669,6 +684,9 @@ import Layout from '../layouts/Layout.astro';
     gap: 7px;
     min-width: 180px;
   }
+  .ms-msg--story-close {
+    box-shadow: inset 0 0 0 2px #E0F2FE;
+  }
   .ms-story-label {
     font-size: 9px;
     font-weight: 800;
@@ -837,33 +855,7 @@ import Layout from '../layouts/Layout.astro';
     .ms-app { height: calc(100dvh - 80px); }
   }
 
-  /* ── Estado del peer (nota) ── */
-  .ms-thread-status {
-    display: flex; flex-direction: column; gap: 8px;
-    padding: 10px 18px 0;
-    flex-shrink: 0;
-  }
-  .ms-thread-status[hidden] { display: none !important; }
-  .ms-status-note {
-    padding: 9px 12px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--bg-card);
-    font-size: 12px; font-style: italic; line-height: 1.4;
-    color: var(--text-secondary);
-    overflow-wrap: anywhere;
-  }
-
-  /* ── Días centrados ── */
-  .ms-day {
-    display: flex; align-items: center; gap: 12px;
-    text-align: center; color: var(--text-muted);
-  }
-  .ms-day::before, .ms-day::after {
-    content: ''; flex: 1; height: 1px;
-    background: var(--border-faint, rgba(255,255,255,.08));
-  }
-
+  /* ── Anillos de historias en avatares ── */
   /* ── Picker emojis/stickers ── */
   .ms-form { position: relative; }
   .ms-picker {
@@ -878,10 +870,20 @@ import Layout from '../layouts/Layout.astro';
   }
   .ms-picker[hidden] { display: none !important; }
   .ms-picker-tabs {
-    display: flex; gap: 4px;
+    display: flex; gap: 4px; align-items: center;
     padding: 8px 10px 0;
     border-bottom: 1px solid var(--border-faint);
   }
+  .ms-picker-balance {
+    margin-left: auto;
+    display: inline-flex; align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #F5B400, #FFD76A);
+    color: #1a1200;
+    font-size: 9px; font-weight: 900; line-height: 1.4;
+  }
+  .ms-picker-balance[hidden] { display: none !important; }
   .ms-picker-tab {
     padding: 6px 10px; border: 0; background: transparent;
     color: var(--text-muted); font: inherit;
@@ -911,6 +913,29 @@ import Layout from '../layouts/Layout.astro';
   }
   .ms-sticker:hover { background: var(--bg-hover); }
   .ms-sticker-toggle { font-size: 15px; }
+  .ms-emoji-item--locked, .ms-sticker--locked { position: relative; opacity: .85; }
+  .ms-price-tag {
+    position: absolute; right: -2px; bottom: -2px;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 18px; height: 14px; padding: 0 3px;
+    border-radius: 999px;
+    background: #1a1200; color: #FFD76A;
+    font-size: 7px; font-weight: 900; line-height: 1;
+    border: 1px solid rgba(255, 215, 106, .55);
+  }
+  .ms-price-tag::before { content: 'WT '; font-size: 6px; opacity: .8; }
+
+  /* ── Compra con WT ── */
+  .ms-shop-preview {
+    display: flex; align-items: center; justify-content: center;
+    height: 96px; border-radius: 14px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    font-size: 54px; line-height: 1;
+  }
+  .ms-shop-name { margin: 0; text-align: center; font-size: 14px; font-weight: 900; }
+  .ms-shop-meta { margin: 0; text-align: center; font-size: 12px; color: var(--text-muted); }
+  .ms-shop-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .ms-shop-actions .ms-cta { flex: 1; border: 0; cursor: pointer; text-align: center; }
 
   /* ── Grabación ── */
   .ms-recording {
@@ -967,22 +992,42 @@ import Layout from '../layouts/Layout.astro';
   }
   .ms-msg.mine .ms-note-quote { background: rgba(0,0,0,.14); border-left-color: #000; }
   .ms-note-reply { display: block; font-size: 13px; line-height: 1.4; white-space: pre-wrap; }
-  .ms-note-textarea {
-    width: 100%; resize: vertical; min-height: 84px;
-    padding: 10px 12px; line-height: 1.45;
-    background: var(--bg-card); color: var(--text);
-    border: 1px solid var(--border); border-radius: 10px;
-    font: inherit; font-size: 13px; outline: none;
-  }
-  .ms-note-textarea:focus { border-color: var(--primary); }
-  #ms-note-send { border: 0; cursor: pointer; }
-  .ms-status-note { cursor: pointer; text-align: left; }
-  .ms-status-note:hover { border-color: var(--primary); }
-  .ms-status-note strong {
+  .ms-note-quote-label {
     display: block; margin-bottom: 3px;
-    font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
-    color: var(--primary); font-style: normal;
+    font-size: 8px; font-weight: 900; font-style: normal;
+    text-transform: uppercase; letter-spacing: .08em;
+    color: var(--primary);
   }
+  .ms-note-quote-text { display: block; }
+  .ms-msg--note { border: 1px solid var(--border); }
+  .ms-msg.mine.ms-msg--note { border-color: rgba(0,0,0,.2); }
+
+  /* ── Globito de nota en la lista de chats ── */
+  .ms-av-cell { position: relative; display: inline-flex; flex-shrink: 0; }
+  .ms-av-note {
+    position: absolute;
+    left: 50%; bottom: calc(100% - 7px);
+    transform: translateX(-36%) rotate(-4deg);
+    max-width: 130px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 9px; font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    box-shadow: 0 5px 14px rgba(0,0,0,.4);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .ms-av-note::after {
+    content: ''; position: absolute;
+    left: 12px; bottom: -4px;
+    width: 8px; height: 8px; border-radius: 2px;
+    background: var(--text);
+    transform: rotate(45deg);
+  }
+  .ms-conv:has(.ms-av-note) { padding-top: 16px; }
 
   .ms-msg--audio audio { width: min(240px, 100%); height: 34px; display: block; }
   .ms-audio-duration { display: block; margin-top: 3px; font-size: 9px; opacity: .6; }
@@ -1020,10 +1065,20 @@ import Layout from '../layouts/Layout.astro';
     nombre: string | null;
     username: string | null;
     avatar_url: string | null;
+    note?: string | null;
+    note_updated_at?: string | null;
     role?: string | null;
   };
 
   type StoryRing = { close: boolean; seen: boolean };
+
+  type ShopItem = {
+    id: string;
+    kind: 'emoji' | 'sticker';
+    value: string;
+    label: string;
+    price: number;
+  };
 
   type Conversation = {
     id: string;
@@ -1043,6 +1098,7 @@ import Layout from '../layouts/Layout.astro';
     caption?: string | null;
     story_owner?: string | null;
     story_created_at?: string | null;
+    close_friends_only?: boolean | null;
   };
 
   type NoteReplyMeta = {
@@ -1096,7 +1152,6 @@ import Layout from '../layouts/Layout.astro';
     peerAvatar: $('ms-peer-avatar'),
     peerName: $('ms-peer-name'),
     peerSub: $('ms-peer-sub'),
-    threadStatus: $('ms-thread-status'),
     messages: $('ms-messages'),
     form: $<HTMLFormElement>('ms-form'),
     input: $<HTMLInputElement>('ms-input'),
@@ -1104,14 +1159,17 @@ import Layout from '../layouts/Layout.astro';
     stickerBtn: $<HTMLButtonElement>('ms-sticker-btn'),
     picker: $('ms-picker'),
     pickerBody: $('ms-picker-body'),
+    pickerBalance: $('ms-picker-balance'),
+    shopDialog: $<HTMLDialogElement>('ms-shop-dialog'),
+    shopPreview: $('ms-shop-preview'),
+    shopName: $('ms-shop-name'),
+    shopMeta: $('ms-shop-meta'),
+    shopBuy: $<HTMLButtonElement>('ms-shop-buy'),
+    shopCancel: $<HTMLButtonElement>('ms-shop-cancel'),
+    shopClose: $<HTMLButtonElement>('ms-shop-close'),
     recording: $('ms-recording'),
     recTime: $('ms-rec-time'),
     recCancel: $<HTMLButtonElement>('ms-rec-cancel'),
-    noteDialog: $<HTMLDialogElement>('ms-note-dialog'),
-    noteForm: $<HTMLFormElement>('ms-note-form'),
-    noteQuoted: $('ms-note-quoted'),
-    noteInput: $<HTMLTextAreaElement>('ms-note-input'),
-    noteClose: $<HTMLButtonElement>('ms-note-close'),
     send: $<HTMLButtonElement>('ms-send'),
     dialog: $<HTMLDialogElement>('ms-new-dialog'),
     dialogClose: $<HTMLButtonElement>('ms-new-close'),
@@ -1129,11 +1187,15 @@ import Layout from '../layouts/Layout.astro';
   let candidates: Peer[] = [];
   let requestsMode = false;
   let pollTimer = 0;
-  let pendingNote = '';
   let statusToken = 0;
   let lastStatusAt = 0;
   let activePeerStories: any[] = [];
   const storyRings = new Map<string, StoryRing>();
+  let shopItems: ShopItem[] = [];
+  const ownedItems = new Set<string>();
+  let wtBalance = 0;
+  let shopLoaded = false;
+  let pendingShop: { item: ShopItem; kind: 'emoji' | 'sticker' } | null = null;
 
   function initials(name: string | null | undefined): string {
     return (name || '?').trim().substring(0, 2).toUpperCase() || '?';
@@ -1207,13 +1269,15 @@ import Layout from '../layouts/Layout.astro';
 
     const legacyStory = parseLegacyStoryReply(last.content);
     if (meta?.type === 'story_reply' || legacyStory) {
-      if (mine) return 'Tú: respondiste a una historia';
+      const close = Boolean(meta?.close_friends_only);
+      if (mine) return close ? 'Tú: respondiste a una historia de mejores amigos' : 'Tú: respondiste a una historia';
       const storyText = meta?.type === 'story_reply'
         ? (last.content || '')
         : (legacyStory?.text || '');
+      const base = close ? 'Respondió a tu historia de mejores amigos' : 'Respondió a tu historia';
       return storyText
-        ? `Respondió a tu historia: “${storyText.slice(0, 40)}”`
-        : 'Respondió a tu historia';
+        ? `${base}: “${storyText.slice(0, 40)}”`
+        : base;
     }
 
     if (last.content) return prefix + last.content;
@@ -1239,6 +1303,29 @@ import Layout from '../layouts/Layout.astro';
     wrap.className = `ms-av-ring${ring.close ? ' ms-av-ring--close' : ''}${ring.seen ? ' ms-av-ring--seen' : ''}`;
     wrap.appendChild(holder);
     return wrap;
+  }
+
+  function freshNote(peer: Peer | null): string | null {
+    if (!peer?.note) return null;
+    const updatedAt = peer.note_updated_at ? new Date(peer.note_updated_at).getTime() : 0;
+    if (updatedAt && Date.now() - updatedAt >= 24 * 60 * 60 * 1000) return null;
+    const value = peer.note.trim();
+    return value || null;
+  }
+
+  function makeAvatarCell(peer: Peer | null, ring?: StoryRing | null): HTMLElement {
+    const cell = document.createElement('span');
+    cell.className = 'ms-av-cell';
+    cell.appendChild(makeAvatar(peer, 'ms-av', ring));
+    const note = freshNote(peer);
+    if (note) {
+      const bubble = document.createElement('span');
+      bubble.className = 'ms-av-note';
+      bubble.textContent = note;
+      bubble.title = `Nota: ${note}`;
+      cell.appendChild(bubble);
+    }
+    return cell;
   }
 
   /* ── Anillos de historias ── */
@@ -1358,11 +1445,19 @@ import Layout from '../layouts/Layout.astro';
     await loadStoryRings(peerIds);
     let profiles: Peer[] = [];
     if (peerIds.length > 0) {
-      const { data } = await supabase
+      const withNote = await supabase
         .from('profiles')
-        .select('id, nombre, username, avatar_url')
+        .select('id, nombre, username, avatar_url, note, note_updated_at')
         .in('id', peerIds);
-      profiles = (data || []) as Peer[];
+      if (!withNote.error) {
+        profiles = (withNote.data || []) as Peer[];
+      } else {
+        const { data } = await supabase
+          .from('profiles')
+          .select('id, nombre, username, avatar_url')
+          .in('id', peerIds);
+        profiles = (data || []) as Peer[];
+      }
     }
     const profileById = new Map(profiles.map((p) => [p.id, p]));
 
@@ -1435,7 +1530,7 @@ import Layout from '../layouts/Layout.astro';
     items.forEach((c) => {
       const row = document.createElement('div');
       row.className = 'ms-request';
-      row.appendChild(makeAvatar(c.peer, 'ms-av', c.peer ? storyRings.get(c.peer.id) : null));
+      row.appendChild(makeAvatarCell(c.peer, c.peer ? storyRings.get(c.peer.id) : null));
 
       const body = document.createElement('span');
       body.className = 'ms-conv-body';
@@ -1532,7 +1627,7 @@ import Layout from '../layouts/Layout.astro';
       btn.type = 'button';
       btn.className = `ms-conv${c.id === activeId ? ' active' : ''}`;
 
-      btn.appendChild(makeAvatar(c.peer, 'ms-av', c.peer ? storyRings.get(c.peer.id) : null));
+      btn.appendChild(makeAvatarCell(c.peer, c.peer ? storyRings.get(c.peer.id) : null));
 
       const body = document.createElement('span');
       body.className = 'ms-conv-body';
@@ -1579,7 +1674,7 @@ import Layout from '../layouts/Layout.astro';
     try {
       const { data: story, error } = await supabase
         .from('stories')
-        .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at')
+        .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at, close_friends_only')
         .eq('id', storyId)
         .maybeSingle();
 
@@ -1624,13 +1719,16 @@ import Layout from '../layouts/Layout.astro';
       storyText: string | null;
       background: string | null;
       text: string;
+      close?: boolean;
     }
   ): void {
     bubble.classList.add('ms-msg--story');
+    if (opts.close) bubble.classList.add('ms-msg--story-close');
 
     const label = document.createElement('span');
     label.className = 'ms-story-label';
-    label.textContent = opts.mine ? 'Respondiste a una historia' : 'Respondió a tu historia';
+    const base = opts.mine ? 'Respondiste a una historia' : 'Respondió a tu historia';
+    label.textContent = opts.close ? `${base} de mejores amigos` : base;
     bubble.appendChild(label);
 
     if (opts.storyId) {
@@ -1675,19 +1773,32 @@ import Layout from '../layouts/Layout.astro';
 
   function renderNoteReply(
     bubble: HTMLElement,
-    opts: { mine: boolean; note: string; text: string },
+    opts: { mine: boolean; note: string; text: string; peer: Peer | null },
   ): void {
     bubble.classList.add('ms-msg--note');
 
+    const owner = opts.peer?.username
+      ? `@${opts.peer.username}`
+      : (opts.peer?.nombre || '');
     const label = document.createElement('span');
     label.className = 'ms-note-label';
-    label.textContent = opts.mine ? 'Respondiste a su nota' : 'Respondió a tu nota';
+    if (opts.mine) {
+      label.textContent = owner ? `💭 Respondiste a la nota de ${owner}` : '💭 Respondiste a una nota';
+    } else {
+      label.textContent = owner ? `💭 ${owner} respondió a tu nota` : '💭 Respondieron a tu nota';
+    }
     bubble.appendChild(label);
 
     if (opts.note) {
       const quote = document.createElement('span');
       quote.className = 'ms-note-quote';
-      quote.textContent = `“${opts.note}”`;
+      const quoteLabel = document.createElement('span');
+      quoteLabel.className = 'ms-note-quote-label';
+      quoteLabel.textContent = 'Nota citada';
+      const quoteText = document.createElement('span');
+      quoteText.className = 'ms-note-quote-text';
+      quoteText.textContent = `“${opts.note}”`;
+      quote.append(quoteLabel, quoteText);
       bubble.appendChild(quote);
     }
 
@@ -1738,7 +1849,6 @@ import Layout from '../layouts/Layout.astro';
 
     renderPeer();
     renderConversations();
-    pendingNote = '';
     lastStatusAt = 0;
     void loadPeerStatus();
     await loadMessages(id);
@@ -1782,35 +1892,6 @@ import Layout from '../layouts/Layout.astro';
     }
   }
 
-  /* ── Estado del peer: nota vigente ── */
-  function renderPeerNote(peer: Peer, note: string): void {
-    const box = els.threadStatus;
-    if (!box) return;
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'ms-status-note';
-    btn.title = 'Responder a la nota';
-
-    const label = document.createElement('strong');
-    label.textContent = `Nota de ${peer.nombre || peer.username || 'usuario'}`;
-    const text = document.createElement('span');
-    text.textContent = `“${note}”`;
-    btn.append(label, text);
-
-    btn.addEventListener('click', () => {
-      if (!els.noteDialog || !els.noteQuoted || !els.noteInput) return;
-      pendingNote = note;
-      els.noteQuoted.textContent = `“${note}”`;
-      els.noteInput.value = '';
-      els.noteDialog.returnValue = '';
-      els.noteDialog.showModal();
-      window.setTimeout(() => els.noteInput?.focus(), 60);
-    });
-
-    box.appendChild(btn);
-  }
-
   function syncPeerAvatarRing(): void {
     if (!els.peerAvatar || !activePeer) return;
     const ring = storyRings.get(activePeer.id);
@@ -1845,43 +1926,12 @@ import Layout from '../layouts/Layout.astro';
   }
 
   async function loadPeerStatus(): Promise<void> {
-    const box = els.threadStatus;
-    if (!box) return;
-
     const peer = activePeer;
     const token = ++statusToken;
-    box.innerHTML = '';
-    box.hidden = true;
     lastStatusAt = Date.now();
     if (!peer) return;
 
-    const [stories, profileRes] = await Promise.all([
-      fetchActiveStoriesFor(peer.id),
-      supabase
-        .from('profiles')
-        .select('note, note_updated_at')
-        .eq('id', peer.id)
-        .maybeSingle(),
-    ]);
-
-    if (token !== statusToken) return;
-
-    let note: string | null = null;
-    if (profileRes.error) {
-      // Compatibilidad si aún no se corrió la migración de note_updated_at.
-      const { data } = await supabase
-        .from('profiles')
-        .select('note')
-        .eq('id', peer.id)
-        .maybeSingle();
-      note = (data as any)?.note || null;
-    } else {
-      const row = profileRes.data as any;
-      const updatedAt = row?.note_updated_at ? new Date(row.note_updated_at).getTime() : 0;
-      const fresh = updatedAt > 0 ? Date.now() - updatedAt < 24 * 60 * 60 * 1000 : true;
-      if (fresh) note = row?.note || null;
-    }
-
+    const stories = await fetchActiveStoriesFor(peer.id);
     if (token !== statusToken) return;
 
     activePeerStories = stories;
@@ -1903,9 +1953,6 @@ import Layout from '../layouts/Layout.astro';
     }
 
     renderPeer();
-    if (note && note.trim()) renderPeerNote(peer, note.trim());
-
-    box.hidden = box.childElementCount === 0;
   }
 
   async function loadMessages(id: string, silent = false): Promise<void> {
@@ -1982,6 +2029,7 @@ import Layout from '../layouts/Layout.astro';
           mine: m.sender_id === meId,
           note: String(meta?.note || legacyNote?.note || ''),
           text: meta ? (m.content || '') : (legacyNote?.text || ''),
+          peer: activePeer,
         });
       } else {
         const storyMeta: StoryReplyMeta | null = meta?.type === 'story_reply' ? meta : null;
@@ -1996,6 +2044,7 @@ import Layout from '../layouts/Layout.astro';
             storyText: storyMeta?.text_content || story.text_content || null,
             background: storyMeta?.background || story.background || null,
             text: storyMeta ? (m.content || '') : (legacy?.text || ''),
+            close: Boolean(storyMeta?.close_friends_only || story.close_friends_only),
           });
         } else {
           bubble.textContent = m.content || '';
@@ -2246,6 +2295,83 @@ import Layout from '../layouts/Layout.astro';
 
   const STICKERS = ['🔥','💀','👑','🤘','🖤','💯','⚡','🎸','🎤','🥊','🚀','🐺','👽','🧠','💋','🍾','🖕','💎','🎯','🤡'];
 
+  /* ── Tienda de emojis/stickers con WT ── */
+  function updatePickerBalance(): void {
+    if (!els.pickerBalance) return;
+    els.pickerBalance.textContent = `WT ${wtBalance.toLocaleString('es-MX')}`;
+  }
+
+  async function loadShop(): Promise<void> {
+    if (!meId) return;
+    const [itemsRes, ownedRes, tokensRes] = await Promise.all([
+      supabase
+        .from('sticker_items')
+        .select('id, kind, value, label, price')
+        .eq('active', true)
+        .order('sort_order', { ascending: true }),
+      supabase.from('user_sticker_items').select('item_id').eq('user_id', meId),
+      supabase.from('user_tokens').select('balance').eq('user_id', meId).maybeSingle(),
+    ]);
+
+    shopItems = ((itemsRes.data || []) as any[]).map((item) => ({
+      id: item.id,
+      kind: item.kind === 'sticker' ? 'sticker' : 'emoji',
+      value: item.value,
+      label: item.label,
+      price: Number(item.price) || 0,
+    }));
+    ownedItems.clear();
+    (ownedRes.data || []).forEach((row: any) => ownedItems.add(row.item_id));
+    wtBalance = Number(tokensRes.data?.balance ?? 0);
+    shopLoaded = true;
+    updatePickerBalance();
+  }
+
+  function openShop(item: ShopItem, kind: 'emoji' | 'sticker'): void {
+    if (wtBalance < item.price) {
+      showToast(`Te faltan ${(item.price - wtBalance).toLocaleString('es-MX')} WT para comprar ${item.label}.`, { type: 'error' });
+      return;
+    }
+    pendingShop = { item, kind };
+    if (els.shopPreview) els.shopPreview.textContent = item.value;
+    if (els.shopName) els.shopName.textContent = item.label;
+    if (els.shopMeta) {
+      els.shopMeta.textContent = `${item.price.toLocaleString('es-MX')} WT · Tienes ${wtBalance.toLocaleString('es-MX')} WT`;
+    }
+    els.shopDialog?.showModal();
+  }
+
+  async function buyShopItem(): Promise<void> {
+    const pending = pendingShop;
+    if (!pending || !meId) return;
+    if (els.shopBuy) els.shopBuy.disabled = true;
+    const { data, error } = await supabase.rpc('purchase_sticker_item', { p_item_id: pending.item.id });
+    if (els.shopBuy) els.shopBuy.disabled = false;
+
+    if (error) {
+      playUiSound('error');
+      showToast(error.message || 'No se pudo comprar.', { type: 'error' });
+      return;
+    }
+
+    const row = Array.isArray(data) ? data[0] : data;
+    ownedItems.add(pending.item.id);
+    wtBalance = Number(row?.balance ?? Math.max(0, wtBalance - pending.item.price));
+    updatePickerBalance();
+    window.dispatchEvent(new CustomEvent('wg:tokens-updated', { detail: { balance: wtBalance } }));
+    els.shopDialog?.close();
+    pendingShop = null;
+    playUiSound('success');
+    showToast(`${pending.item.label} desbloqueado`);
+
+    if (pending.kind === 'emoji') {
+      insertEmoji(pending.item.value);
+    } else {
+      void sendSticker(pending.item.value);
+    }
+    if (!els.picker?.hidden) renderPicker();
+  }
+
   let pickerTab: 'emoji' | 'stickers' = 'emoji';
 
   function renderPicker(tab: 'emoji' | 'stickers' = pickerTab): void {
@@ -2253,6 +2379,7 @@ import Layout from '../layouts/Layout.astro';
     const body = els.pickerBody;
     if (!body) return;
     body.innerHTML = '';
+    updatePickerBalance();
     document.querySelectorAll<HTMLElement>('.ms-picker-tab').forEach((el) => {
       el.classList.toggle('active', el.dataset.pickerTab === tab);
     });
@@ -2269,6 +2396,40 @@ import Layout from '../layouts/Layout.astro';
         grid.appendChild(btn);
       });
       body.appendChild(grid);
+
+      const premium = shopItems.filter((item) => item.kind === 'sticker');
+      if (premium.length) {
+        const wrap = document.createElement('div');
+        wrap.className = 'ms-picker-group';
+        const label = document.createElement('span');
+        label.textContent = 'Premium · WT';
+        wrap.appendChild(label);
+        const pgrid = document.createElement('div');
+        pgrid.className = 'ms-picker-grid ms-picker-grid--stickers';
+        premium.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ms-sticker';
+          btn.textContent = item.value;
+          if (!ownedItems.has(item.id)) {
+            btn.classList.add('ms-sticker--locked');
+            const price = document.createElement('span');
+            price.className = 'ms-price-tag';
+            price.textContent = String(item.price);
+            btn.appendChild(price);
+          }
+          btn.addEventListener('click', () => {
+            if (!ownedItems.has(item.id) && item.price > 0) {
+              openShop(item, 'sticker');
+              return;
+            }
+            void sendSticker(item.value);
+          });
+          pgrid.appendChild(btn);
+        });
+        wrap.appendChild(pgrid);
+        body.appendChild(wrap);
+      }
       return;
     }
 
@@ -2291,6 +2452,40 @@ import Layout from '../layouts/Layout.astro';
       wrap.appendChild(grid);
       body.appendChild(wrap);
     });
+
+    const premium = shopItems.filter((item) => item.kind === 'emoji');
+    if (premium.length) {
+      const wrap = document.createElement('div');
+      wrap.className = 'ms-picker-group';
+      const label = document.createElement('span');
+      label.textContent = 'Premium · WT';
+      wrap.appendChild(label);
+      const grid = document.createElement('div');
+      grid.className = 'ms-picker-grid';
+      premium.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ms-emoji-item';
+        btn.textContent = item.value;
+        if (!ownedItems.has(item.id)) {
+          btn.classList.add('ms-emoji-item--locked');
+          const price = document.createElement('span');
+          price.className = 'ms-price-tag';
+          price.textContent = String(item.price);
+          btn.appendChild(price);
+        }
+        btn.addEventListener('click', () => {
+          if (!ownedItems.has(item.id) && item.price > 0) {
+            openShop(item, 'emoji');
+            return;
+          }
+          insertEmoji(item.value);
+        });
+        grid.appendChild(btn);
+      });
+      wrap.appendChild(grid);
+      body.appendChild(wrap);
+    }
   }
 
   function insertEmoji(emoji: string): void {
@@ -2312,6 +2507,11 @@ import Layout from '../layouts/Layout.astro';
     }
     renderPicker(tab);
     els.picker.hidden = false;
+    if (!shopLoaded) {
+      void loadShop().then(() => {
+        if (!els.picker?.hidden) renderPicker(pickerTab);
+      });
+    }
   }
 
   function closePicker(): void {
@@ -2513,35 +2713,9 @@ import Layout from '../layouts/Layout.astro';
   els.recCancel?.addEventListener('click', () => {
     stopRecording(false);
   });
-  els.noteClose?.addEventListener('click', () => {
-    els.noteDialog?.close();
-  });
-  els.noteForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const text = (els.noteInput?.value || '').trim();
-    if (!text) {
-      showToast('Escribe una respuesta.', { type: 'error' });
-      return;
-    }
-    const note = pendingNote;
-    const peer = activePeer;
-    if (!peer || !activeId) {
-      els.noteDialog?.close();
-      return;
-    }
-    els.noteDialog?.close();
-    const result = await insertMessage(text, {
-      type: 'note_reply',
-      note,
-      note_owner_user_id: peer.id,
-    });
-    if (!result.ok) {
-      playUiSound('error');
-      showToast(result.error || 'No se pudo enviar la respuesta.', { type: 'error' });
-      return;
-    }
-    await refreshAfterSend();
-  });
+  els.shopClose?.addEventListener('click', () => els.shopDialog?.close());
+  els.shopCancel?.addEventListener('click', () => els.shopDialog?.close());
+  els.shopBuy?.addEventListener('click', () => void buyShopItem());
   els.dialogClose?.addEventListener('click', () => els.dialog?.close());
   els.userSearch?.addEventListener('input', renderCandidates);
   els.back?.addEventListener('click', () => {
@@ -2550,10 +2724,6 @@ import Layout from '../layouts/Layout.astro';
     activePeer = null;
     activePeerStories = [];
     statusToken += 1;
-    if (els.threadStatus) {
-      els.threadStatus.innerHTML = '';
-      els.threadStatus.hidden = true;
-    }
     if (els.threadView) els.threadView.hidden = true;
     if (els.threadEmpty) els.threadEmpty.hidden = false;
     stopRecording(false);
@@ -2575,6 +2745,7 @@ import Layout from '../layouts/Layout.astro';
     if (els.app) els.app.hidden = false;
 
     updateSendButton();
+    void loadShop();
     await loadConversations();
 
     const params = new URLSearchParams(window.location.search);
