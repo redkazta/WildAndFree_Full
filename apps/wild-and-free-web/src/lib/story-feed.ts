@@ -59,8 +59,13 @@ function ensureStyles(): void {
 }
 .sf-ring {
   position: relative; width: 68px; height: 68px; border-radius: 50%;
-  padding: 3px; background: linear-gradient(135deg, var(--primary, #C98300), var(--secondary, #8A0303));
+  padding: 3px; background: linear-gradient(135deg, #0066FF 0%, #7DD3FC 100%);
   display: flex; align-items: center; justify-content: center;
+}
+.sf-ring--close {
+  padding: 6px;
+  background: #7DD3FC;
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.45);
 }
 .sf-ring img {
   width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
@@ -72,10 +77,11 @@ function ensureStyles(): void {
   display: flex; align-items: center; justify-content: center;
   color: var(--primary, #C98300); font-size: 13px; font-weight: 900;
 }
-.sf-ring--own { background: linear-gradient(135deg, var(--primary, #C98300), #e69500); }
+.sf-ring--own { background: linear-gradient(135deg, #0066FF 0%, #7DD3FC 100%); }
 .sf-ring--seen {
   background: rgba(255, 255, 255, 0.7);
 }
+.sf-ring--close.sf-ring--seen { background: #7DD3FC; opacity: 0.82; }
 [data-theme="light"] .sf-ring--seen {
   background: rgba(0, 0, 0, 0.3);
 }
@@ -154,18 +160,27 @@ function timeOfLatest(group: StoryGroup): number {
 }
 
 async function fetchActiveStories(userIds?: string[]): Promise<StoryItem[]> {
-  const columns = 'id, user_id, media_url, text_content, background, caption, created_at, expires_at';
+  const baseColumns = 'id, user_id, media_url, text_content, background, caption, created_at, expires_at';
+  const columns = `${baseColumns}, close_friends_only`;
   const now = new Date().toISOString();
+
+  async function runQuery(selectColumns: string, users: string[] | null) {
+    let query = supabase
+      .from('stories')
+      .select(selectColumns)
+      .gt('expires_at', now)
+      .order('created_at', { ascending: true });
+    if (users) query = query.in('user_id', users);
+    else query = query.limit(300);
+    return query;
+  }
 
   // Sin filtro: todas las historias activas de la crew (incluye invitados).
   if (!userIds) {
-    const { data, error } = await supabase
-      .from('stories')
-      .select(columns)
-      .gt('expires_at', now)
-      .order('created_at', { ascending: true })
-      .limit(300);
-
+    let { data, error } = await runQuery(columns, null);
+    if (error && /close_friends_only|column/i.test(error.message || '')) {
+      ({ data, error } = await runQuery(baseColumns, null));
+    }
     if (error) {
       console.warn('[story-feed] No se pudieron cargar las historias:', error.message);
       return [];
@@ -177,12 +192,10 @@ async function fetchActiveStories(userIds?: string[]): Promise<StoryItem[]> {
   const rows: StoryItem[] = [];
   for (let i = 0; i < userIds.length; i += 100) {
     const chunk = userIds.slice(i, i + 100);
-    const { data, error } = await supabase
-      .from('stories')
-      .select(columns)
-      .in('user_id', chunk)
-      .gt('expires_at', now)
-      .order('created_at', { ascending: true });
+    let { data, error } = await runQuery(columns, chunk);
+    if (error && /close_friends_only|column/i.test(error.message || '')) {
+      ({ data, error } = await runQuery(baseColumns, chunk));
+    }
 
     if (error) {
       console.warn('[story-feed] No se pudieron cargar las historias:', error.message);
@@ -272,7 +285,9 @@ function renderShelf(meId: string): void {
           const isOwn = user.id === meId;
           const label = isOwn ? 'Tu historia' : (user.username ? `@${user.username}` : (user.nombre || 'Crew'));
           const count = group.stories.length;
-          const ringClass = isOwn ? 'sf-ring--own' : (group.hasUnseen ? '' : 'sf-ring--seen');
+          const ringClass = group.closeOnly
+            ? `sf-ring--close${group.hasUnseen ? '' : ' sf-ring--seen'}`
+            : (isOwn ? 'sf-ring--own' : (group.hasUnseen ? '' : 'sf-ring--seen'));
           return `
             <button type="button" class="sf-item" role="listitem" data-story-user="${esc(user.id)}" aria-label="Ver historias de ${esc(label)}">
               <span class="sf-ring ${ringClass}">
@@ -305,7 +320,7 @@ function getProfileDirectory(): any[] {
 async function loadAndRender(meId: string | null): Promise<void> {
   if (!rootEl) return;
 
-  const [{ data: profiles }, allStories, followsRes] = await Promise.all([
+  const [{ data: profiles }, allStories, followsRes, closeFriendsRes] = await Promise.all([
     supabase
       .from('profiles')
       .select(PROFILE_FIELDS)
@@ -315,6 +330,9 @@ async function loadAndRender(meId: string | null): Promise<void> {
     meId
       ? supabase.from('follows').select('following_id').eq('follower_id', meId).limit(500)
       : Promise.resolve({ data: [] as any[] }),
+    meId
+      ? supabase.from('close_friends').select('owner_id').eq('friend_id', meId).limit(500)
+      : Promise.resolve({ data: [] as any[] }),
   ]);
 
   const followedIds = new Set<string>();
@@ -322,11 +340,16 @@ async function loadAndRender(meId: string | null): Promise<void> {
     if (row?.following_id) followedIds.add(row.following_id);
   });
 
+  const closeOwnerIds = new Set<string>();
+  ((closeFriendsRes as any)?.data || []).forEach((row: any) => {
+    if (row?.owner_id) closeOwnerIds.add(row.owner_id);
+  });
+
   // Con sesión: historias de la gente que sigues + las tuyas.
   // Si no hay seguidas (o no hay sesión), se muestra toda la crew activa.
   let stories = allStories;
   if (meId) {
-    const allowed = new Set<string>([meId, ...followedIds]);
+    const allowed = new Set<string>([meId, ...followedIds, ...closeOwnerIds]);
     const connected = allStories.filter((story) => allowed.has(story.user_id));
     if (connected.length > 0) stories = connected;
   }
@@ -372,6 +395,7 @@ async function loadAndRender(meId: string | null): Promise<void> {
       stories: list,
       isOwn,
       hasUnseen,
+      closeOnly: list.some((story) => Boolean(story.close_friends_only)),
       startIndex: firstUnseen >= 0 ? firstUnseen : 0,
     });
   });

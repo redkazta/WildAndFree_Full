@@ -240,6 +240,7 @@ const followingCount = artist?.following ?? 0;
 
         <div class="ig-actions is-loading" id="ig-actions">
           <a href="/configuracion" class="ig-btn ig-owner-only" hidden>Editar perfil</a>
+          <button type="button" id="ig-close-friends" class="ig-btn ig-owner-only" hidden>👥 Close friends</button>
           <button type="button" id="ig-archive-btn" class="ig-btn ig-owner-only" hidden>Ver archivo</button>
           <button id="follow-btn" class="ig-btn ig-btn--primary" hidden>Seguir</button>
           <button id="message-btn" class="ig-btn" hidden>Mensaje</button>
@@ -284,6 +285,20 @@ const followingCount = artist?.following ?? 0;
           <button type="submit" value="send" class="ig-btn ig-btn--primary">Enviar mensaje</button>
         </div>
       </form>
+    </dialog>
+
+    <!-- Close friends -->
+    <dialog id="ig-close-dialog" class="ig-note-dialog ig-close-dialog">
+      <div class="ig-close-box">
+        <header class="ig-close-head">
+          <h3>Close friends</h3>
+          <button type="button" id="ig-close-x" class="ig-close-x" aria-label="Cerrar">✕</button>
+        </header>
+        <p class="ig-note-hint">Solo ellos verán tus historias close friends. El admin siempre tiene acceso.</p>
+        <input id="ig-close-search" class="ig-close-search" placeholder="Buscar usuario…" autocomplete="off" />
+        <div id="ig-close-list" class="ig-close-list"></div>
+        <div id="ig-close-results" class="ig-close-results"></div>
+      </div>
     </dialog>
 
     <!-- Historias destacadas -->
@@ -1104,6 +1119,51 @@ const followingCount = artist?.following ?? 0;
   .ig-note-actions { display: flex; gap: 8px; margin-top: 4px; }
   .ig-note-actions .ig-btn { flex: 1; }
 
+</style>
+
+<style is:global>
+  /* Estilos para contenido creado por JS (no lleva el scope data-astro-cid) */
+  .ig-close-dialog { width: min(440px, calc(100vw - 24px)); }
+  .ig-close-box {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 18px; max-height: min(560px, calc(100dvh - 40px));
+  }
+  .ig-close-head { display: flex; align-items: center; justify-content: space-between; }
+  .ig-close-head h3 { margin: 0; font-size: 15px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; }
+  .ig-close-x { border: 0; background: transparent; color: var(--text-muted); font-size: 16px; cursor: pointer; }
+  .ig-close-search {
+    padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
+    font: inherit; font-size: 13px; outline: none;
+  }
+  .ig-close-search:focus { border-color: #7DD3FC; }
+  .ig-close-list, .ig-close-results {
+    display: flex; flex-direction: column; gap: 6px;
+    overflow-y: auto; min-height: 0;
+  }
+  .ig-close-person {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 8px; border-radius: 10px;
+    background: var(--bg-card); border: 1px solid var(--border-faint, var(--border));
+  }
+  .ig-close-person img, .ig-close-av {
+    width: 34px; height: 34px; border-radius: 50%;
+    object-fit: cover; background: var(--bg); flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 900;
+  }
+  .ig-close-person-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .ig-close-person-info strong { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ig-close-person-info span { font-size: 10px; color: var(--text-muted); }
+  .ig-close-action {
+    border: 1px solid var(--border); background: transparent; color: var(--text);
+    border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 10px;
+    font-weight: 900; cursor: pointer; flex-shrink: 0;
+  }
+  .ig-close-action--add { border-color: #7DD3FC; color: #7DD3FC; }
+  .ig-close-action:hover { filter: brightness(1.2); }
+  .ig-close-empty { font-size: 11px; color: var(--text-muted); padding: 6px 2px; }
+  .ig-mutual-avatars { display: flex; flex-shrink: 0; }
   /* Lista pública de seguidores / seguidos */
   .ig-list-dialog {
     padding: 0;
@@ -1591,6 +1651,149 @@ const followingCount = artist?.following ?? 0;
       });
       const shareBtnOwner = document.getElementById('share-btn');
       if (shareBtnOwner) shareBtnOwner.hidden = true;
+
+      // ── Close friends ──
+      const closeBtn = document.getElementById('ig-close-friends');
+      const closeDialog = document.getElementById('ig-close-dialog') as HTMLDialogElement | null;
+      const closeX = document.getElementById('ig-close-x');
+      const closeSearch = document.getElementById('ig-close-search') as HTMLInputElement | null;
+      const closeList = document.getElementById('ig-close-list');
+      const closeResults = document.getElementById('ig-close-results');
+      let closeProfiles: any[] = [];
+      let closeFriendIds = new Set<string>();
+      let closeTimer = 0;
+
+      function closeAvatarHtml(profile: any): string {
+        if (profile?.avatar_url) {
+          return `<img src="${escapeMusic(profile.avatar_url)}" alt="" loading="lazy" />`;
+        }
+        const initials = String(profile?.nombre || profile?.username || '?').slice(0, 2).toUpperCase();
+        return `<span class="ig-close-av">${escapeMusic(initials)}</span>`;
+      }
+
+      function closePersonRow(profile: any, add: boolean): HTMLElement {
+        const row = document.createElement('div');
+        row.className = 'ig-close-person';
+        row.innerHTML = `${closeAvatarHtml(profile)}<span class="ig-close-person-info"><strong>${escapeMusic(profile.nombre || profile.username || 'Usuario')}</strong><span>@${escapeMusic(profile.username || '')}</span></span>`;
+
+        const action = document.createElement('button');
+        action.type = 'button';
+        action.className = `ig-close-action${add ? ' ig-close-action--add' : ''}`;
+        action.textContent = add ? 'Agregar' : 'Quitar';
+        action.addEventListener('click', async () => {
+          if (!currentUserId) return;
+          if (add) {
+            const { error } = await supabase
+              .from('close_friends')
+              .insert({ owner_id: currentUserId, friend_id: profile.id });
+            if (error) {
+              showToast('No se pudo agregar. ¿Corriste la migración de close friends?', { type: 'error' });
+              return;
+            }
+            closeFriendIds.add(profile.id);
+            closeProfiles = [...closeProfiles, profile];
+            playUiSound('success');
+            showToast('Agregado a close friends');
+          } else {
+            const { error } = await supabase
+              .from('close_friends')
+              .delete()
+              .eq('owner_id', currentUserId)
+              .eq('friend_id', profile.id);
+            if (error) {
+              showToast('No se pudo quitar.', { type: 'error' });
+              return;
+            }
+            closeFriendIds.delete(profile.id);
+            closeProfiles = closeProfiles.filter((item) => item.id !== profile.id);
+            playUiSound('toggle');
+          }
+          renderClose();
+          void searchCloseUsers();
+        });
+
+        row.appendChild(action);
+        return row;
+      }
+
+      function renderClose(): void {
+        if (!closeList) return;
+        closeList.innerHTML = '';
+        if (closeProfiles.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'ig-close-empty';
+          empty.textContent = 'Aún no tienes close friends.';
+          closeList.appendChild(empty);
+          return;
+        }
+        closeProfiles.forEach((profile) => closeList.appendChild(closePersonRow(profile, false)));
+      }
+
+      async function loadCloseFriends(): Promise<void> {
+        if (!currentUserId) return;
+        const { data, error } = await supabase
+          .from('close_friends')
+          .select('friend_id')
+          .eq('owner_id', currentUserId);
+        if (error) {
+          closeProfiles = [];
+          closeFriendIds = new Set();
+          renderClose();
+          return;
+        }
+        const ids = (data || []).map((row: any) => row.friend_id);
+        closeFriendIds = new Set(ids);
+        if (ids.length === 0) {
+          closeProfiles = [];
+          renderClose();
+          return;
+        }
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, nombre, username, avatar_url')
+          .in('id', ids);
+        closeProfiles = (profiles || []) as any[];
+        renderClose();
+      }
+
+      async function searchCloseUsers(): Promise<void> {
+        if (!closeResults) return;
+        const term = (closeSearch?.value || '').trim();
+        if (term.length < 2) {
+          closeResults.innerHTML = '';
+          return;
+        }
+        closeResults.innerHTML = '<div class="ig-close-empty">Buscando…</div>';
+        const pattern = `%${term}%`;
+        const [byName, byUser] = await Promise.all([
+          supabase.from('profiles').select('id, nombre, username, avatar_url').ilike('nombre', pattern).limit(10),
+          supabase.from('profiles').select('id, nombre, username, avatar_url').ilike('username', pattern).limit(10),
+        ]);
+        const map = new Map<string, any>();
+        [...(byName.data || []), ...(byUser.data || [])].forEach((profile: any) => {
+          if (!profile?.id || profile.id === currentUserId || closeFriendIds.has(profile.id)) return;
+          map.set(profile.id, profile);
+        });
+        closeResults.innerHTML = '';
+        if (map.size === 0) {
+          closeResults.innerHTML = '<div class="ig-close-empty">Sin resultados.</div>';
+          return;
+        }
+        map.forEach((profile) => closeResults.appendChild(closePersonRow(profile, true)));
+      }
+
+      closeBtn?.addEventListener('click', async () => {
+        closeDialog?.showModal();
+        if (closeSearch) closeSearch.value = '';
+        if (closeResults) closeResults.innerHTML = '';
+        await loadCloseFriends();
+        closeSearch?.focus();
+      });
+      closeX?.addEventListener('click', () => closeDialog?.close());
+      closeSearch?.addEventListener('input', () => {
+        window.clearTimeout(closeTimer);
+        closeTimer = window.setTimeout(() => void searchCloseUsers(), 250);
+      });
 
       // Lápiz para cambiar la foto de perfil
       const avatarEdit = document.getElementById('ig-avatar-edit');

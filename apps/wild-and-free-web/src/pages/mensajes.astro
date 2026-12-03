@@ -837,32 +837,13 @@ import Layout from '../layouts/Layout.astro';
     .ms-app { height: calc(100dvh - 80px); }
   }
 
-  /* ── Estado del peer (historia/nota) ── */
+  /* ── Estado del peer (nota) ── */
   .ms-thread-status {
     display: flex; flex-direction: column; gap: 8px;
     padding: 10px 18px 0;
     flex-shrink: 0;
   }
   .ms-thread-status[hidden] { display: none !important; }
-  .ms-status-story {
-    display: flex; align-items: center; gap: 10px;
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--bg-card);
-    color: var(--text);
-    font: inherit; text-align: left; cursor: pointer;
-  }
-  .ms-status-story:hover { border-color: var(--primary); }
-  .ms-status-avatar {
-    width: 38px; height: 38px; flex-shrink: 0;
-    border-radius: 50%;
-    background: var(--bg) center/cover no-repeat;
-    border: 2px solid var(--primary);
-  }
-  .ms-status-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-  .ms-status-info strong { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
-  .ms-status-info span { font-size: 10px; color: var(--text-muted); }
   .ms-status-note {
     padding: 9px 12px;
     border: 1px solid var(--border);
@@ -1006,6 +987,21 @@ import Layout from '../layouts/Layout.astro';
   .ms-msg--audio audio { width: min(240px, 100%); height: 34px; display: block; }
   .ms-audio-duration { display: block; margin-top: 3px; font-size: 9px; opacity: .6; }
 
+  /* ── Anillo de historias en avatares ── */
+  .ms-av-ring {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 2px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, #0066FF 0%, #7DD3FC 100%);
+  }
+  .ms-av-ring > .ms-av,
+  .ms-av-ring > .ms-peer-avatar { border: 2px solid var(--bg); }
+  .ms-av-ring--close {
+    padding: 4px; background: #7DD3FC;
+    box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.45);
+  }
+  .ms-av-ring--seen { background: rgba(255, 255, 255, 0.35); }
+  .ms-av-ring--close.ms-av-ring--seen { background: #7DD3FC; opacity: 0.82; }
+
   @media (max-width: 800px) {
     .ms-picker { left: 6px; right: 6px; bottom: calc(100% + 6px); }
     .ms-picker-body { max-height: 200px; }
@@ -1025,6 +1021,8 @@ import Layout from '../layouts/Layout.astro';
     avatar_url: string | null;
     role?: string | null;
   };
+
+  type StoryRing = { close: boolean; seen: boolean };
 
   type Conversation = {
     id: string;
@@ -1133,6 +1131,8 @@ import Layout from '../layouts/Layout.astro';
   let pendingNote = '';
   let statusToken = 0;
   let lastStatusAt = 0;
+  let activePeerStories: any[] = [];
+  const storyRings = new Map<string, StoryRing>();
 
   function initials(name: string | null | undefined): string {
     return (name || '?').trim().substring(0, 2).toUpperCase() || '?';
@@ -1219,7 +1219,7 @@ import Layout from '../layouts/Layout.astro';
     return 'Sin mensajes aún';
   }
 
-  function makeAvatar(peer: Peer | null, sizeClass: string): HTMLElement {
+  function makeAvatar(peer: Peer | null, sizeClass: string, ring?: StoryRing | null): HTMLElement {
     const holder = document.createElement('span');
     holder.className = sizeClass;
     const url = peer?.avatar_url;
@@ -1232,7 +1232,60 @@ import Layout from '../layouts/Layout.astro';
     } else {
       holder.textContent = initials(peer?.nombre || peer?.username);
     }
-    return holder;
+    if (!ring) return holder;
+
+    const wrap = document.createElement('span');
+    wrap.className = `ms-av-ring${ring.close ? ' ms-av-ring--close' : ''}${ring.seen ? ' ms-av-ring--seen' : ''}`;
+    wrap.appendChild(holder);
+    return wrap;
+  }
+
+  /* ── Anillos de historias ── */
+  async function loadStoryRings(ids: string[]): Promise<void> {
+    storyRings.clear();
+    if (!meId || ids.length === 0) return;
+
+    const now = new Date().toISOString();
+    let stories: any[] | null = null;
+    const primary = await supabase
+      .from('stories')
+      .select('id, user_id, close_friends_only')
+      .in('user_id', ids)
+      .gt('expires_at', now);
+    if (primary.error) {
+      const fallback = await supabase
+        .from('stories')
+        .select('id, user_id')
+        .in('user_id', ids)
+        .gt('expires_at', now);
+      stories = (fallback.data || []) as any[];
+    } else {
+      stories = (primary.data || []) as any[];
+    }
+
+    if (!stories || stories.length === 0) return;
+
+    const storyIds = stories.map((story: any) => story.id);
+    const seenIds = new Set<string>();
+    const { data: views } = await supabase
+      .from('story_views')
+      .select('story_id')
+      .eq('viewer_id', meId)
+      .in('story_id', storyIds);
+    (views || []).forEach((view: any) => seenIds.add(view.story_id));
+
+    const byUser = new Map<string, any[]>();
+    stories.forEach((story: any) => {
+      if (!byUser.has(story.user_id)) byUser.set(story.user_id, []);
+      byUser.get(story.user_id)!.push(story);
+    });
+
+    byUser.forEach((list, userId) => {
+      storyRings.set(userId, {
+        close: list.some((story) => Boolean(story.close_friends_only)),
+        seen: list.every((story) => seenIds.has(story.id)),
+      });
+    });
   }
 
   /* ── Conversaciones ── */
@@ -1301,6 +1354,7 @@ import Layout from '../layouts/Layout.astro';
     });
 
     const peerIds = Array.from(new Set(Array.from(peerByConversation.values())));
+    await loadStoryRings(peerIds);
     let profiles: Peer[] = [];
     if (peerIds.length > 0) {
       const { data } = await supabase
@@ -1339,6 +1393,7 @@ import Layout from '../layouts/Layout.astro';
       });
 
     renderConversations();
+    if (activePeer) syncPeerAvatarRing();
   }
 
   function pendingRequests(): Conversation[] {
@@ -1379,7 +1434,7 @@ import Layout from '../layouts/Layout.astro';
     items.forEach((c) => {
       const row = document.createElement('div');
       row.className = 'ms-request';
-      row.appendChild(makeAvatar(c.peer, 'ms-av'));
+      row.appendChild(makeAvatar(c.peer, 'ms-av', c.peer ? storyRings.get(c.peer.id) : null));
 
       const body = document.createElement('span');
       body.className = 'ms-conv-body';
@@ -1476,7 +1531,7 @@ import Layout from '../layouts/Layout.astro';
       btn.type = 'button';
       btn.className = `ms-conv${c.id === activeId ? ' active' : ''}`;
 
-      btn.appendChild(makeAvatar(c.peer, 'ms-av'));
+      btn.appendChild(makeAvatar(c.peer, 'ms-av', c.peer ? storyRings.get(c.peer.id) : null));
 
       const body = document.createElement('span');
       body.className = 'ms-conv-body';
@@ -1672,6 +1727,7 @@ import Layout from '../layouts/Layout.astro';
     activeId = id;
     const conv = conversations.find((c) => c.id === id);
     activePeer = peerHint || conv?.peer || null;
+    activePeerStories = [];
 
     closePicker();
 
@@ -1699,69 +1755,33 @@ import Layout from '../layouts/Layout.astro';
     }
     if (els.peerAvatar) {
       els.peerAvatar.innerHTML = '';
-      const avatar = makeAvatar(activePeer, 'ms-peer-avatar');
-      els.peerAvatar.replaceWith(avatar);
+      const ring = activePeer ? storyRings.get(activePeer.id) : null;
+      const avatar = makeAvatar(activePeer, 'ms-peer-avatar', ring);
       avatar.id = 'ms-peer-avatar';
+      avatar.title = ring ? 'Ver historias' : '';
+      avatar.style.cursor = ring ? 'pointer' : '';
+      avatar.addEventListener('click', (event) => {
+        if (!activePeerStories.length || !activePeer) return;
+        event.preventDefault();
+        event.stopPropagation();
+        playUiSound('pop');
+        void openStoryViewer({
+          user: {
+            id: activePeer.id,
+            username: activePeer.username || null,
+            nombre: activePeer.nombre || null,
+            avatar_url: activePeer.avatar_url || null,
+          },
+          stories: activePeerStories,
+          startIndex: 0,
+        });
+      });
+      els.peerAvatar.replaceWith(avatar);
       els.peerAvatar = avatar as HTMLElement;
     }
   }
 
-  /* ── Estado del peer: historias activas y nota vigente ── */
-  function timeAgoShort(value: string | null): string {
-    if (!value) return '';
-    const diff = Date.now() - new Date(value).getTime();
-    if (Number.isNaN(diff) || diff < 0) return 'ahora';
-    const min = Math.floor(diff / 60000);
-    if (min < 1) return 'hace un momento';
-    if (min < 60) return `hace ${min} min`;
-    const hours = Math.floor(min / 60);
-    if (hours < 24) return `hace ${hours} h`;
-    const days = Math.floor(hours / 24);
-    return `hace ${days} d`;
-  }
-
-  function renderPeerStories(stories: any[], peer: Peer): void {
-    const box = els.threadStatus;
-    if (!box || stories.length === 0) return;
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'ms-status-story';
-    btn.title = 'Ver historias';
-
-    const avatar = document.createElement('span');
-    avatar.className = 'ms-status-avatar';
-    if (peer.avatar_url && /^https?:\/\//.test(peer.avatar_url)) {
-      avatar.style.backgroundImage = `url("${peer.avatar_url.replace(/"/g, '%22')}")`;
-    }
-
-    const info = document.createElement('span');
-    info.className = 'ms-status-info';
-    const title = document.createElement('strong');
-    title.textContent = `Historia de ${peer.nombre || peer.username || 'usuario'}`;
-    const sub = document.createElement('span');
-    const latest = stories[stories.length - 1];
-    sub.textContent = `${stories.length} ${stories.length === 1 ? 'historia' : 'historias'} · ${timeAgoShort(latest?.created_at || null)}`;
-    info.append(title, sub);
-
-    btn.append(avatar, info);
-    btn.addEventListener('click', () => {
-      playUiSound('pop');
-      void openStoryViewer({
-        user: {
-          id: peer.id,
-          username: peer.username || null,
-          nombre: peer.nombre || null,
-          avatar_url: peer.avatar_url || null,
-        },
-        stories,
-        startIndex: 0,
-      });
-    });
-
-    box.appendChild(btn);
-  }
-
+  /* ── Estado del peer: nota vigente ── */
   function renderPeerNote(peer: Peer, note: string): void {
     const box = els.threadStatus;
     if (!box) return;
@@ -1790,6 +1810,39 @@ import Layout from '../layouts/Layout.astro';
     box.appendChild(btn);
   }
 
+  function syncPeerAvatarRing(): void {
+    if (!els.peerAvatar || !activePeer) return;
+    const ring = storyRings.get(activePeer.id);
+    const hasWrapper = els.peerAvatar.classList.contains('ms-av-ring');
+    if (Boolean(ring) !== hasWrapper) {
+      renderPeer();
+      return;
+    }
+    if (!hasWrapper || !ring) return;
+    els.peerAvatar.className = `ms-av-ring${ring.close ? ' ms-av-ring--close' : ''}${ring.seen ? ' ms-av-ring--seen' : ''}`;
+    els.peerAvatar.title = 'Ver historias';
+    els.peerAvatar.style.cursor = 'pointer';
+  }
+
+  async function fetchActiveStoriesFor(userId: string): Promise<any[]> {
+    const now = new Date().toISOString();
+    const primary = await supabase
+      .from('stories')
+      .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at, close_friends_only')
+      .eq('user_id', userId)
+      .gt('expires_at', now)
+      .order('created_at', { ascending: true });
+    if (!primary.error) return (primary.data || []) as any[];
+
+    const fallback = await supabase
+      .from('stories')
+      .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at')
+      .eq('user_id', userId)
+      .gt('expires_at', now)
+      .order('created_at', { ascending: true });
+    return (fallback.data || []) as any[];
+  }
+
   async function loadPeerStatus(): Promise<void> {
     const box = els.threadStatus;
     if (!box) return;
@@ -1801,13 +1854,8 @@ import Layout from '../layouts/Layout.astro';
     lastStatusAt = Date.now();
     if (!peer) return;
 
-    const [storiesRes, profileRes] = await Promise.all([
-      supabase
-        .from('stories')
-        .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at')
-        .eq('user_id', peer.id)
-        .gt('expires_at', new Date().toISOString())
-        .order('created_at', { ascending: true }),
+    const [stories, profileRes] = await Promise.all([
+      fetchActiveStoriesFor(peer.id),
       supabase
         .from('profiles')
         .select('note, note_updated_at')
@@ -1835,8 +1883,25 @@ import Layout from '../layouts/Layout.astro';
 
     if (token !== statusToken) return;
 
-    const stories = (storiesRes.data || []) as any[];
-    if (stories.length > 0) renderPeerStories(stories, peer);
+    activePeerStories = stories;
+
+    if (stories.length > 0 && meId) {
+      const seenIds = new Set<string>();
+      const { data: views } = await supabase
+        .from('story_views')
+        .select('story_id')
+        .eq('viewer_id', meId)
+        .in('story_id', stories.map((story) => story.id));
+      (views || []).forEach((view: any) => seenIds.add(view.story_id));
+      storyRings.set(peer.id, {
+        close: stories.some((story) => Boolean(story.close_friends_only)),
+        seen: stories.every((story) => seenIds.has(story.id)),
+      });
+    } else {
+      storyRings.delete(peer.id);
+    }
+
+    renderPeer();
     if (note && note.trim()) renderPeerNote(peer, note.trim());
 
     box.hidden = box.childElementCount === 0;
@@ -2482,6 +2547,7 @@ import Layout from '../layouts/Layout.astro';
     els.app?.classList.remove('thread-open');
     activeId = null;
     activePeer = null;
+    activePeerStories = [];
     statusToken += 1;
     if (els.threadStatus) {
       els.threadStatus.innerHTML = '';

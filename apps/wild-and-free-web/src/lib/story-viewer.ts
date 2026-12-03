@@ -20,6 +20,7 @@ export type StoryItem = {
   caption?: string | null;
   created_at: string;
   expires_at?: string | null;
+  close_friends_only?: boolean | null;
 };
 
 export type StoryUser = {
@@ -34,6 +35,7 @@ export type StoryGroup = {
   stories: StoryItem[];
   isOwn?: boolean;
   hasUnseen?: boolean;
+  closeOnly?: boolean;
   startIndex?: number;
 };
 

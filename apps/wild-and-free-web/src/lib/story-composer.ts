@@ -53,6 +53,7 @@ let overlays: OverlayItem[] = [];
 let selectedOverlay: string | null = null;
 let textColor = TEXT_COLORS[0];
 let publishing = false;
+let closeFriendsOnly = false;
 
 function ensureStyles(): void {
   if (document.getElementById(STYLE_ID)) return;
@@ -101,6 +102,7 @@ function ensureStyles(): void {
   gap: 2px; min-width: 56px; }
 .wg-story-toolbar button span { font-size: 9px; opacity: .8; }
 .wg-story-toolbar button.is-primary { background: var(--primary, #C98300); color: #000; border-color: transparent; }
+.wg-story-toolbar button.is-close { background: #7DD3FC; color: #06121c; border-color: transparent; }
 .wg-story-toolbar button:disabled { opacity: .4; cursor: not-allowed; }
 .wg-story-panel { position: absolute; left: 10px; right: 10px; bottom: 10px;
   background: rgba(10,10,10,.94); border: 1px solid rgba(255,255,255,.16);
@@ -206,6 +208,7 @@ function ensureComposer(): void {
       <button type="button" data-tool="text">Aa<span>Texto</span></button>
       <button type="button" data-tool="sticker">😀<span>Sticker</span></button>
       <button type="button" data-tool="gradient">🎨<span>Fondo</span></button>
+      <button type="button" data-tool="close">👥<span>Solo close</span></button>
       <button type="button" data-tool="publish" class="is-primary">Publicar</button>
     </div>
 
@@ -331,6 +334,15 @@ function ensureComposer(): void {
       } else if (tool === 'gradient') {
         hidePanels();
         if (refs) refs.gradientPanel.hidden = false;
+      } else if (tool === 'close') {
+        closeFriendsOnly = !closeFriendsOnly;
+        btn.classList.toggle('is-close', closeFriendsOnly);
+        const label = btn.querySelector('span');
+        if (label) label.textContent = closeFriendsOnly ? 'Close ✓' : 'Solo close';
+        playUiSound('toggle');
+        setHint(closeFriendsOnly
+          ? 'Solo tus close friends podrán ver esta historia'
+          : 'Todos podrán ver esta historia');
       } else if (tool === 'publish') {
         void publishStory();
       }
@@ -636,9 +648,32 @@ async function publishStory(): Promise<void> {
         text_content: textContent || null,
         background: photoDataUrl ? null : activeGradient.css,
         expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        close_friends_only: closeFriendsOnly,
       })
       .select('id, media_url, text_content, background, created_at')
       .single();
+
+    if (error && /close_friends_only|column/i.test(error.message || '')) {
+      const retry = await supabase
+        .from('stories')
+        .insert({
+          user_id: currentUserId,
+          media_url: mediaUrl,
+          text_content: textContent || null,
+          background: photoDataUrl ? null : activeGradient.css,
+          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        })
+        .select('id, media_url, text_content, background, created_at')
+        .single();
+      if (!retry.error && retry.data) {
+        playUiSound('success');
+        window.dispatchEvent(new CustomEvent('wg:story-created'));
+        await onPublished?.(retry.data as StoryRecord);
+        closeComposer();
+        return;
+      }
+      throw retry.error || error;
+    }
 
     if (error || !data) throw error || new Error('No se pudo guardar la historia');
 
@@ -685,9 +720,15 @@ export function openStoryComposer(
   overlays = [];
   selectedOverlay = null;
   photoDataUrl = null;
+  closeFriendsOnly = false;
   activeGradient = GRADIENTS[Math.floor(Math.random() * GRADIENTS.length)];
   textColor = TEXT_COLORS[0];
   publishing = false;
+
+  const closeBtn = root?.querySelector('[data-tool="close"]') as HTMLButtonElement | null;
+  closeBtn?.classList.remove('is-close');
+  const closeLabel = closeBtn?.querySelector('span');
+  if (closeLabel) closeLabel.textContent = 'Solo close';
 
   refs.textInput.value = '';
   refs.colors.querySelectorAll('button').forEach((btn: HTMLElement, index: number) => {

@@ -151,21 +151,36 @@ function ensureStyles(): void {
 .wg-hl-viewer-progress span { flex: 1; height: 2px; border-radius: 2px; background: rgba(255,255,255,.3); }
 .wg-hl-viewer-progress span.active { background: #fff; }
 .wg-hl-viewer-x { position: absolute; top: 16px; right: 16px; border: none; background: none; color: #fff; font-size: 28px; cursor: pointer; z-index: 3; }
-.ig-avatar-wrap--story { cursor: pointer; }
+.ig-avatar-wrap--story {
+  cursor: pointer;
+}
 .ig-avatar-wrap--story::before {
   content: ''; position: absolute; inset: -4px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary, #C98300), var(--secondary, #8A0303));
+  background: linear-gradient(135deg, #0066FF 0%, #7DD3FC 100%);
   z-index: 0;
 }
 .ig-avatar-wrap--story .ig-avatar { position: relative; z-index: 1; }
+.ig-avatar-wrap--story.ig-avatar-wrap--story-close::before {
+  background: #7DD3FC;
+  inset: -8px;
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.45);
+}
 .ig-avatar-wrap--story.ig-avatar-wrap--story-seen::before {
   background: rgba(255, 255, 255, 0.7);
+}
+.ig-avatar-wrap--story.ig-avatar-wrap--story-close.ig-avatar-wrap--story-seen::before {
+  background: #7DD3FC;
+  opacity: 0.82;
 }
 [data-theme="light"] .ig-avatar-wrap--story.ig-avatar-wrap--story-seen::before {
   background: rgba(0, 0, 0, 0.3);
 }
+[data-theme="light"] .ig-avatar-wrap--story.ig-avatar-wrap--story-close.ig-avatar-wrap--story-seen::before {
+  background: #7DD3FC;
+}
 @media (max-width: 768px) {
   .ig-avatar-wrap--story::before { inset: -3px; }
+  .ig-avatar-wrap--story.ig-avatar-wrap--story-close::before { inset: -6px; }
 }
 @media (max-width: 600px) {
   .wg-hl-viewer-stage { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; }
@@ -605,12 +620,21 @@ async function addStoryToHighlight(story: StoryRecord): Promise<void> {
 async function refreshActiveStories(): Promise<void> {
   if (!avatarEl || !targetUserId) return;
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('stories')
-    .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at')
+    .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at, close_friends_only')
     .eq('user_id', targetUserId)
     .gt('expires_at', new Date().toISOString())
     .order('created_at', { ascending: true });
+
+  if (error && /close_friends_only|column/i.test(error.message || '')) {
+    ({ data, error } = await supabase
+      .from('stories')
+      .select('id, user_id, media_url, text_content, background, caption, created_at, expires_at')
+      .eq('user_id', targetUserId)
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: true }));
+  }
 
   if (error) {
     console.warn('[highlights] No se pudieron cargar las historias activas:', error.message);
@@ -646,7 +670,9 @@ function applyStoryRing(): void {
   if (!avatarEl) return;
   const wrap = avatarEl.closest('.ig-avatar-wrap') as HTMLElement | null;
   const hasStories = activeStories.length > 0;
+  const closeOnly = activeStories.some((story) => Boolean((story as any).close_friends_only));
   wrap?.classList.toggle('ig-avatar-wrap--story', hasStories);
+  wrap?.classList.toggle('ig-avatar-wrap--story-close', hasStories && closeOnly);
   wrap?.classList.toggle('ig-avatar-wrap--story-seen', hasStories && activeStoriesSeen);
   avatarEl.title = hasStories ? 'Ver historias' : '';
   avatarEl.style.cursor = hasStories ? 'pointer' : '';
