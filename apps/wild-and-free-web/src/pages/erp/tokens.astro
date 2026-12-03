@@ -1,0 +1,419 @@
+---
+import ErpLayout from '../../layouts/ErpLayout.astro';
+---
+
+<ErpLayout title="Wild Tokens" activeModule="tokens">
+  <div class="wt-head">
+    <div>
+      <p class="wt-kicker">Economía interna</p>
+      <h1 class="wt-title">Wild Tokens</h1>
+      <p class="wt-sub">Saldo de la crew y ajustes manuales. Solo visible para staff/admin.</p>
+    </div>
+    <button type="button" class="wt-btn" id="wt-refresh">↻ Refrescar</button>
+  </div>
+
+  <div class="wt-stats">
+    <div class="wt-stat"><span>En circulación</span><strong id="wtTotal">—</strong></div>
+    <div class="wt-stat"><span>Usuarios con saldo</span><strong id="wtHolders">—</strong></div>
+    <div class="wt-stat"><span>Promedio</span><strong id="wtAverage">—</strong></div>
+    <div class="wt-stat"><span>Mayor saldo</span><strong id="wtTop">—</strong></div>
+  </div>
+
+  <div class="wt-toolbar">
+    <label class="wt-search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+      <input id="wt-search" type="search" placeholder="Buscar por nombre o @usuario…" autocomplete="off" />
+    </label>
+    <span class="wt-count" id="wtCount"></span>
+  </div>
+
+  <div class="wt-card">
+    <div class="wt-scroll">
+      <table class="erp-table wt-table">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Rol</th>
+            <th>WT</th>
+            <th>Actualizado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="wtBody">
+          <tr><td colspan="5" class="wt-empty">Cargando saldos…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</ErpLayout>
+
+<dialog id="wt-dialog" class="wt-dialog">
+  <form method="dialog" class="wt-form" id="wt-form">
+    <h3>Ajustar Wild Tokens</h3>
+    <p class="wt-dialog-user" id="wt-dialog-user"></p>
+    <label class="wt-field">
+      <span>Cantidad (positiva suma, negativa resta)</span>
+      <input id="wt-amount" type="number" step="1" placeholder="Ej. 100 o -50" required />
+    </label>
+    <label class="wt-field">
+      <span>Motivo</span>
+      <input id="wt-reason" type="text" maxlength="140" value="Ajuste manual" />
+    </label>
+    <div class="wt-dialog-actions">
+      <button type="button" class="wt-btn" id="wt-cancel">Cancelar</button>
+      <button type="submit" value="save" class="wt-btn wt-btn--primary">Aplicar ajuste</button>
+    </div>
+  </form>
+</dialog>
+
+<style is:global>
+  .wt-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .wt-kicker {
+    margin: 0 0 3px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+  .wt-title { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; letter-spacing: -0.03em; }
+  .wt-sub { margin: 4px 0 0; font-size: 12px; color: var(--text-muted); }
+  .wt-btn {
+    padding: 9px 15px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-card);
+    color: var(--text);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .wt-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .wt-btn--primary { background: var(--primary); border-color: var(--primary); color: #000; }
+  .wt-btn--primary:hover { filter: brightness(1.08); color: #000; }
+
+  .wt-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .wt-stat {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--border-faint);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .wt-stat span {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .wt-stat strong { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
+
+  .wt-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .wt-search {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: min(340px, 100%);
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg-card);
+    color: var(--text-muted);
+  }
+  .wt-search:focus-within { border-color: var(--primary); }
+  .wt-search input {
+    flex: 1; min-width: 0;
+    border: 0; outline: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit; font-size: 12px;
+  }
+  .wt-count { margin-left: auto; font-size: 10px; color: var(--text-muted); }
+
+  .wt-card { border: 1px solid var(--border); border-radius: 14px; background: var(--border-faint); overflow: hidden; }
+  .wt-scroll { overflow-x: auto; }
+  .wt-table { min-width: 700px; }
+  .wt-user { display: flex; align-items: center; gap: 9px; }
+  .wt-avatar {
+    width: 32px; height: 32px; flex-shrink: 0;
+    border-radius: 50%; overflow: hidden;
+    background: var(--bg-hover);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: var(--primary);
+  }
+  .wt-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .wt-user-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .wt-user-info strong { font-size: 12px; font-weight: 700; }
+  .wt-user-info span { font-size: 10px; color: var(--text-muted); }
+  .wt-balance { font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700; }
+  .wt-role {
+    font-size: 9px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--text-muted);
+  }
+  .wt-empty { padding: 34px 16px !important; text-align: center; color: var(--text-muted); font-size: 12px; }
+  .wt-adjust {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font: inherit; font-size: 9px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+  .wt-adjust:hover { border-color: var(--primary); color: var(--primary); }
+
+  .wt-dialog {
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface-solid, #0a0a0a);
+    color: var(--text);
+    width: min(400px, calc(100vw - 24px));
+  }
+  .wt-dialog::backdrop { background: rgba(0,0,0,0.7); }
+  .wt-form { padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .wt-form h3 { margin: 0; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+  .wt-dialog-user { margin: 0; font-size: 12px; color: var(--text-muted); }
+  .wt-field { display: flex; flex-direction: column; gap: 5px; font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .wt-field input {
+    height: 38px; padding: 0 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text);
+    font: inherit; font-size: 13px;
+    outline: none;
+  }
+  .wt-field input:focus { border-color: var(--primary); }
+  .wt-dialog-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .wt-dialog-actions .wt-btn { flex: 1; }
+</style>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+  import { showToast } from '../../lib/toast';
+
+  type TokenRow = { user_id: string; balance: number | null; updated_at: string | null };
+  type Person = { id: string; nombre: string | null; username: string | null; avatar_url: string | null; role: string | null };
+  type Entry = { user: Person; balance: number; updated_at: string | null };
+
+  let entries: Entry[] = [];
+  let query = '';
+  let target: Entry | null = null;
+
+  const $ = (id: string) => document.getElementById(id);
+
+  function esc(value: unknown): string {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function initials(person: Person): string {
+    const base = (person.nombre || person.username || '?').trim();
+    return base.slice(0, 2).toUpperCase() || '?';
+  }
+
+  function roleLabel(role: string | null): string {
+    const key = String(role || 'fan').toLowerCase();
+    if (key === 'artist') return 'Artista';
+    if (key === 'admin') return 'Admin';
+    if (key.startsWith('staff')) return 'Staff';
+    return 'Fan';
+  }
+
+  function formatDate(value: string | null): string {
+    if (!value) return '—';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function renderStats(): void {
+    const total = entries.reduce((sum, entry) => sum + entry.balance, 0);
+    const holders = entries.filter((entry) => entry.balance > 0).length;
+    const average = holders > 0 ? Math.round(total / holders) : 0;
+    const top = entries.reduce((max, entry) => Math.max(max, entry.balance), 0);
+    const set = (id: string, value: number) => {
+      const el = $(id);
+      if (el) el.textContent = value.toLocaleString('es-MX');
+    };
+    set('wtTotal', total);
+    set('wtHolders', holders);
+    set('wtAverage', average);
+    set('wtTop', top);
+  }
+
+  function renderTable(): void {
+    const body = $('wtBody');
+    if (!body) return;
+
+    const needle = query.trim().toLowerCase();
+    const rows = entries.filter((entry) => {
+      if (!needle) return true;
+      return `${entry.user.nombre || ''} ${entry.user.username || ''}`.toLowerCase().includes(needle);
+    });
+
+    const countEl = $('wtCount');
+    if (countEl) countEl.textContent = `${rows.length} usuarios`;
+
+    if (rows.length === 0) {
+      body.innerHTML = '<tr><td colspan="5" class="wt-empty">Sin resultados.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = rows.map((entry) => {
+      const person = entry.user;
+      const avatar = person.avatar_url
+        ? `<img src="${esc(person.avatar_url)}" alt="" loading="lazy" />`
+        : esc(initials(person));
+      return `
+        <tr>
+          <td>
+            <span class="wt-user">
+              <span class="wt-avatar">${avatar}</span>
+              <span class="wt-user-info">
+                <strong>${esc(person.nombre || person.username || 'Usuario')}</strong>
+                <span>@${esc(person.username || '')}</span>
+              </span>
+            </span>
+          </td>
+          <td><span class="wt-role">${roleLabel(person.role)}</span></td>
+          <td><span class="wt-balance">${entry.balance.toLocaleString('es-MX')} WT</span></td>
+          <td><span style="font-size:10px;color:var(--text-muted);">${formatDate(entry.updated_at)}</span></td>
+          <td><button type="button" class="wt-adjust" data-adjust="${esc(person.id)}">Ajustar</button></td>
+        </tr>`;
+    }).join('');
+
+    body.querySelectorAll<HTMLButtonElement>('[data-adjust]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.adjust;
+        target = entries.find((entry) => entry.user.id === id) || null;
+        if (!target) return;
+        const dialog = $('wt-dialog') as HTMLDialogElement | null;
+        const nameEl = $('wt-dialog-user');
+        const amountEl = $('wt-amount') as HTMLInputElement | null;
+        const reasonEl = $('wt-reason') as HTMLInputElement | null;
+        if (nameEl) nameEl.textContent = `${target.user.nombre || target.user.username || 'Usuario'} · ${target.balance} WT actuales`;
+        if (amountEl) amountEl.value = '';
+        if (reasonEl) reasonEl.value = 'Ajuste manual';
+        dialog?.showModal();
+        window.setTimeout(() => amountEl?.focus(), 50);
+      });
+    });
+  }
+
+  async function loadTokens(): Promise<void> {
+    const body = $('wtBody');
+    if (body) body.innerHTML = '<tr><td colspan="5" class="wt-empty">Cargando saldos…</td></tr>';
+
+    const { data: tokenRows, error } = await supabase
+      .from('user_tokens')
+      .select('user_id, balance, updated_at')
+      .order('balance', { ascending: false })
+      .limit(1000);
+
+    if (error) {
+      if (body) {
+        body.innerHTML = `<tr><td colspan="5" class="wt-empty">No se pudieron cargar los saldos.<br><span style="font-size:10px;">${esc(error.message)}</span></td></tr>`;
+      }
+      return;
+    }
+
+    const tokens = (tokenRows || []) as TokenRow[];
+    const ids = tokens.map((row) => row.user_id).filter(Boolean);
+
+    let people: Person[] = [];
+    if (ids.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, nombre, username, avatar_url, role')
+        .in('id', ids);
+      people = (profiles || []) as Person[];
+    }
+
+    const byId = new Map(people.map((person) => [person.id, person]));
+    entries = tokens
+      .map((row) => {
+        const user = byId.get(row.user_id);
+        if (!user) return null;
+        return {
+          user,
+          balance: Number(row.balance) || 0,
+          updated_at: row.updated_at,
+        };
+      })
+      .filter(Boolean) as Entry[];
+
+    entries.sort((a, b) => b.balance - a.balance);
+    renderStats();
+    renderTable();
+  }
+
+  $('wt-search')?.addEventListener('input', (event) => {
+    query = (event.target as HTMLInputElement).value || '';
+    renderTable();
+  });
+
+  $('wt-refresh')?.addEventListener('click', () => void loadTokens());
+
+  $('wt-cancel')?.addEventListener('click', () => {
+    ($('wt-dialog') as HTMLDialogElement | null)?.close('cancel');
+  });
+
+  $('wt-dialog')?.addEventListener('close', async () => {
+    const dialog = $('wt-dialog') as HTMLDialogElement | null;
+    if (!dialog || dialog.returnValue !== 'save' || !target) return;
+
+    const amountEl = $('wt-amount') as HTMLInputElement | null;
+    const reasonEl = $('wt-reason') as HTMLInputElement | null;
+    const amount = Number(amountEl?.value || 0);
+
+    if (!Number.isFinite(amount) || amount === 0) {
+      showToast('Escribe una cantidad distinta de 0.', { type: 'error' });
+      return;
+    }
+
+    const { error } = await supabase.rpc('grant_tokens', {
+      p_user_id: target.user.id,
+      p_amount: Math.trunc(amount),
+      p_description: (reasonEl?.value || 'Ajuste manual').slice(0, 140),
+    });
+
+    if (error) {
+      showToast(error.message || 'No se pudo ajustar el saldo.', { type: 'error' });
+      return;
+    }
+
+    showToast(`Saldo ajustado: ${amount > 0 ? '+' : ''}${amount} WT`);
+    target = null;
+    await loadTokens();
+  });
+
+  void loadTokens();
+</script>

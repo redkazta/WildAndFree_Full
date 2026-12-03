@@ -1435,7 +1435,8 @@ const followingCount = artist?.following ?? 0;
 
     async function refreshWallet(): Promise<void> {
       if (!wtChip || !wtBalanceEl) return;
-      if (!currentUserId) {
+      // El balance WT es privado: solo se muestra en tu propio perfil.
+      if (!currentUserId || !profileOwnerId || currentUserId !== profileOwnerId) {
         wtChip.hidden = true;
         return;
       }
