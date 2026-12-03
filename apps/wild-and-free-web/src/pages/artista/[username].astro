@@ -1732,7 +1732,11 @@ const followingCount = artist?.following ?? 0;
 
       if (error) {
         playUiSound('error');
-        showToast('No se pudo enviar el mensaje.', { type: 'error' });
+        const denied = error.code === '42501' || /row-level security|permission denied/i.test(error.message || '');
+        showToast(
+          denied ? 'No tienes permiso para escribir en este chat.' : 'No se pudo enviar el mensaje.',
+          { type: 'error' },
+        );
         return;
       }
 
