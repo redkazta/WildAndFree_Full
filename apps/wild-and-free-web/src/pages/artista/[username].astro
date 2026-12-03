@@ -2172,7 +2172,12 @@ const followingCount = artist?.following ?? 0;
             showToast('No se pudo abrir el chat.', { type: 'error' });
             return;
           }
-          window.location.href = `/mensajes?u=${encodeURIComponent(username)}`;
+          try {
+            sessionStorage.setItem('wg-msg-target', username);
+          } catch {
+            /* ignore */
+          }
+          window.location.href = '/mensajes';
         });
       }
     }

@@ -780,7 +780,17 @@ async function sendReply(): Promise<void> {
   const { error: sendError } = await supabase.from('messages').insert({
     conversation_id: conversationId,
     sender_id: meId,
-    content: `Respondió a tu historia: "${text}"\n${storyLink(story)}`,
+    content: text,
+    metadata: {
+      type: 'story_reply',
+      story_id: story.id,
+      media_url: story.media_url || null,
+      text_content: story.text_content || null,
+      background: story.background || null,
+      caption: story.caption || null,
+      story_owner: group.user.username || null,
+      story_created_at: story.created_at || null,
+    },
   });
   if (sendError) {
     showToast('No se pudo enviar la respuesta', { type: 'error' });

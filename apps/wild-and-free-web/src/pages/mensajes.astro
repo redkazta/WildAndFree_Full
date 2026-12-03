@@ -634,6 +634,71 @@ import Layout from '../layouts/Layout.astro';
   .ms-msg-time { font-size: 9.5px; margin-top: 3px; opacity: 0.55; }
   .ms-day { margin: 14px 0 10px; letter-spacing: 0.1em; }
 
+  /* Respuesta a historia con miniatura */
+  .ms-msg--story {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 180px;
+  }
+  .ms-story-label {
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.7;
+  }
+  .ms-story {
+    position: relative;
+    display: block;
+    width: 150px;
+    height: 200px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg);
+    text-decoration: none;
+  }
+  .ms-story-media {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    padding: 10px;
+    background-size: cover;
+    background-position: center;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: pre-wrap;
+    overflow: hidden;
+  }
+  .ms-story-media--text {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 14px;
+  }
+  .ms-story-overlay {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 22px 10px 9px;
+    background: linear-gradient(to top, rgba(0,0,0,0.78), transparent);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0;
+    transition: opacity 0.16s;
+  }
+  .ms-story:hover .ms-story-overlay { opacity: 1; }
+  .ms-story-text {
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+  }
+
   .ms-thread-empty { gap: 10px; }
   .ms-empty-icon {
     width: 100px; height: 100px;
@@ -758,8 +823,27 @@ import Layout from '../layouts/Layout.astro';
     request_status: 'pending' | 'approved' | 'denied' | string;
     requested_by: string | null;
     peer: Peer | null;
-    last: { content: string | null; created_at: string; sender_id: string } | null;
+    last: { content: string | null; created_at: string; sender_id: string; metadata?: any } | null;
   };
+
+  type StoryReplyMeta = {
+    type: 'story_reply';
+    story_id?: string | null;
+    media_url?: string | null;
+    text_content?: string | null;
+    background?: string | null;
+    caption?: string | null;
+    story_owner?: string | null;
+    story_created_at?: string | null;
+  };
+
+  // Soporte para mensajes viejos que guardaban "Respondió a tu historia..." + link.
+  function parseLegacyStoryReply(content: string | null): { text: string; storyId: string } | null {
+    if (!content) return null;
+    const match = content.match(/^Respondió a tu historia:\s*"([\s\S]*?)"\s*\n?\s*(https?:\/\/\S*story=([0-9a-fA-F-]{36}))/i);
+    if (!match) return null;
+    return { text: match[1] || '', storyId: match[3] };
+  }
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
 
@@ -877,16 +961,29 @@ import Layout from '../layouts/Layout.astro';
       return supabase.from('conversations').select('id, type, name, updated_at').in('id', ids);
     })();
 
-    const [convRes, memberRes, msgRes] = await Promise.all([
-      convPromise,
-      supabase.from('conversation_members').select('conversation_id, user_id').in('conversation_id', ids),
-      supabase
+    const msgPromise = (async () => {
+      const withMeta = await supabase
+        .from('messages')
+        .select('conversation_id, sender_id, content, created_at, metadata')
+        .in('conversation_id', ids)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .limit(500);
+      if (!withMeta.error) return withMeta;
+      console.warn('[mensajes] metadata no disponible:', withMeta.error.message);
+      return supabase
         .from('messages')
         .select('conversation_id, sender_id, content, created_at')
         .in('conversation_id', ids)
         .is('deleted_at', null)
         .order('created_at', { ascending: false })
-        .limit(500),
+        .limit(500);
+    })();
+
+    const [convRes, memberRes, msgRes] = await Promise.all([
+      convPromise,
+      supabase.from('conversation_members').select('conversation_id, user_id').in('conversation_id', ids),
+      msgPromise,
     ]);
 
     const peerByConversation = new Map<string, string>();
@@ -914,6 +1011,7 @@ import Layout from '../layouts/Layout.astro';
           content: row.content,
           created_at: row.created_at,
           sender_id: row.sender_id,
+          metadata: row.metadata || null,
         });
       }
     });
@@ -1092,9 +1190,24 @@ import Layout from '../layouts/Layout.astro';
 
       const preview = document.createElement('span');
       preview.className = 'ms-conv-prev';
-      if (c.last?.content) {
-        const prefix = c.last.sender_id === meId ? 'Tú: ' : '';
-        preview.textContent = prefix + c.last.content;
+      const last = c.last;
+      const legacyStory = !last?.metadata ? parseLegacyStoryReply(last?.content || null) : null;
+      const isStoryReply = last?.metadata?.type === 'story_reply' || Boolean(legacyStory);
+
+      if (isStoryReply) {
+        if (last?.sender_id === meId) {
+          preview.textContent = 'Tú: respondiste a una historia';
+        } else {
+          const storyText = last?.metadata?.type === 'story_reply'
+            ? (last.content || '')
+            : (legacyStory?.text || '');
+          preview.textContent = storyText
+            ? `Respondió a tu historia: “${storyText.slice(0, 40)}”`
+            : 'Respondió a tu historia';
+        }
+      } else if (last?.content) {
+        const prefix = last.sender_id === meId ? 'Tú: ' : '';
+        preview.textContent = prefix + last.content;
       } else {
         preview.textContent = 'Sin mensajes aún';
       }
@@ -1116,6 +1229,58 @@ import Layout from '../layouts/Layout.astro';
     });
 
     list.scrollTop = scrollTop;
+  }
+
+  function renderStoryReply(
+    bubble: HTMLElement,
+    opts: {
+      mine: boolean;
+      storyId: string | null;
+      mediaUrl: string | null;
+      storyText: string | null;
+      background: string | null;
+      text: string;
+    }
+  ): void {
+    bubble.classList.add('ms-msg--story');
+
+    const label = document.createElement('span');
+    label.className = 'ms-story-label';
+    label.textContent = opts.mine ? 'Respondiste a una historia' : 'Respondió a tu historia';
+    bubble.appendChild(label);
+
+    if (opts.storyId) {
+      const link = document.createElement('a');
+      link.className = 'ms-story';
+      link.href = `/the-wild-times?story=${encodeURIComponent(opts.storyId)}`;
+      link.target = '_blank';
+      link.rel = 'noopener';
+
+      const media = document.createElement('span');
+      media.className = 'ms-story-media';
+      if (opts.mediaUrl) {
+        const safeUrl = String(opts.mediaUrl).replace(/"/g, '%22');
+        media.style.backgroundImage = `url("${safeUrl}")`;
+      } else {
+        media.classList.add('ms-story-media--text');
+        media.style.background = opts.background || 'linear-gradient(135deg,#C98300,#8A0303)';
+        media.textContent = (opts.storyText || 'Historia').slice(0, 90);
+      }
+
+      const overlay = document.createElement('span');
+      overlay.className = 'ms-story-overlay';
+      overlay.textContent = 'Ver historia';
+
+      link.append(media, overlay);
+      bubble.appendChild(link);
+    }
+
+    if (opts.text) {
+      const text = document.createElement('span');
+      text.className = 'ms-story-text';
+      text.textContent = opts.text;
+      bubble.appendChild(text);
+    }
   }
 
   /* ── Hilo ── */
@@ -1156,18 +1321,45 @@ import Layout from '../layouts/Layout.astro';
     const box = els.messages;
     if (!box) return;
 
-    const { data, error } = await supabase
+    const fetchMessages = (columns: string) => supabase
       .from('messages')
-      .select('id, sender_id, content, created_at')
+      .select(columns)
       .eq('conversation_id', id)
       .is('deleted_at', null)
       .order('created_at', { ascending: true })
       .limit(300);
 
+    let msgRes = await fetchMessages('id, sender_id, content, created_at, metadata');
+    if (msgRes.error && /metadata/i.test(msgRes.error.message)) {
+      console.warn('[mensajes] metadata no disponible:', msgRes.error.message);
+      msgRes = await fetchMessages('id, sender_id, content, created_at');
+    }
+
+    const data = msgRes.data;
+    const error = msgRes.error;
+
     if (error) {
       console.warn('[mensajes] No se pudieron cargar los mensajes:', error.message);
       if (!silent) showToast('No se pudieron cargar los mensajes.', { type: 'error' });
       return;
+    }
+
+    const legacyIds = Array.from(new Set(
+      (data || [])
+        .map((m: any) => {
+          if (m.metadata && m.metadata.type === 'story_reply') return null;
+          return parseLegacyStoryReply(m.content)?.storyId || null;
+        })
+        .filter(Boolean) as string[]
+    ));
+
+    const legacyStories = new Map<string, any>();
+    if (legacyIds.length > 0) {
+      const { data: stories } = await supabase
+        .from('stories')
+        .select('id, media_url, text_content, background')
+        .in('id', legacyIds);
+      (stories || []).forEach((story: any) => legacyStories.set(story.id, story));
     }
 
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
@@ -1186,7 +1378,23 @@ import Layout from '../layouts/Layout.astro';
 
       const bubble = document.createElement('div');
       bubble.className = `ms-msg${m.sender_id === meId ? ' mine' : ''}`;
-      bubble.textContent = m.content || '';
+
+      const meta: StoryReplyMeta | null = m.metadata && m.metadata.type === 'story_reply' ? m.metadata : null;
+      const legacy = meta ? null : parseLegacyStoryReply(m.content);
+      const story: any = meta || (legacy ? (legacyStories.get(legacy.storyId) || { id: legacy.storyId }) : null);
+
+      if (story) {
+        renderStoryReply(bubble, {
+          mine: m.sender_id === meId,
+          storyId: String(meta?.story_id || legacy?.storyId || ''),
+          mediaUrl: meta?.media_url || story.media_url || null,
+          storyText: meta?.text_content || story.text_content || null,
+          background: meta?.background || story.background || null,
+          text: meta ? (m.content || '') : (legacy?.text || ''),
+        });
+      } else {
+        bubble.textContent = m.content || '';
+      }
 
       const time = document.createElement('span');
       time.className = 'ms-msg-time';
@@ -1408,7 +1616,24 @@ import Layout from '../layouts/Layout.astro';
     await loadConversations();
 
     const params = new URLSearchParams(window.location.search);
-    const target = params.get('u');
+    let target = params.get('u');
+
+    // El usuario del chat no debe quedar expuesto en la URL.
+    if (target) {
+      params.delete('u');
+      const clean = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+      window.history.replaceState({}, '', clean);
+    }
+
+    if (!target) {
+      try {
+        target = sessionStorage.getItem('wg-msg-target');
+        if (target) sessionStorage.removeItem('wg-msg-target');
+      } catch {
+        target = null;
+      }
+    }
+
     if (target) {
       await openWithUsername(target);
     } else if (window.innerWidth > 800) {
