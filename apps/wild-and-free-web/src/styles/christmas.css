@@ -332,7 +332,24 @@
   background: var(--xmas-gold);
 }
 
-/* ── REDUCIR MOTION ── */
+.xmas-theme .xmas-snow-drift {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 70px;
+  background:
+    radial-gradient(ellipse 60px 40px at 50px 70px, #fff 60%, transparent 70%),
+    radial-gradient(ellipse 80px 50px at 150px 70px, #fff 60%, transparent 70%),
+    radial-gradient(ellipse 50px 35px at 250px 70px, #fff 60%, transparent 70%),
+    radial-gradient(ellipse 70px 45px at 350px 70px, #fff 60%, transparent 70%);
+  background-repeat: repeat-x;
+  background-size: 400px 70px;
+  pointer-events: none;
+  z-index: 9997;
+  opacity: 0.85;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xmas-theme .xmas-candy-cane-border::before,
   .xmas-theme .xmas-card::before,
@@ -345,5 +362,9 @@
   }
   .xmas-theme .xmas-screen-frame {
     opacity: 0.05;
+  }
+  .xmas-theme .xmas-snow-drift {
+    height: 30px;
+    opacity: 0.3;
   }
 }
