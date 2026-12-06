@@ -16,7 +16,7 @@
 		snowStorm.snowCharacter = '❄';
 		snowStorm.snowStick = true;          // se apila abajo
 		snowStorm.useMeltEffect = true;      // se derrite después de acumular
-		snowStorm.meltFrameCount = 500;      // ~15 capas antes de derretirse
+		snowStorm.meltFrameCount = 1500;      // ~45 capas antes de empezar a derretirse (1500 frames @ 10ms = 15s)
 		snowStorm.useTwinkleEffect = true;
 		snowStorm.vMaxX = 15;                // viento EXTREMO lateral
 		snowStorm.vMaxY = 15;                // caída EXTREMA vertical
