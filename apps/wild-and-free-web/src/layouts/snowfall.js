@@ -1,4 +1,4 @@
-// Nieve EXTREMA usando Snowstorm — acumula capa abajo, sube y baja
+// Nieve EXTREMA usando Snowstorm — acumula capa abajo con copos reales que caen
 (function initSnowstorm(attempts = 0) {
 	if (typeof snowStorm === 'undefined') {
 		if (attempts < 100) {
@@ -8,15 +8,14 @@
 	}
 	if (document.body.classList.contains('xmas-theme')) {
 		snowStorm.excludeMobile = false;
-		snowStorm.flakesMax = 1400;          // 3.5x más copos (era 400)
-		snowStorm.flakesMaxActive = 1200;    // 3.5x más activos (era 350)
+		snowStorm.flakesMax = 1400;          // 3.5x más copos
+		snowStorm.flakesMaxActive = 1200;    // 3.5x más activos
 		snowStorm.animationInterval = 8;     // más rápido aún
 		snowStorm.useGPU = true;
 		snowStorm.snowColor = '#ffffff';
 		snowStorm.snowCharacter = '❄';
-		snowStorm.snowStick = true;          // ACUMULA nieve abajo
-		snowStorm.useMeltEffect = true;      // se derrite lento (no crece infinito)
-		snowStorm.meltFrameCount = 120;      // derrite lento = más acumulación
+		snowStorm.snowStick = true;          // ACUMULA nieve abajo (flakes reales)
+		snowStorm.useMeltEffect = false;     // NO se derriten = capa crece de verdad
 		snowStorm.useTwinkleEffect = true;
 		snowStorm.vMaxX = 6;
 		snowStorm.vMaxY = 6;
@@ -27,7 +26,7 @@
 		snowStorm.followMouse = true;
 		snowStorm.flakeLeftOffset = 0;
 		snowStorm.flakeRightOffset = 0;
-		snowStorm.flakeBottom = null;
+		snowStorm.flakeBottom = null;        // se pega al fondo de la ventana
 		snowStorm.targetElement = document.body;
 
 		// Turbulencia vertical (sube y baja)

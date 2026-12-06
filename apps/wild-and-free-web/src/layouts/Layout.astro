@@ -834,7 +834,6 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 			<span class="xmas-light pink"></span>
 		</div>
 		<div class="xmas-snowfall"></div>
-		<div class="xmas-snow-drift" aria-hidden="true"></div>
 		<header class="fixed top-0 left-0 right-0 z-[1000] border-b-2 border-[var(--border)] shadow-2xl transition-all duration-500 wg-header" style="background: var(--bg);">
 					<!-- Christmas Header Garland -->
 					<div class="xmas-garland-horizontal">
@@ -1015,7 +1014,7 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 		<SidebarLeft />
 		<FloatingControls />
 
-		<main class="pt-20">
+		<main class="pt-20 xmas-container">
 			<slot />
 		</main>
 

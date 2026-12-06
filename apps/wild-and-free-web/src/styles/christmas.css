@@ -292,6 +292,44 @@
   animation-duration: 2s;
 }
 
+/* ── CONTENEDORES CON BORDE DE CANDY CANE ── */
+.xmas-theme .xmas-container {
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid var(--border-muted);
+  background: var(--bg-card);
+  box-shadow:
+    0 0 20px rgba(220, 38, 38, 0.15),
+    inset 0 0 30px rgba(220, 38, 38, 0.05);
+  transition: all 0.3s ease;
+}
+
+.xmas-theme .xmas-container::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 22px;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--xmas-red) 0,
+    var(--xmas-red) 10px,
+    var(--xmas-white) 10px,
+    var(--xmas-white) 20px
+  );
+  z-index: -1;
+  animation: xmas-candy-rotate 4s linear infinite;
+  box-shadow:
+    0 0 30px rgba(220, 38, 38, 0.3),
+    inset 0 0 30px rgba(255, 255, 255, 0.1);
+}
+
+.xmas-theme .xmas-container:hover {
+  border-color: var(--xmas-red);
+  box-shadow:
+    0 0 40px rgba(220, 38, 38, 0.4),
+    inset 0 0 40px rgba(220, 38, 38, 0.1);
+}
+
 /* ── ORNAMENTOS FLOTANTES (sutil) ── */
 .xmas-theme .xmas-ornament {
   position: absolute;
@@ -332,24 +370,6 @@
   background: var(--xmas-gold);
 }
 
-.xmas-theme .xmas-snow-drift {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 70px;
-  background:
-    radial-gradient(ellipse 60px 40px at 50px 70px, #fff 60%, transparent 70%),
-    radial-gradient(ellipse 80px 50px at 150px 70px, #fff 60%, transparent 70%),
-    radial-gradient(ellipse 50px 35px at 250px 70px, #fff 60%, transparent 70%),
-    radial-gradient(ellipse 70px 45px at 350px 70px, #fff 60%, transparent 70%);
-  background-repeat: repeat-x;
-  background-size: 400px 70px;
-  pointer-events: none;
-  z-index: 9997;
-  opacity: 0.85;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .xmas-theme .xmas-candy-cane-border::before,
   .xmas-theme .xmas-card::before,
@@ -362,9 +382,5 @@
   }
   .xmas-theme .xmas-screen-frame {
     opacity: 0.05;
-  }
-  .xmas-theme .xmas-snow-drift {
-    height: 30px;
-    opacity: 0.3;
   }
 }
