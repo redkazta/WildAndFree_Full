@@ -1,4 +1,4 @@
-// Nieve EXTREMA usando Snowstorm — acumula capa abajo con copos reales que caen
+// Nieve EXTREMA usando Snowstorm — se apila hasta ~15 capas, luego el fondo se derrite lento
 (function initSnowstorm(attempts = 0) {
 	if (typeof snowStorm === 'undefined') {
 		if (attempts < 100) {
@@ -15,7 +15,8 @@
 		snowStorm.snowColor = '#ffffff';
 		snowStorm.snowCharacter = '❄';
 		snowStorm.snowStick = true;          // ACUMULA nieve abajo (flakes reales)
-		snowStorm.useMeltEffect = false;     // NO se derriten = capa crece de verdad
+		snowStorm.useMeltEffect = true;      // se derriten (pero lento)
+		snowStorm.meltFrameCount = 500;      // ~15 capas antes de que el fondo desaparezca
 		snowStorm.useTwinkleEffect = true;
 		snowStorm.vMaxX = 6;
 		snowStorm.vMaxY = 6;
