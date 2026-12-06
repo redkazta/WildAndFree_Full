@@ -818,8 +818,18 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 						}
 					</style>
 	</head>
-	</body class="xmas-theme selection:bg-wild-orange/50 selection:text-[var(--text)] overflow-x-hidden" style={`--primary: ${config.primary_color}; --secondary: ${config.secondary_color}; --wild-orange: ${config.primary_color}; --wild-red: ${config.secondary_color}; --tenant-primary: ${config.primary_color}; --tenant-secondary: ${config.secondary_color}; --tenant-glow: ${config.primary_color}33;`}>
+	<body class="xmas-theme selection:bg-wild-orange/50 selection:text-[var(--text)] overflow-x-hidden" style={`--primary: ${config.primary_color}; --secondary: ${config.secondary_color}; --wild-orange: ${config.primary_color}; --wild-red: ${config.secondary_color}; --tenant-primary: ${config.primary_color}; --tenant-secondary: ${config.secondary_color}; --tenant-glow: ${config.primary_color}33;`}>
+		<!-- Christmas Snowfall Decoration -->
+		<div class="xmas-snowfall"></div>
 		<header class="fixed top-0 left-0 right-0 z-[1000] border-b-2 border-[var(--border)] shadow-2xl transition-all duration-500 wg-header" style="background: var(--bg);">
+					<!-- Christmas Header Garland -->
+					<div class="xmas-garland-horizontal">
+						<div class="xmas-divider-icon">
+							<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<circle class="xmas-ornament" cx="12" cy="12" r="10" />
+							</svg>
+						</div>
+					</div>
 						<div class="w-full mx-auto px-4 md:px-8 h-20 flex items-center justify-between gap-2">
 							<div class="flex items-center gap-2 md:gap-4 flex-shrink-0">
 								<button id="sidebar-trigger" class="p-2 text-[var(--text)] hover:text-[var(--primary)] transition-all transform active:scale-90" aria-label="Abrir menú">
@@ -975,6 +985,17 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 			</div>
 		</header>
 
+		<!-- Christmas Floating Ornaments -->
+		<div class="xmas-floating-ornaments" aria-hidden="true">
+			<div class="xmas-ornament xmas-float" style="top: 15%; left: 2%; animation-delay: 0s;"></div>
+			<div class="xmas-ornament gold xmas-float" style="top: 25%; right: 3%; animation-delay: -1s;"></div>
+			<div class="xmas-ornament green xmas-float" style="top: 45%; left: 1%; animation-delay: -2s;"></div>
+			<div class="xmas-ornament white xmas-float" style="top: 65%; right: 2%; animation-delay: -3s;"></div>
+			<div class="xmas-ornament xmas-float" style="top: 80%; left: 3%; animation-delay: -0.5s;"></div>
+			<div class="xmas-ornament gold xmas-float" style="bottom: 15%; right: 1%; animation-delay: -1.5s;"></div>
+			<div class="xmas-ornament green xmas-float" style="bottom: 30%; left: 2%; animation-delay: -2.5s;"></div>
+			<div class="xmas-ornament white xmas-float" style="bottom: 5%; right: 4%; animation-delay: -3.5s;"></div>
+		</div>
 
 		<div id="sidebar-overlay"></div>
 		<SidebarLeft />
@@ -1045,8 +1066,8 @@ const isGroupActive = (group: { items: { href: string }[] }) =>
 				void initStoryNotifications();
 			});
 		</script>
-		<script type="module" src="https://cdnjs.cloudflare.com/ajax/libs/snowflakes/2.0.0/snowflakes.min.js" async></script>
+		<script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/Snowstorm/20131208/snowstorm-min.js" async></script>
 		<script type="module" src="/src/layouts/snowfall.js"></script>
 		<Analytics />
-	</body>
+		</body>
 </html>
