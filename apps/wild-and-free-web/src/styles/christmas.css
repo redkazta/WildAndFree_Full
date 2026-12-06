@@ -1,9 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════
-   WILD GVNG — CHRISTMAS THEME (XMAS)
-   Todo scoped bajo .xmas-theme para poder activar/desactivar rápido.
+   WILD GVNG — CHRISTMAS THEME (XMAS) — VERSIÓN INTENSA
+   Todo scoped bajo .xmas-theme para activar/desactivar rápido.
    Para remover: quitar la clase "xmas-theme" del <body> en Layout.astro
    y eliminar la línea "import '../styles/christmas.css';"
-   + eliminar los <script> de snowflakes y snowfall.js
+   + eliminar los <script> de Snowstorm y snowfall.js
    ═══════════════════════════════════════════════════════════════════ */
 
 /* ── CHRISTMAS COLOR VARIABLES ── */
@@ -33,26 +33,12 @@
   --xmas-frost: #eef2ff;
 }
 
-/* ── SNOWFALL CONTAINER (nieve vía snowflakes.js) ── */
-.xmas-theme .xmas-snowfall {
+/* ── MARCO DE TANTO CARAMELO (candy cane frame de toda la pantalla) ── */
+.xmas-theme .xmas-screen-frame {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 9999;
-  overflow: hidden;
-}
-
-/* ── CANDY CANE BORDER (Guirnalda de caramelo rojo/blanco) ── */
-.xmas-theme .xmas-candy-cane-border {
-  position: relative;
-  border-radius: 16px;
-}
-
-.xmas-theme .xmas-candy-cane-border::before {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: 18px;
+  z-index: 9998;
   background: repeating-linear-gradient(
     45deg,
     var(--xmas-red) 0,
@@ -60,48 +46,64 @@
     var(--xmas-white) 8px,
     var(--xmas-white) 16px
   );
-  z-index: -1;
-  animation: xmas-candy-rotate 3s linear infinite;
+  opacity: 0.12;
+  mix-blend-mode: overlay;
+}
+
+/* ── LUCES NAVIDEÑAS (arriba, encima del header) ── */
+.xmas-theme .xmas-lights {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 24px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 20px;
+  pointer-events: none;
+  z-index: 1100;
+}
+
+.xmas-theme .xmas-lights::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--xmas-green-dark), var(--xmas-green), var(--xmas-green-dark));
+  border-radius: 1px;
+}
+
+.xmas-theme .xmas-light {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #fff, var(--xmas-gold) 50%, var(--xmas-gold));
   box-shadow:
-    0 0 20px rgba(220, 38, 38, 0.4),
-    0 0 40px rgba(220, 38, 38, 0.2),
-    inset 0 0 20px rgba(255, 255, 255, 0.1);
+    0 0 8px var(--xmas-gold),
+    0 0 16px var(--xmas-gold),
+    0 0 24px var(--xmas-gold);
+  animation: xmas-light-blink 1.5s ease-in-out infinite;
 }
 
-@keyframes xmas-candy-rotate {
-  0% { background-position: 0 0; }
-  100% { background-position: 48px 48px; }
+.xmas-theme .xmas-light.red { background: radial-gradient(circle at 30% 30%, #fff, var(--xmas-red) 50%, var(--xmas-red-dark)); box-shadow: 0 0 8px var(--xmas-red), 0 0 16px var(--xmas-red), 0 0 24px var(--xmas-red); }
+.xmas-theme .xmas-light.green { background: radial-gradient(circle at 30% 30%, #fff, var(--xmas-green) 50%, var(--xmas-green-dark)); box-shadow: 0 0 8px var(--xmas-green), 0 0 16px var(--xmas-green), 0 0 24px var(--xmas-green); }
+.xmas-theme .xmas-light.blue { background: radial-gradient(circle at 30% 30%, #fff, #3b82f6 50%, #1d4ed8); box-shadow: 0 0 8px #3b82f6, 0 0 16px #3b82f6, 0 0 24px #3b82f6; }
+.xmas-theme .xmas-light.pink { background: radial-gradient(circle at 30% 30%, #fff, #ec4899 50%, #be185d); box-shadow: 0 0 8px #ec4899, 0 0 16px #ec4899, 0 0 24px #ec4899; }
+
+@keyframes xmas-light-blink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.9); }
 }
 
-/* Candy cane border - subtle version for cards */
-.xmas-theme .xmas-candy-cane-subtle {
-  position: relative;
-  border-radius: 12px;
-  border: 2px solid transparent;
-  background:
-    linear-gradient(var(--bg-card), var(--bg-card)) padding-box,
-    repeating-linear-gradient(
-      45deg,
-      var(--xmas-red) 0,
-      var(--xmas-red) 6px,
-      var(--xmas-white) 6px,
-      var(--xmas-white) 12px
-    ) border-box;
-  box-shadow:
-    0 0 15px rgba(220, 38, 38, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: all 0.3s ease;
-}
+.xmas-theme .xmas-light:nth-child(2n) { animation-delay: 0.2s; }
+.xmas-theme .xmas-light:nth-child(3n) { animation-delay: 0.4s; }
+.xmas-theme .xmas-light:nth-child(4n) { animation-delay: 0.6s; }
 
-.xmas-theme .xmas-candy-cane-subtle:hover {
-  box-shadow:
-    0 0 25px rgba(220, 38, 38, 0.4),
-    0 0 50px rgba(220, 38, 38, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  transform: translateY(-2px);
-}
-
-/* ── GARLAND WITH TINSEL (Guirnalda con espumillón) ── */
+/* ── GUIRNALDAS CON TEXTURA DE ESPUMILLÓN PELUDIDO (rojo/blanco) ── */
 .xmas-theme .xmas-garland {
   position: relative;
 }
@@ -150,7 +152,7 @@
   transform: rotate(2deg);
 }
 
-/* Horizontal garland — POSICIONADO ABSOLUTO ENCIMA DEL HEADER (no añade altura) */
+/* Guirnalda horizontal — posición absoluta encima del header (sin añadir altura) */
 .xmas-theme .xmas-garland-horizontal {
   position: absolute;
   top: 0;
@@ -186,7 +188,38 @@
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
 }
 
-/* ── CHRISTMAS CARD WRAPPER (para product cards, artist cards, etc.) ── */
+/* ── CANDY CANE BORDER (bastón de caramelo rojo/blanco) para tarjetas ── */
+.xmas-theme .xmas-candy-cane-border {
+  position: relative;
+  border-radius: 16px;
+}
+
+.xmas-theme .xmas-candy-cane-border::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 18px;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--xmas-red) 0,
+    var(--xmas-red) 8px,
+    var(--xmas-white) 8px,
+    var(--xmas-white) 16px
+  );
+  z-index: -1;
+  animation: xmas-candy-rotate 3s linear infinite;
+  box-shadow:
+    0 0 20px rgba(220, 38, 38, 0.4),
+    0 0 40px rgba(220, 38, 38, 0.2),
+    inset 0 0 20px rgba(255, 255, 255, 0.1);
+}
+
+@keyframes xmas-candy-rotate {
+  0% { background-position: 0 0; }
+  100% { background-position: 48px 48px; }
+}
+
+/* ── TARJETAS CON CONTORNO DE CANDY CANE (xmas-card) ── */
 .xmas-theme .xmas-card {
   position: relative;
   border-radius: 16px;
@@ -259,47 +292,7 @@
   animation-duration: 2s;
 }
 
-/* ── CHRISTMAS HEADER/NAV DECORATIONS ── */
-.xmas-theme .xmas-header-decor {
-  position: relative;
-}
-
-.xmas-theme .xmas-header-decor::before {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  right: 0;
-  height: 18px;
-  background:
-    radial-gradient(ellipse 8px 4px at 10px 9px, var(--xmas-green-dark) 60%, transparent 70%),
-    radial-gradient(ellipse 8px 4px at 28px 7px, var(--xmas-green) 60%, transparent 70%),
-    radial-gradient(ellipse 8px 4px at 46px 11px, var(--xmas-green-dark) 60%, transparent 70%),
-    radial-gradient(ellipse 8px 4px at 64px 8px, var(--xmas-green) 60%, transparent 70%),
-    radial-gradient(ellipse 8px 4px at 82px 10px, var(--xmas-green-dark) 60%, transparent 70%),
-    radial-gradient(ellipse 8px 4px at 100px 7px, var(--xmas-green) 60%, transparent 70%),
-    radial-gradient(ellipse 8px 4px at 118px 9px, var(--xmas-green-dark) 60%, transparent 70%),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0,
-      transparent 14px,
-      var(--xmas-gold) 14px,
-      var(--xmas-gold) 15px,
-      transparent 15px,
-      transparent 28px
-    ),
-    radial-gradient(circle 3px at 14px 12px, var(--xmas-red) 50%, transparent 60%),
-    radial-gradient(circle 3px at 50px 13px, var(--xmas-red) 50%, transparent 60%),
-    radial-gradient(circle 3px at 86px 11px, var(--xmas-red) 50%, transparent 60%),
-    radial-gradient(circle 3px at 122px 12px, var(--xmas-red) 50%, transparent 60%);
-  background-repeat: repeat-x;
-  background-size: 130px 18px;
-  pointer-events: none;
-  z-index: 100;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
-}
-
-/* ── CHRISTMAS ORNAMENTS (Bolas navideñas decorativas) ── */
+/* ── ORNAMENTOS FLOTANTES (sutil) ── */
 .xmas-theme .xmas-ornament {
   position: absolute;
   width: 20px;
@@ -339,102 +332,18 @@
   background: var(--xmas-gold);
 }
 
-.xmas-theme .xmas-ornament.gold {
-  background: radial-gradient(circle at 30% 30%, var(--xmas-gold-light), var(--xmas-gold) 60%, var(--xmas-gold));
-  box-shadow:
-    inset -3px -3px 6px rgba(0,0,0,0.2),
-    inset 3px 3px 6px rgba(255,255,255,0.3),
-    0 4px 12px rgba(251, 191, 36, 0.3);
-}
-
-.xmas-theme .xmas-ornament.green {
-  background: radial-gradient(circle at 30% 30%, var(--xmas-green), var(--xmas-green-dark) 60%, #0a5c2a);
-  box-shadow:
-    inset -3px -3px 6px rgba(0,0,0,0.3),
-    inset 3px 3px 6px rgba(255,255,255,0.1),
-    0 4px 12px rgba(22, 163, 74, 0.3);
-}
-
-.xmas-theme .xmas-ornament.white {
-  background: radial-gradient(circle at 30% 30%, #fff, #e5e7eb 60%, #d1d5db);
-  box-shadow:
-    inset -3px -3px 6px rgba(0,0,0,0.1),
-    inset 3px 3px 6px rgba(255,255,255,0.5),
-    0 4px 12px rgba(255,255,255,0.2);
-}
-
-/* Floating ornaments animation — sutil */
-@keyframes xmas-float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-8px) rotate(3deg); }
-}
-
-.xmas-theme .xmas-float {
-  animation: xmas-float 6s ease-in-out infinite;
-}
-
-.xmas-theme .xmas-float:nth-child(2n) { animation-delay: -1s; animation-duration: 7s; }
-.xmas-theme .xmas-float:nth-child(3n) { animation-delay: -2s; animation-duration: 5s; }
-.xmas-theme .xmas-float:nth-child(4n) { animation-delay: -3s; animation-duration: 6.5s; }
-
-/* ── CHRISTMAS LIGHTS STRING (Luces navideñas) ── */
-.xmas-theme .xmas-lights {
-  position: relative;
-  height: 16px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 24px;
-  padding: 0 16px;
-  opacity: 0.8;
-}
-
-.xmas-theme .xmas-lights::before {
-  content: '';
-  position: absolute;
-  top: 6px;
-  left: 8px;
-  right: 8px;
-  height: 2px;
-  background: linear-gradient(90deg, var(--xmas-green-dark), var(--xmas-green), var(--xmas-green-dark));
-  border-radius: 1px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
-}
-
-.xmas-theme .xmas-light {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #fff, var(--xmas-gold) 50%, var(--xmas-gold));
-  box-shadow:
-    0 0 6px var(--xmas-gold),
-    0 0 12px var(--xmas-gold);
-  animation: xmas-light-blink 2s ease-in-out infinite;
-}
-
-.xmas-theme .xmas-light.red { background: radial-gradient(circle at 30% 30%, #fff, var(--xmas-red) 50%, var(--xmas-red-dark)); box-shadow: 0 0 6px var(--xmas-red), 0 0 12px var(--xmas-red); }
-.xmas-theme .xmas-light.green { background: radial-gradient(circle at 30% 30%, #fff, var(--xmas-green) 50%, var(--xmas-green-dark)); box-shadow: 0 0 6px var(--xmas-green), 0 0 12px var(--xmas-green); }
-.xmas-theme .xmas-light.blue { background: radial-gradient(circle at 30% 30%, #fff, #3b82f6 50%, #1d4ed8); box-shadow: 0 0 6px #3b82f6, 0 0 12px #3b82f6; }
-.xmas-theme .xmas-light.pink { background: radial-gradient(circle at 30% 30%, #fff, #ec4899 50%, #be185d); box-shadow: 0 0 6px #ec4899, 0 0 12px #ec4899; }
-
-@keyframes xmas-light-blink {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.9); }
-}
-
-.xmas-theme .xmas-light:nth-child(2n) { animation-delay: 0.2s; }
-.xmas-theme .xmas-light:nth-child(3n) { animation-delay: 0.4s; }
-.xmas-theme .xmas-light:nth-child(4n) { animation-delay: 0.6s; }
-
-/* ── Reduce motion support ── */
+/* ── REDUCIR MOTION ── */
 @media (prefers-reduced-motion: reduce) {
   .xmas-theme .xmas-candy-cane-border::before,
   .xmas-theme .xmas-card::before,
-  .xmas-theme .xmas-float,
-  .xmas-theme .xmas-light {
+  .xmas-theme .xmas-light,
+  .xmas-theme .xmas-float {
     animation: none;
   }
   .xmas-theme .xmas-garland-horizontal {
     opacity: 0.4;
+  }
+  .xmas-theme .xmas-screen-frame {
+    opacity: 0.05;
   }
 }
