@@ -4,7 +4,7 @@ const { events = [] } = Astro.props;
 
 <div class="grid grid-cols-1 gap-6">
   {events.map((event: any) => (
-    <div class="group relative flex flex-col md:flex-row items-center gap-8 p-6 rounded-wild-xl bg-[var(--bg-card)] border border-[var(--border)] hover:bg-[var(--bg-card)] hover:border-wild-orange/30 transition-all duration-500">
+    <div class="group relative flex flex-col md:flex-row items-center gap-8 p-6 rounded-wild-xl bg-[var(--bg-card)] border border-[var(--border)] hover:bg-[var(--bg-card)] hover:border-wild-orange/30 transition-all duration-500 xmas-card">
       <!-- Event Image -->
       <div class="w-full md:w-48 aspect-video md:aspect-square rounded-wild-lg overflow-hidden shrink-0">
         <img src={event.image_url} alt={event.title} width="400" height="400" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
