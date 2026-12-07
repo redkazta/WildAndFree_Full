@@ -3,7 +3,7 @@
    Todo scoped bajo .xmas-theme para activar/desactivar rápido.
    Para remover: quitar la clase "xmas-theme" del <body> en Layout.astro
    y eliminar la línea "import '../styles/christmas.css';"
-   + eliminar los <script> de Snowstorm y snowfall.js
+   + eliminar el <script src="/snow.js"> del Layout.astro
    ═══════════════════════════════════════════════════════════════════ */
 
 /* ── CHRISTMAS COLOR VARIABLES ── */
