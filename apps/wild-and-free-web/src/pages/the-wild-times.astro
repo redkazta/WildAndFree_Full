@@ -32,8 +32,17 @@ import '../styles/wild-times-feed.css';
     <div class="tw-lock">
       <header class="tw-masthead">
         <div class="tw-masthead-inner">
-          <h1 class="tw-masthead-title">THE WILD <span>TIMES</span></h1>
-          <span class="tw-masthead-city">Torreón, Coahuila</span>
+          <div class="tw-masthead-kicker">
+            <span class="tw-kicker-dot" aria-hidden="true"></span>
+            Edición Crew · La voz de la calle
+          </div>
+          <div class="tw-masthead-row">
+            <h1 class="tw-masthead-title">THE WILD <span>TIMES</span></h1>
+            <span class="tw-masthead-city">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              Torreón, Coahuila
+            </span>
+          </div>
         </div>
       </header>
 
@@ -47,9 +56,12 @@ import '../styles/wild-times-feed.css';
       <aside class="tw-news" id="news-feed">
         <div class="tw-news-inner">
 
-            <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
-              <h2 class="text-xs font-black uppercase tracking-[0.3em] text-[var(--text-muted)]">📰 Anuncios</h2>
-              <span class="text-[8px] text-[var(--primary)] font-black" id="news-count"></span>
+            <div class="tw-section-head">
+              <h2 class="tw-section-title">
+                <span class="tw-section-ico" aria-hidden="true">📰</span>
+                Anuncios
+              </h2>
+              <span class="tw-section-count" id="news-count"></span>
             </div>
             <div id="news-list" class="space-y-3">
               <div class="sk sk-news"><div class="sk-fill sk-avatar sk-avatar--sm"></div><div class="sk-lines"><div class="sk-fill sk-line sk-line--news"></div><div class="sk-fill sk-line sk-line--news-sm"></div></div></div>
@@ -68,18 +80,21 @@ import '../styles/wild-times-feed.css';
 
           <!-- Feed Section -->
           <div id="crew-feed-section">
-            <div class="feed-head flex items-center justify-between mb-6 border-b border-[var(--border)] pb-3">
-              <h2 class="text-xs font-black uppercase tracking-[0.3em] text-[var(--text-muted)]">🎤 Feed de la Crew</h2>
-              <div class="flex gap-2" id="feed-filters">
-                <button class="filter-btn active px-3 py-1 text-[10px] font-black uppercase tracking-wider border border-[var(--primary)] bg-[var(--primary)] text-[var(--bg)] rounded-full" data-filter="all">Todo</button>
-                <button class="filter-btn px-3 py-1 text-[10px] font-black uppercase tracking-wider border border-[var(--border)] text-[var(--text-secondary)] rounded-full hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors" data-filter="announcement">Anuncios</button>
-                <button class="filter-btn px-3 py-1 text-[10px] font-black uppercase tracking-wider border border-[var(--border)] text-[var(--text-secondary)] rounded-full hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors" data-filter="event">Eventos</button>
-                <button class="filter-btn px-3 py-1 text-[10px] font-black uppercase tracking-wider border border-[var(--border)] text-[var(--text-secondary)] rounded-full hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors" data-filter="general">General</button>
+            <div class="feed-head">
+              <h2 class="tw-section-title">
+                <span class="tw-section-ico" aria-hidden="true">🎤</span>
+                Feed de la Crew
+              </h2>
+              <div class="tw-filters" id="feed-filters">
+                <button class="filter-btn active" data-filter="all">Todo</button>
+                <button class="filter-btn" data-filter="announcement">Anuncios</button>
+                <button class="filter-btn" data-filter="event">Eventos</button>
+                <button class="filter-btn" data-filter="general">General</button>
               </div>
             </div>
             <div id="posts-container" class="space-y-8">
               <!-- Create post -->
-              <form id="create-post-form" class="bg-[var(--bg-card)] border border-[var(--border)] rounded-2xl p-5 space-y-3" onsubmit="event.preventDefault(); createPost();">
+              <form id="create-post-form" class="tw-composer" onsubmit="event.preventDefault(); createPost();">
                 <div class="flex flex-col sm:flex-row gap-2">
                   <select id="post-type" class="bg-[var(--bg)] border border-[var(--border)] rounded-lg px-3 py-2 text-[10px] font-black uppercase tracking-wider text-[var(--text)]">
                     <option value="announcement">Anuncio</option>
@@ -116,11 +131,57 @@ import '../styles/wild-times-feed.css';
       z-index: 40;
       background: var(--bg);
     }
-    .tw-masthead { border-bottom: 2px solid var(--border); }
+    .tw-masthead {
+      border-bottom: 2px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    /* Fondo decorativo del masthead */
+    .tw-masthead::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(900px 120px at 12% -40%, var(--primary-soft), transparent 60%),
+        radial-gradient(700px 120px at 92% -60%, var(--secondary-soft), transparent 60%);
+      pointer-events: none;
+    }
+    .tw-masthead::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--primary), transparent);
+      opacity: 0.6;
+    }
     .tw-masthead-inner {
+      position: relative;
+      z-index: 1;
       max-width: 1400px;
       margin: 0 auto;
-      padding: 10px 32px 8px;
+      padding: 14px 32px 12px;
+    }
+    .tw-masthead-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .tw-kicker-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 0 var(--primary);
+      animation: twKickerPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes twKickerPulse {
+      0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 55%, transparent); }
+      50% { box-shadow: 0 0 0 5px transparent; }
+    }
+    .tw-masthead-row {
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
@@ -135,16 +196,124 @@ import '../styles/wild-times-feed.css';
       text-transform: uppercase;
       color: var(--text);
       white-space: nowrap;
+      text-shadow: 0 2px 24px rgba(0,0,0,0.28);
     }
-    .tw-masthead-title span { color: var(--primary); }
+    .tw-masthead-title span {
+      color: var(--primary);
+      -webkit-text-stroke: 1px color-mix(in srgb, var(--primary) 40%, transparent);
+    }
     .tw-masthead-city {
-      padding-bottom: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      margin-bottom: 4px;
+      border: 1px solid var(--border-muted);
+      border-radius: 100px;
       font-size: 9px;
       font-weight: 800;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--text-muted);
       white-space: nowrap;
+      background: var(--bg-card);
+    }
+    .tw-masthead-city svg { width: 11px; height: 11px; color: var(--primary); flex-shrink: 0; }
+
+    /* ── Encabezados de sección (Anuncios / Feed) ── */
+    .tw-section-head,
+    .feed-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-faint);
+      position: relative;
+    }
+    .feed-head { margin-bottom: 18px; flex-wrap: wrap; }
+    .tw-section-head::after,
+    .feed-head::after {
+      content: '';
+      position: absolute;
+      left: 0; bottom: -1px; height: 2px; width: 46px;
+      background: linear-gradient(90deg, var(--primary), transparent);
+    }
+    .tw-section-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+    .tw-section-ico {
+      font-size: 14px;
+      filter: saturate(1.2);
+    }
+    .tw-section-count {
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: var(--primary);
+      padding: 2px 9px;
+      border-radius: 100px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+    }
+    .tw-section-count:empty { display: none; }
+
+    /* ── Filtros refinados ── */
+    .tw-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-btn {
+      padding: 5px 13px;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border-radius: 100px;
+      border: 1px solid var(--border-muted);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.18s ease;
+    }
+    .filter-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      transform: translateY(-1px);
+    }
+    .filter-btn.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: var(--bg);
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 40%, transparent);
+    }
+
+    /* ── Composer de publicación ── */
+    .tw-composer {
+      background: linear-gradient(180deg, var(--bg-card), transparent);
+      border: 1px solid var(--border-muted);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .tw-composer:focus-within {
+      border-color: var(--primary-border);
+      box-shadow: 0 8px 30px -12px color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .tw-composer textarea,
+    .tw-composer input,
+    .tw-composer select {
+      font-family: inherit;
     }
 
     /* Historias dentro del lock */
@@ -181,6 +350,66 @@ import '../styles/wild-times-feed.css';
       scrollbar-width: thin;
     }
 
+    /* ── Tarjetas de anuncios (sidebar) ── */
+    .news-item {
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px !important;
+      background: var(--bg-card);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .news-item::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0; width: 3px;
+      background: var(--primary);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .news-item:hover {
+      transform: translateX(2px);
+    }
+    .news-item:hover::before { opacity: 1; }
+
+    /* ── Tarjetas del feed de la crew ── */
+    .sk-content .feed-card,
+    .feed-card {
+      border-radius: 18px;
+      background:
+        linear-gradient(180deg, var(--bg-card), transparent 60%),
+        var(--bg-card);
+      border: 1px solid var(--border-muted);
+      box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 10px 34px -22px rgba(0,0,0,0.6);
+      overflow: hidden;
+    }
+    /* barra de acento superior siempre visible */
+    .feed-card::before {
+      height: 3px !important;
+      opacity: 1 !important;
+      background: linear-gradient(90deg, var(--primary), var(--primary-hover) 45%, transparent) !important;
+    }
+    .feed-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary-border);
+      box-shadow: 0 18px 50px -20px color-mix(in srgb, var(--primary) 30%, rgba(0,0,0,0.7));
+    }
+    .feed-card-header { padding-top: 22px !important; }
+    .feed-card-title {
+      font-weight: 900;
+      letter-spacing: -0.015em;
+    }
+
+    /* Scrollbars temáticos para las columnas con scroll */
+    .tw-news::-webkit-scrollbar,
+    .tw-feed::-webkit-scrollbar { width: 8px; }
+    .tw-news::-webkit-scrollbar-thumb,
+    .tw-feed::-webkit-scrollbar-thumb {
+      background: var(--border-soft);
+      border-radius: 100px;
+    }
+    .tw-news::-webkit-scrollbar-thumb:hover,
+    .tw-feed::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
     /* ── Móvil / tablet: scroll normal, lock pegado bajo el header ── */
     @media (max-width: 1023px) {
       .tw-app { height: auto; overflow: visible; }
@@ -189,9 +418,10 @@ import '../styles/wild-times-feed.css';
         top: 80px;
         box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
       }
-      .tw-masthead-inner { padding: 8px 16px 6px; }
+      .tw-masthead-inner { padding: 10px 16px 8px; }
       .tw-masthead-title { font-size: clamp(1.7rem, 8vw, 2.6rem); }
-      .tw-masthead-city { font-size: 7.5px; letter-spacing: 0.12em; }
+      .tw-masthead-city { font-size: 7.5px; letter-spacing: 0.1em; padding: 3px 8px; }
+      .tw-masthead-kicker { font-size: 8px; letter-spacing: 0.16em; margin-bottom: 4px; }
       #story-feed.sf--wide { padding: 8px 12px 10px; }
       .tw-body {
         display: block;
@@ -243,6 +473,86 @@ import '../styles/wild-times-feed.css';
       .feed-card-body { padding: 0 14px; }
       .feed-card-title { font-size: 1rem; }
       .feed-card-text { font-size: 13px; }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+       XMAS ACCENTS (solo aplica con body.xmas-theme)
+       Remover: quitar la clase "xmas-theme" del <body>.
+       ═══════════════════════════════════════════════════════════════ */
+    .xmas-theme .tw-masthead::after {
+      background: repeating-linear-gradient(
+        90deg,
+        var(--xmas-red, #dc2626) 0 14px,
+        var(--xmas-white, #fff) 14px 28px
+      );
+      opacity: 0.85;
+      height: 3px;
+    }
+    .xmas-theme .tw-masthead-title span {
+      background: linear-gradient(180deg, #fff, #ffe9e9);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 12px rgba(220,38,38,0.5));
+      -webkit-text-stroke: 1px var(--xmas-red, #dc2626);
+    }
+    .xmas-theme .tw-kicker-dot {
+      background: var(--xmas-red, #dc2626);
+    }
+    .xmas-theme .tw-section-head::after,
+    .xmas-theme .feed-head::after {
+      background: repeating-linear-gradient(
+        90deg,
+        var(--xmas-red, #dc2626) 0 6px,
+        var(--xmas-white, #fff) 6px 12px
+      );
+      width: 60px;
+    }
+    .xmas-theme .tw-section-count {
+      color: var(--xmas-red, #dc2626);
+      background: rgba(220,38,38,0.1);
+      border-color: rgba(220,38,38,0.35);
+    }
+    .xmas-theme .filter-btn.active {
+      background: var(--xmas-red, #dc2626);
+      border-color: var(--xmas-red, #dc2626);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(220,38,38,0.45);
+    }
+    .xmas-theme .filter-btn:hover {
+      border-color: var(--xmas-red, #dc2626);
+      color: var(--xmas-red, #dc2626);
+    }
+    /* Borde tipo candy cane en tarjetas del feed y anuncios */
+    .xmas-theme .feed-card,
+    .xmas-theme .news-item {
+      border-color: rgba(220,38,38,0.45) !important;
+    }
+    .xmas-theme .feed-card::before {
+      background: repeating-linear-gradient(
+        90deg,
+        var(--xmas-red, #dc2626) 0 10px,
+        var(--xmas-white, #fff) 10px 20px
+      ) !important;
+    }
+    .xmas-theme .news-item::before {
+      background: repeating-linear-gradient(
+        180deg,
+        var(--xmas-red, #dc2626) 0 6px,
+        var(--xmas-white, #fff) 6px 12px
+      );
+    }
+    .xmas-theme .feed-card:hover,
+    .xmas-theme .news-item:hover {
+      border-color: var(--xmas-red, #dc2626) !important;
+      box-shadow: 0 18px 50px -20px rgba(220,38,38,0.35) !important;
+    }
+    .xmas-theme .tw-composer {
+      border-color: rgba(220,38,38,0.3);
+    }
+    .xmas-theme .tw-composer:focus-within {
+      border-color: rgba(220,38,38,0.6);
+      box-shadow: 0 8px 30px -12px rgba(220,38,38,0.4);
     }
   </style>
 </Layout>
