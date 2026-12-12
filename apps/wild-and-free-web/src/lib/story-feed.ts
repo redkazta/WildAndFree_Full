@@ -38,15 +38,15 @@ function ensureStyles(): void {
   border-bottom: 1px solid var(--border-faint, var(--border)); padding-bottom: 7px; margin-bottom: 12px;
 }
 .sf-head h2 {
-  margin: 0; font-size: 10px; font-weight: 900; letter-spacing: .3em;
+  margin: 0; font-size: 13px; font-weight: 900; letter-spacing: .22em;
   text-transform: uppercase; color: var(--text-secondary, var(--text-muted));
 }
 .sf-head-right { display: flex; align-items: center; gap: 8px; }
 .sf-head span {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 18px; height: 18px; padding: 0 6px; border-radius: 999px;
+  min-width: 24px; height: 24px; padding: 0 8px; border-radius: 999px;
   background: color-mix(in srgb, var(--primary, #C98300) 16%, transparent);
-  font-size: 9px; color: var(--primary, #C98300); font-weight: 900;
+  font-size: 11px; color: var(--primary, #C98300); font-weight: 900;
 }
 .sf-bell {
   border: none; background: none; padding: 2px; cursor: pointer;
@@ -68,6 +68,7 @@ function ensureStyles(): void {
 .sf-avatar.wg-star-host > .wg-close-star { bottom: 4px; }
 .sf-ring {
   position: relative; width: 68px; height: 68px; border-radius: 50%;
+  /* El anillo navideño se aporta desde la página; aquí se conserva el degradado base. */
   padding: 3px; background: linear-gradient(140deg, #FF5C5C 0%, #FFD166 55%, #C98300 100%);
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 6px 16px rgba(201, 131, 0, .18);
@@ -94,13 +95,13 @@ function ensureStyles(): void {
 .sf-ring--seen img, .sf-ring--seen .sf-ph { opacity: 0.82; }
 .sf-ring--seen .sf-count { background: var(--text-muted, #9ca3af); color: var(--bg, #000); }
 .sf-count {
-  position: absolute; right: -2px; bottom: -2px; min-width: 18px; height: 18px;
+  position: absolute; right: -2px; bottom: -2px; min-width: 22px; height: 22px;
   border-radius: 999px; background: var(--primary, #C98300); color: #000;
-  font-size: 8px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center;
   border: 2px solid var(--bg, #000); padding: 0 3px;
 }
 .sf-name {
-  max-width: 100%; font-size: 9px; font-weight: 800; text-transform: uppercase;
+  max-width: 100%; font-size: 11px; font-weight: 800; text-transform: uppercase;
   letter-spacing: .04em; color: var(--text-muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -118,7 +119,7 @@ function ensureStyles(): void {
 .sf-arrow--next { right: -8px; }
 .sf-arrow:hover { border-color: var(--primary); color: var(--primary); }
 .sf-add {
-  width: 26px; height: 26px; border-radius: 50%;
+  width: 34px; height: 34px; border-radius: 50%;
   border: 1px solid var(--border-muted); background: var(--bg-card); color: var(--text);
   font-family: inherit; font-size: 16px; line-height: 1; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
@@ -132,13 +133,13 @@ function ensureStyles(): void {
 }
 /* Barra ancha del feed principal */
 .sf--wide .sf-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 8px; }
-.sf--wide .sf-head h2 { font-size: 11px; letter-spacing: 0.26em; }
+.sf--wide .sf-head h2 { font-size: 13px; letter-spacing: 0.22em; }
 .sf--wide .sf-head-right { gap: 10px; }
 .sf--wide .sf-head-right > span { font-size: 9px; }
 .sf--wide .sf-row { gap: 16px; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
 .sf--wide .sf-row--fill { justify-content: space-evenly; overflow-x: hidden; scroll-snap-type: none; }
 .sf-wrap--fill .sf-arrow { display: none; }
-.sf--wide .sf-item { flex: 0 0 78px; scroll-snap-align: start; }
+.sf--wide .sf-item { flex: 0 0 84px; scroll-snap-align: start; }
 .sf--wide .sf-ring {
   width: 72px; height: 72px;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
@@ -146,13 +147,13 @@ function ensureStyles(): void {
 }
 .sf--wide .sf-item:hover .sf-ring { transform: translateY(-2px) scale(1.03); }
 .sf--wide .sf-item:active .sf-ring { transform: scale(0.97); }
-.sf--wide .sf-name { max-width: 78px; font-size: 9.5px; letter-spacing: 0.02em; }
-.sf--wide .sf-count { min-width: 20px; height: 20px; font-size: 9px; }
+.sf--wide .sf-name { max-width: 84px; font-size: 11.5px; letter-spacing: 0.02em; }
+.sf--wide .sf-count { min-width: 22px; height: 22px; font-size: 10px; }
 @media (max-width: 1023px) {
-  .sf--wide .sf-item { flex-basis: 70px; }
-  .sf--wide .sf-ring { width: 64px; height: 64px; }
-  .sf--wide .sf-name { max-width: 70px; }
-  .sf--wide .sf-row--fill .sf-item { flex-basis: 70px; }
+  .sf--wide .sf-item { flex-basis: 76px; }
+  .sf--wide .sf-ring { width: 66px; height: 66px; }
+  .sf--wide .sf-name { max-width: 76px; font-size: 11px; }
+  .sf--wide .sf-row--fill .sf-item { flex-basis: 76px; }
 }
 `;
   document.head.appendChild(style);
@@ -241,7 +242,7 @@ function syncShelfLayout(): void {
   if (!items) return;
 
   const mobile = window.matchMedia('(max-width: 1023px)').matches;
-  const itemWidth = mobile ? 70 : 82;
+  const itemWidth = mobile ? 76 : 84;
   const gap = 16;
   const needed = items * itemWidth + Math.max(0, items - 1) * gap;
   const fits = needed <= row.clientWidth - 4;
