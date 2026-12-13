@@ -11,12 +11,17 @@ const config = {
 ---
 
 <Layout config={config}>
+  <script is:inline>
+    document.body.classList.add('wg-clean-xmas');
+    document.addEventListener('astro:before-swap', () => document.body.classList.remove('wg-clean-xmas'), { once: true });
+  </script>
   <div class="mp-page">
     <div class="mp-shell">
       <header class="mp-head">
         <div class="mp-head-title">
-          <p class="mp-kicker">WILD GVNG · CREW</p>
+          <p class="mp-kicker"><span class="mp-kicker-dot" aria-hidden="true"></span>Wild Gvng · Crew<span class="mp-kicker-season">Especial de invierno</span></p>
           <h1>Música</h1>
+          <p class="mp-head-sub">Escucha lo nuevo de la crew: busca por artista, track o álbum y filtra por género.</p>
         </div>
         <div class="mp-stats">
           <span><b id="mp-artist-count">—</b> artistas</span>
@@ -26,43 +31,47 @@ const config = {
 
       <div class="mp-toolbar">
         <label class="mp-search">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path>
           </svg>
-          <input id="mp-search" type="search" placeholder="Buscar artista, track o álbum…" autocomplete="off" />
+          <input id="mp-search" type="search" placeholder="Buscar artista, track o álbum…" autocomplete="off" aria-label="Buscar artista, track o álbum" />
         </label>
         <div class="mp-chips" id="mp-genres" aria-label="Filtrar por género"></div>
       </div>
 
       <div class="mp-grid">
         <aside class="mp-side">
-          <div class="mp-section-head">
-            <h2>Artistas</h2>
-            <span id="mp-artists-count"></span>
-          </div>
-          <div class="mp-artists" id="mp-artists">
-            <div class="mp-skeleton"></div>
-            <div class="mp-skeleton"></div>
-            <div class="mp-skeleton"></div>
+          <div class="mp-panel">
+            <div class="mp-section-head">
+              <h2>Artistas</h2>
+              <span id="mp-artists-count"></span>
+            </div>
+            <div class="mp-artists" id="mp-artists">
+              <div class="mp-skeleton"></div>
+              <div class="mp-skeleton"></div>
+              <div class="mp-skeleton"></div>
+            </div>
           </div>
         </aside>
 
         <section class="mp-main">
-          <div class="mp-section-head">
-            <h2>Catálogo</h2>
-            <span id="mp-tracks-count"></span>
-          </div>
-          <div class="mp-tracks" id="mp-tracks">
-            <div class="mp-skeleton"></div>
-            <div class="mp-skeleton"></div>
-            <div class="mp-skeleton"></div>
-          </div>
+          <div class="mp-catalog">
+            <div class="mp-section-head">
+              <h2>Catálogo</h2>
+              <span id="mp-tracks-count"></span>
+            </div>
+            <div class="mp-tracks" id="mp-tracks">
+              <div class="mp-skeleton"></div>
+              <div class="mp-skeleton"></div>
+              <div class="mp-skeleton"></div>
+            </div>
 
-          <div class="mp-empty" id="mp-empty" hidden>
-            <div class="mp-empty-icon" aria-hidden="true">🎧</div>
-            <p class="mp-empty-title" id="mp-empty-title">Aún no hay artistas registrados</p>
-            <p class="mp-empty-text" id="mp-empty-text">Cuando un usuario tenga el rol <strong>Artista</strong> y publique tracks, aparecerá aquí.</p>
-            <a class="mp-empty-cta" href="/artistas">Ver roster</a>
+            <div class="mp-empty" id="mp-empty" hidden>
+              <div class="mp-empty-icon" aria-hidden="true">🎧</div>
+              <p class="mp-empty-title" id="mp-empty-title">Aún no hay artistas registrados</p>
+              <p class="mp-empty-text" id="mp-empty-text">Cuando un usuario tenga el rol <strong>Artista</strong> y publique tracks, aparecerá aquí.</p>
+              <a class="mp-empty-cta" href="/artistas">Ver roster</a>
+            </div>
           </div>
         </section>
       </div>
@@ -71,300 +80,311 @@ const config = {
 </Layout>
 
 <style is:global>
+  /* ═══ Música — mobile-first, bordes definidos, rojo/blanco/verde ═══ */
   .mp-page {
+    --mp-pad: 14px;
+    --mp-line: color-mix(in srgb, var(--text) 24%, transparent);
+    --mp-line-strong: color-mix(in srgb, var(--text) 42%, transparent);
+    --mp-red: var(--xmas-red, #dc2626);
+    --mp-green: var(--xmas-green, #16a34a);
     min-height: 100vh;
     background: var(--bg);
     color: var(--text);
     padding: 0 0 96px;
+    font-size: 16px;
   }
-  .mp-shell {
-    width: 100%;
-    max-width: 1180px;
+  .mp-page .mp-shell {
+    width: calc(100% - (var(--mp-pad) * 2));
+    max-width: 1440px;
     margin: 0 auto;
-    padding: 0 20px;
+  }
+  /* Sin marco/ornamentos globales sobre esta página */
+  body.wg-clean-xmas .xmas-screen-frame { display: none !important; }
+  body.wg-clean-xmas .xmas-floating-ornaments,
+  body.wg-clean-xmas .xmas-ornament { display: none !important; }
+  body.wg-clean-xmas .xmas-container::before,
+  body.wg-clean-xmas .xmas-card::before { display: none !important; }
+  body.wg-clean-xmas .xmas-container,
+  body.wg-clean-xmas .xmas-card {
+    border-color: var(--mp-line, rgba(255,255,255,.24)) !important;
+    box-shadow: none !important;
+    background: var(--bg-card) !important;
   }
 
-  /* ── Cabecera compacta ── */
+  /* ── Cabecera ── */
   .mp-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 24px 0 14px;
-    border-bottom: 1px solid var(--border-faint);
+    position: relative;
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 14px 20px;
+    margin-top: 14px;
+    padding: 18px;
+    border: 1px solid var(--mp-line-strong);
+    border-radius: 20px;
+    background: var(--surface-solid, #0a0a0a);
+    overflow: hidden;
+  }
+  .mp-head::before {
+    content: ''; position: absolute; inset: 0 0 auto; height: 3px;
+    background: linear-gradient(90deg, var(--mp-red) 0%, #ffffff 50%, var(--mp-green) 100%);
   }
   .mp-kicker {
-    margin: 0 0 2px;
-    font-size: 9px;
-    font-weight: 900;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
-    color: var(--primary);
-  }
-  .mp-head h1 {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
     margin: 0;
-    font-size: clamp(1.7rem, 4vw, 2.4rem);
-    font-weight: 900;
-    line-height: 1;
-    text-transform: uppercase;
-    letter-spacing: -0.03em;
+    font-size: 12px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--text);
   }
-  .mp-stats { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mp-kicker-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--mp-red); }
+  .mp-kicker-season {
+    margin-left: auto; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--mp-line-strong);
+    background: #ffffff; color: var(--mp-red); letter-spacing: 0.08em;
+  }
+  .mp-head-title { min-width: 0; }
+  .mp-head h1 {
+    margin: 8px 0 0;
+    font-size: clamp(2.6rem, 9vw, 4rem);
+    font-weight: 1000; line-height: 0.92; text-transform: uppercase; letter-spacing: -0.04em;
+    color: var(--text);
+  }
+  .mp-head-sub {
+    max-width: 52ch; margin: 10px 0 0;
+    font-size: 16px; line-height: 1.5;
+    color: color-mix(in srgb, var(--text) 78%, transparent);
+  }
+  .mp-stats { display: flex; gap: 8px; flex-wrap: wrap; }
   .mp-stats span {
-    padding: 5px 11px;
-    border: 1px solid var(--border);
+    display: inline-flex; align-items: baseline; gap: 6px;
+    padding: 9px 14px;
+    border: 1px solid var(--mp-line-strong);
     border-radius: 999px;
     background: var(--bg-card);
-    font-size: 9px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
+    font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text-secondary);
     white-space: nowrap;
   }
-  .mp-stats b { color: var(--primary); }
+  .mp-stats b { color: var(--mp-red); font-size: 15px; font-weight: 1000; }
 
-  /* ── Toolbar ── */
+  /* ── Toolbar pegajosa (fondo sólido obligatorio) ── */
   .mp-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 0;
-    position: sticky;
-    top: 80px;
-    z-index: 30;
-    background: var(--bg);
-    border-bottom: 1px solid var(--border-faint);
+    display: flex; flex-direction: column; gap: 10px;
+    position: sticky; top: 80px; z-index: 50;
+    margin-top: 18px;
+    padding: 14px;
+    border: 1px solid var(--mp-line-strong);
+    border-radius: 18px;
+    background: var(--surface-solid, #0a0a0a);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
   }
   .mp-search {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    width: min(300px, 100%);
-    flex-shrink: 0;
-    padding: 0 11px;
-    height: 36px;
-    border: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; min-height: 50px;
+    padding: 0 16px;
+    border: 1px solid var(--mp-line);
     border-radius: 999px;
-    background: var(--bg-card);
-    color: var(--text-muted);
-    transition: border-color 0.15s;
+    background: var(--bg);
+    color: var(--text-secondary);
   }
-  .mp-search:focus-within { border-color: var(--primary); }
+  .mp-search:focus-within { border-color: #ffffff; }
+  .mp-search:focus-within svg { color: var(--mp-red); }
   .mp-search input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: none;
-    background: transparent;
+    flex: 1; min-width: 0;
+    border: 0; outline: none; background: transparent;
     color: var(--text);
-    font: inherit;
-    font-size: 12px;
+    font: inherit; font-size: 16px; font-weight: 600;
   }
-  .mp-search input::placeholder { color: var(--text-muted); }
+  .mp-search input::placeholder { color: var(--text-secondary); opacity: 0.75; }
   .mp-chips {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    flex: 1;
-    padding-bottom: 2px;
+    display: flex; align-items: center; gap: 8px;
+    overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
   }
   .mp-chips::-webkit-scrollbar { display: none; }
   .mp-chip {
-    flex-shrink: 0;
-    padding: 6px 11px;
+    flex-shrink: 0; min-height: 44px; padding: 10px 16px;
     border-radius: 999px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--mp-line-strong);
     background: transparent;
-    color: var(--text-secondary);
-    font: inherit;
-    font-size: 9px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 0.06em;
     cursor: pointer;
-    transition: all 0.15s;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   }
-  .mp-chip:hover { border-color: var(--primary); color: var(--primary); }
+  .mp-chip:hover { border-color: #ffffff; }
+  .mp-chip:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
   .mp-chip.active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #000;
+    background: var(--mp-red);
+    border-color: var(--mp-red);
+    color: #ffffff;
   }
 
   /* ── Grid: artistas + catálogo ── */
   .mp-grid {
-    display: grid;
-    grid-template-columns: 232px minmax(0, 1fr);
-    gap: 26px;
-    align-items: start;
-    padding-top: 16px;
+    display: flex; flex-direction: column; gap: 18px;
+    align-items: stretch;
+    margin-top: 18px;
+  }
+  .mp-panel, .mp-catalog {
+    border: 1px solid var(--mp-line);
+    border-radius: 20px;
+    background: var(--bg-card);
+    padding: 18px;
   }
   .mp-section-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding-bottom: 12px; margin-bottom: 14px;
+    border-bottom: 1px solid var(--mp-line);
   }
   .mp-section-head h2 {
     margin: 0;
-    font-size: 10px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.2em;
-    color: var(--text-muted);
+    font-size: 20px; font-weight: 1000; line-height: 1;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text);
   }
   .mp-section-head span {
-    font-size: 9px;
-    font-weight: 900;
-    color: var(--primary);
+    font-size: 13px; font-weight: 900; color: #ffffff;
+    padding: 4px 11px; border-radius: 999px;
+    border: 1px solid var(--mp-line-strong);
+    background: color-mix(in srgb, var(--mp-red) 22%, transparent);
     white-space: nowrap;
   }
+  .mp-section-head span:empty { display: none; }
 
   /* Artistas */
-  .mp-artists { display: flex; flex-direction: column; gap: 2px; }
+  .mp-artists { display: flex; flex-direction: column; gap: 12px; }
   .mp-artist {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 6px 7px;
-    border-radius: 9px;
-    text-decoration: none;
-    color: var(--text);
-    transition: background 0.14s;
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--mp-line);
+    border-left: 4px solid var(--mp-red);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--bg) 68%, transparent);
+    text-decoration: none; color: var(--text);
+    transition: border-color 0.18s ease, background 0.18s ease;
   }
-  .mp-artist:hover { background: var(--bg-hover); }
+  .mp-artist:hover { border-color: var(--mp-line-strong); background: var(--bg-hover); }
+  .mp-artist:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
   .mp-artist-avatar {
-    width: 34px; height: 34px; flex-shrink: 0;
+    width: 52px; height: 52px; flex-shrink: 0;
     border-radius: 50%;
     overflow: hidden;
-    border: 1px solid var(--border-faint);
-    background: var(--bg-card);
+    border: 2px solid var(--mp-line-strong);
+    background: var(--bg-hover);
     display: flex; align-items: center; justify-content: center;
-    color: var(--primary);
-    font-size: 10px; font-weight: 900;
+    color: #ffffff;
+    font-size: 15px; font-weight: 1000;
+    background-image: linear-gradient(145deg, var(--mp-red), var(--mp-green));
   }
   .mp-artist-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .mp-artist-info {
-    min-width: 0; flex: 1;
-    display: flex; flex-direction: column; gap: 1px;
-  }
+  .mp-artist-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
   .mp-artist-info strong {
-    font-size: 11px; font-weight: 800;
+    font-size: 17px; font-weight: 900; line-height: 1.25;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .mp-artist-info > span {
-    font-size: 9px; color: var(--text-muted);
+    font-size: 13px; line-height: 1.4; color: var(--text-secondary);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .mp-artist-stats { display: none; }
-  .mp-artist-arrow {
-    display: none;
-    color: var(--text-muted);
-    font-size: 13px;
+  .mp-artist-stats {
+    display: flex !important; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px;
+    font-size: 12px; font-weight: 800; color: var(--text-secondary);
   }
-  .mp-artist:hover .mp-artist-arrow { color: var(--primary); }
+  .mp-artist-arrow {
+    flex: none; color: var(--text-secondary); font-size: 18px; font-weight: 900;
+  }
+  .mp-artist:hover .mp-artist-arrow { color: var(--mp-red); }
 
   /* Tracks */
   .mp-tracks { display: flex; flex-direction: column; }
   .mp-track {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 6px 7px;
-    border-radius: 8px;
-    border-bottom: 1px solid var(--border-faint);
-    transition: background 0.14s;
+    display: flex; align-items: center; gap: 14px;
+    min-height: 64px;
+    padding: 12px 14px;
+    border: 1px solid var(--mp-line);
+    border-bottom: 0;
+    background: color-mix(in srgb, var(--bg) 68%, transparent);
+    transition: background 0.15s ease, border-color 0.15s ease;
   }
-  .mp-track:last-child { border-bottom: 0; }
+  .mp-track:first-child { border-radius: 16px 16px 0 0; }
+  .mp-track:last-child { border-bottom: 1px solid var(--mp-line); border-radius: 0 0 16px 16px; }
+  .mp-track + .mp-track { border-top: 1px solid var(--mp-line); }
   .mp-track:hover { background: var(--bg-hover); }
   .mp-track.is-current {
-    background: color-mix(in srgb, var(--primary) 10%, transparent);
-    border-bottom-color: transparent;
+    background: color-mix(in srgb, var(--mp-green) 16%, transparent);
+    border-color: var(--mp-line-strong);
   }
   .mp-track-play {
-    width: 28px; height: 28px; flex-shrink: 0;
-    border: 1px solid var(--border);
+    width: 46px; height: 46px; flex-shrink: 0;
+    border: 2px solid #ffffff;
     border-radius: 50%;
     background: transparent;
-    color: var(--text);
-    font-family: inherit;
-    font-size: 9px;
+    color: #ffffff;
+    font-family: inherit; font-size: 13px; line-height: 1;
     cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
-    transition: all 0.15s;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
   }
-  .mp-track-play:hover { border-color: var(--primary); color: var(--primary); }
+  .mp-track-play:hover { border-color: var(--mp-red); color: var(--mp-red); transform: scale(1.06); }
+  .mp-track-play:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
   .mp-track.is-current .mp-track-play {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #000;
+    background: var(--mp-red);
+    border-color: var(--mp-red);
+    color: #ffffff;
   }
   .mp-track-cover {
-    width: 32px; height: 32px; flex-shrink: 0;
-    border-radius: 7px;
+    width: 48px; height: 48px; flex-shrink: 0;
+    border-radius: 12px;
     overflow: hidden;
-    background: var(--bg-card);
-    border: 1px solid var(--border-faint);
+    background: var(--bg-hover);
+    border: 1px solid var(--mp-line);
     display: flex; align-items: center; justify-content: center;
-    color: var(--text-muted);
-    font-size: 12px;
+    color: #ffffff; font-size: 17px;
   }
   .mp-track-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .mp-track-main {
-    min-width: 0; flex: 1;
-    display: flex; flex-direction: column; gap: 1px;
-  }
+  .mp-track-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
   .mp-track-main strong {
-    font-size: 11.5px; font-weight: 800;
+    font-size: 17px; font-weight: 900; line-height: 1.25;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .mp-track-main span {
-    font-size: 9.5px; color: var(--text-muted);
+    font-size: 14px; line-height: 1.4; color: var(--text-secondary);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .mp-track-main a { color: inherit; text-decoration: none; }
-  .mp-track-main a:hover { color: var(--primary); }
+  .mp-track-main a { color: inherit; text-decoration: none; font-weight: 800; }
+  .mp-track-main a:hover { color: var(--mp-red); }
   .mp-track-meta {
-    font-size: 9px;
-    color: var(--text-muted);
+    flex: none;
+    font-size: 13px; font-weight: 800; color: var(--text-secondary);
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 210px;
   }
   .mp-track-duration {
-    width: 42px;
+    width: 48px; flex: none;
     text-align: right;
-    font-size: 10px;
+    font-size: 14px; font-weight: 700;
+    font-variant-numeric: tabular-nums;
     font-family: ui-monospace, monospace;
-    color: var(--text-muted);
-    flex-shrink: 0;
+    color: var(--text-secondary);
   }
 
   .mp-note {
-    padding: 22px 8px;
+    padding: 26px 12px;
     text-align: center;
-    font-size: 12px;
-    color: var(--text-muted);
+    font-size: 15px; line-height: 1.55;
+    color: var(--text-secondary);
   }
 
   /* Skeletons */
   .mp-skeleton {
-    height: 44px;
-    border-radius: 8px;
+    height: 64px;
+    border: 1px solid var(--mp-line);
+    border-radius: 14px;
     background: var(--bg-card);
     position: relative;
     overflow: hidden;
-    margin-bottom: 2px;
+    margin-bottom: 10px;
   }
   .mp-skeleton::after {
     content: '';
-    position: absolute;
-    inset: 0;
+    position: absolute; inset: 0;
     transform: translateX(-100%);
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
     animation: mp-shimmer 1.2s infinite;
@@ -373,59 +393,58 @@ const config = {
 
   /* Empty */
   .mp-empty {
-    margin-top: 18px;
-    padding: 40px 20px;
+    margin-top: 16px;
+    padding: 44px 22px;
     text-align: center;
-    border: 1px dashed var(--border);
-    border-radius: 16px;
+    border: 1px dashed var(--mp-line-strong);
+    border-radius: 18px;
+    background: var(--bg-card);
   }
   .mp-empty[hidden] { display: none !important; }
-  .mp-empty-icon { font-size: 2rem; margin-bottom: 8px; }
-  .mp-empty-title { margin: 0 0 4px; font-size: 15px; font-weight: 900; text-transform: uppercase; }
-  .mp-empty-text { margin: 0 0 16px; font-size: 12px; color: var(--text-muted); }
+  .mp-empty-icon { font-size: 2.4rem; margin-bottom: 10px; }
+  .mp-empty-title { margin: 0 0 6px; font-size: 20px; font-weight: 1000; text-transform: uppercase; letter-spacing: 0.02em; }
+  .mp-empty-text { margin: 0 auto 20px; max-width: 48ch; font-size: 15px; line-height: 1.55; color: var(--text-secondary); }
   .mp-empty-cta {
     display: inline-block;
-    padding: 9px 18px;
+    min-height: 48px; padding: 13px 26px;
     border-radius: 999px;
-    background: var(--primary);
-    color: #000;
-    font-size: 10px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    background: var(--mp-red);
+    color: #ffffff;
+    font-size: 13px; font-weight: 1000;
+    text-transform: uppercase; letter-spacing: 0.08em;
     text-decoration: none;
   }
+  .mp-empty-cta:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
 
-  @media (max-width: 900px) {
-    .mp-grid { grid-template-columns: 1fr; gap: 18px; }
-    .mp-artists {
-      flex-direction: row;
-      overflow-x: auto;
-      scrollbar-width: none;
-      padding-bottom: 4px;
-    }
-    .mp-artists::-webkit-scrollbar { display: none; }
-    .mp-artist {
-      flex: 0 0 172px;
-      border: 1px solid var(--border-faint);
-      background: var(--bg-card);
-    }
-    .mp-track-meta { display: none; }
+  /* ── Tablet ── */
+  @media (min-width: 640px) {
+    .mp-page { --mp-pad: 22px; }
+    .mp-head { padding: 22px 26px; }
+    .mp-head h1 { font-size: clamp(3.2rem, 7vw, 4.6rem); }
+    .mp-head-sub { font-size: 17px; }
+    .mp-toolbar { flex-direction: row; align-items: center; padding: 12px 16px; }
+    .mp-search { width: min(380px, 100%); flex-shrink: 0; }
+    .mp-panel, .mp-catalog { padding: 22px; }
+    .mp-track-meta { display: block; }
   }
 
-  @media (max-width: 640px) {
-    .mp-shell { padding: 0 12px; }
-    .mp-head { flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 16px; }
-    .mp-toolbar {
-      flex-direction: column;
-      align-items: stretch;
-      top: 60px;
-      padding: 10px 0;
+  /* ── Escritorio: dos columnas alineadas ── */
+  @media (min-width: 1024px) {
+    .mp-page { --mp-pad: 32px; }
+    .mp-head { padding: 26px 32px; }
+    .mp-head h1 { font-size: clamp(3.6rem, 5vw, 5rem); }
+    .mp-grid {
+      flex-direction: row; align-items: flex-start; gap: 28px;
     }
-    .mp-search { width: 100%; }
-    .mp-track { gap: 8px; padding: 6px 4px; }
-    .mp-track-duration { display: none; }
-    .mp-track-main strong { font-size: 11px; }
+    .mp-side { width: 340px; flex: none; }
+    .mp-main { flex: 1; min-width: 0; }
+    .mp-side .mp-panel { position: sticky; top: 230px; }
+    .mp-track-main strong { font-size: 18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mp-track-play, .mp-chip, .mp-artist, .mp-track { transition: none; }
+    .mp-skeleton::after { animation-duration: 0.001s; animation-iteration-count: 1; }
   }
 
 </style>
