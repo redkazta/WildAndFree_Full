@@ -11,78 +11,70 @@ const config = {
 ---
 
 <Layout config={config}>
-  <div id="radio-page-root" class="min-h-screen bg-[var(--bg)] text-[var(--text)] font-mono selection:bg-wild-orange selection:text-black pb-20 relative overflow-hidden">
-
-    <!-- Background Noise/Texture -->
-	    <div class="absolute inset-0 bg-[var(--bg)] pointer-events-none"></div>
-
-    <div class="container mx-auto px-4 pt-16 relative z-10">
+  <script is:inline>
+    document.body.classList.add('wg-clean-xmas');
+    document.addEventListener('astro:before-swap', () => document.body.classList.remove('wg-clean-xmas'), { once: true });
+  </script>
+  <div id="radio-page-root" class="rp-page">
+    <div class="rp-shell">
 
       <!-- HEADER: ON AIR STATUS -->
-      <div class="flex justify-between items-center border-b-2 border-[var(--border)] pb-4 mb-8">
-        <div>
-          <h1 class="text-4xl md:text-6xl font-black italic uppercase tracking-tighter text-[var(--text)]">
-            FRECUENCIA <span class="text-tenant-primary">PIRATA</span>
-          </h1>
-          <p class="text-xs md:text-sm font-bold text-[var(--text-muted)] uppercase tracking-[0.4em] mt-2">
-            TRANSMITIENDO DESDE EL UNDERGROUND
-          </p>
+      <header class="rp-head">
+        <div class="rp-head-main">
+          <p class="rp-kicker"><span class="rp-kicker-dot" aria-hidden="true"></span>Wild Gvng · Radio<span class="rp-kicker-season">Especial de invierno</span></p>
+          <h1>Frecuencia <span>Pirata</span></h1>
+          <p class="rp-head-sub">Transmitiendo desde el underground. Escucha la señal, pide tu rola y revisa la programación.</p>
         </div>
-        <div id="live-status-header" class="hidden md:flex flex-col items-end">
+        <div id="live-status-header" class="rp-live">
           <!-- Filled dynamically -->
         </div>
-      </div>
+      </header>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="rp-grid">
 
-        <!-- MAIN COLUMN: PLAYER & VISUALIZER (8 cols) -->
-        <div class="lg:col-span-8 space-y-8">
+        <!-- MAIN COLUMN: PLAYER & VISUALIZER -->
+        <div class="rp-main">
 
           <!-- MAIN PLAYER CARD -->
-          <div id="main-player" class="relative bg-[var(--bg)] border border-[var(--border)] rounded-wild-xl overflow-hidden group shadow-wild-glow">
-            <div class="relative p-8 min-h-[350px] flex flex-col justify-end">
+          <div id="main-player" class="rp-player">
+            <div class="rp-player-inner">
               <!-- Equalizer Bars (Visual) -->
-              <div id="equalizer-bars" class="flex items-end gap-1 h-16 mb-6 opacity-80">
-                <div class="w-2 bg-tenant-primary animate-equalizer-1"></div>
-                <div class="w-2 bg-tenant-primary animate-equalizer-2"></div>
-                <div class="w-2 bg-tenant-primary animate-equalizer-3"></div>
-                <div class="w-2 bg-tenant-primary animate-equalizer-4"></div>
-                <div class="w-2 bg-tenant-primary animate-equalizer-2"></div>
-                <div class="w-2 bg-tenant-primary animate-equalizer-5"></div>
-                <div class="w-2 bg-tenant-primary animate-equalizer-1"></div>
-                <div class="w-2 bg-tenant-primary animate-equalizer-3"></div>
+              <div id="equalizer-bars" class="rp-eq" aria-hidden="true">
+                <span class="animate-equalizer-1"></span>
+                <span class="animate-equalizer-2"></span>
+                <span class="animate-equalizer-3"></span>
+                <span class="animate-equalizer-4"></span>
+                <span class="animate-equalizer-2"></span>
+                <span class="animate-equalizer-5"></span>
+                <span class="animate-equalizer-1"></span>
+                <span class="animate-equalizer-3"></span>
               </div>
 
               <!-- Live Embed Player (hidden by default) -->
-              <div id="live-embed-container" class="hidden mb-4">
-                <iframe id="zeno-embed" src="" width="100%" height="120" frameborder="0" allow="autoplay" style="border-radius:12px;"></iframe>
+              <div id="live-embed-container" class="hidden rp-embed">
+                <iframe id="zeno-embed" src="" width="100%" height="120" frameborder="0" allow="autoplay" title="Radio en vivo"></iframe>
               </div>
 
               <!-- Spotify Auto Radio Embed (hidden by default) -->
-              <div id="spotify-embed-container" class="hidden mb-4">
-                <iframe id="spotify-embed" src="" width="100%" height="152" frameborder="0" allow="autoplay" style="border-radius:12px;"></iframe>
+              <div id="spotify-embed-container" class="hidden rp-embed">
+                <iframe id="spotify-embed" src="" width="100%" height="152" frameborder="0" allow="autoplay" title="Auto Radio en Spotify"></iframe>
               </div>
 
               <!-- HTML5 Audio Player (hidden by default) -->
-              <div id="audio-player-container" class="hidden mb-4">
-                <audio id="episode-player" controls class="w-full" style="filter: invert(1); border-radius: 8px;"></audio>
+              <div id="audio-player-container" class="hidden rp-embed">
+                <audio id="episode-player" controls class="w-full"></audio>
               </div>
 
-              <h2 id="player-title" class="text-3xl md:text-4xl font-black text-[var(--text)] uppercase tracking-tight mb-2">
-                Cargando...
-              </h2>
-              <p id="player-description" class="text-[var(--text-secondary)] font-medium mb-6 max-w-xl text-sm">
-                Obteniendo información de la transmisión...
-              </p>
-
-              <div class="flex items-center gap-6">
-                <button id="player-play-btn" onclick="window.dispatchEvent(new CustomEvent('play-radio'))" class="w-16 h-16 bg-tenant-primary text-black rounded-full flex items-center justify-center hover:scale-110 transition-transform shadow-tenant-glow">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                </button>
-                <div class="space-y-1">
-                  <div class="text-label-sm font-black uppercase tracking-widest text-[var(--text-muted)]">Ahora Sonando</div>
-                  <div id="player-now-playing" class="text-lg font-bold text-[var(--text)] marquee-container overflow-hidden w-64">
-                    <span class="marquee-content">Cargando...</span>
+              <div class="rp-now">
+                <div class="rp-now-label">Ahora sonando</div>
+                <h2 id="player-title" class="rp-player-title">Cargando…</h2>
+                <p id="player-description" class="rp-player-desc">Obteniendo información de la transmisión…</p>
+                <div class="rp-controls">
+                  <button id="player-play-btn" type="button" onclick="window.dispatchEvent(new CustomEvent('play-radio'))" aria-label="Reproducir radio">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 ml-1" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                  </button>
+                  <div id="player-now-playing" class="rp-marquee marquee-container">
+                    <span class="marquee-content">Cargando…</span>
                   </div>
                 </div>
               </div>
@@ -90,70 +82,48 @@ const config = {
           </div>
 
           <!-- LATEST EPISODES / AUTO RADIO TRACKS SECTION -->
-          <div>
-            <div class="flex items-center justify-between mb-6">
-              <h3 id="episodes-section-title" class="text-2xl font-black uppercase tracking-tighter text-[var(--text)]">
-                <span class="text-tenant-primary">///</span> Últimos Episodios
-              </h3>
+          <section class="rp-episodes">
+            <div class="rp-section-head">
+              <h3 id="episodes-section-title">Últimos episodios</h3>
             </div>
-
-            <div id="episodes-list" class="space-y-4">
-              <!-- Filled dynamically -->
-              <div class="text-center py-12 text-[var(--text-muted)] font-mono text-sm">Cargando episodios...</div>
+            <div id="episodes-list" class="rp-list">
+              <div class="rp-empty-note">Cargando episodios…</div>
             </div>
-          </div>
+          </section>
 
         </div>
 
-        <!-- SIDEBAR: REQUEST LINE & CHAT (4 cols) -->
-        <aside class="lg:col-span-4 space-y-8">
+        <!-- SIDEBAR: REQUEST LINE & SCHEDULE -->
+        <aside class="rp-side">
 
           <!-- REQUEST LINE BOX -->
-          <div class="bg-tenant-primary text-black p-8 rounded-wild-xl relative overflow-hidden shadow-tenant-glow transform hover:-rotate-1 transition-transform duration-300">
-            <div class="absolute -right-10 -top-10 text-9xl text-black/10 font-black rotate-12">?</div>
-
-            <h3 class="text-3xl font-black uppercase leading-none mb-4 relative z-10">
-              ¿Qué quieres escuchar?
-            </h3>
-            <p class="font-bold text-black/70 mb-8 relative z-10 leading-tight">
-              Manda tus saludos, pide tu rola o tíranos hate. Leemos todo al aire.
-            </p>
-
-            <div class="bg-[var(--bg)]/10  p-4 rounded-wild border border-black/10 flex flex-col items-center gap-4 relative z-10">
-              <!-- QR -->
-              <div class="bg-white p-2 rounded-wild shadow-lg">
-                <img id="whatsapp-qr" src="" alt="Scan to Request" width="150" height="150" class="w-32 h-32 mix-blend-multiply" />
+          <div class="rp-request">
+            <h3>¿Qué quieres escuchar?</h3>
+            <p>Manda tus saludos, pide tu rola o tíranos hate. Leemos todo al aire.</p>
+            <div class="rp-qr-box">
+              <div class="rp-qr">
+                <img id="whatsapp-qr" src="" alt="Scan to Request" width="150" height="150" />
               </div>
-
-              <div class="text-center">
-                <p class="text-label-sm font-black uppercase tracking-widest mb-1">WhatsApp Directo</p>
-                <p id="whatsapp-number" class="text-2xl font-black tracking-tighter">Cargando...</p>
+              <div class="rp-qr-meta">
+                <p>WhatsApp directo</p>
+                <p id="whatsapp-number" class="rp-qr-number">Cargando…</p>
               </div>
             </div>
-
-            <div class="mt-6 flex items-center justify-center gap-2 text-label-sm font-bold uppercase tracking-widest opacity-60">
-              <span class="w-2 h-2 bg-[var(--bg)] rounded-full animate-pulse"></span>
-              Línea Abierta
-            </div>
+            <div class="rp-openline"><span class="rp-openline-dot" aria-hidden="true"></span>Línea abierta</div>
           </div>
 
           <!-- SCHEDULE WIDGET -->
-          <div class="bg-[var(--bg)] border border-[var(--border)] p-6 rounded-wild-lg">
-            <h3 class="text-sm font-black text-[var(--text-muted)] uppercase tracking-widest mb-6 border-b border-[var(--border)] pb-2">
-              Programación
-            </h3>
-            <ul id="schedule-list" class="space-y-6">
-              <!-- Filled dynamically -->
-              <li class="text-center text-[var(--text-muted)] text-sm py-4 font-mono">Cargando programación...</li>
+          <div class="rp-panel">
+            <h3 class="rp-panel-title">Programación</h3>
+            <ul id="schedule-list" class="rp-schedule">
+              <li class="rp-empty-note">Cargando programación…</li>
             </ul>
           </div>
 
           <!-- AD / BANNER -->
-          <div class="aspect-square bg-[var(--bg-card)] border-2 border-dashed border-[var(--border)] rounded-wild-lg flex items-center justify-center p-6 text-center group cursor-pointer hover:border-tenant-primary transition-colors">
-            <div>
-              <p class="text-4xl font-black text-[var(--text-faint)] group-hover:text-tenant-primary transition-colors">TU <br/> PUBLICIDAD <br/> AQUÍ</p>
-              <p class="text-label-sm text-[var(--text-muted)] mt-4 uppercase tracking-widest">Apoya al movimiento</p>
-            </div>
+          <div class="rp-ad">
+            <p class="rp-ad-title">Tu publicidad<br />aquí</p>
+            <p class="rp-ad-sub">Apoya al movimiento</p>
           </div>
 
         </aside>
@@ -164,38 +134,218 @@ const config = {
 </Layout>
 
 <style is:global define:vars={{ primary: tenant.primary_color, secondary: tenant.secondary_color }}>
-  .text-stroke-1 {
-    -webkit-text-stroke: 1px currentColor;
+  /* ═══ Radio — mobile-first, bordes definidos, rojo/blanco/verde ═══ */
+  .rp-page {
+    --rp-pad: 14px;
+    --rp-line: color-mix(in srgb, var(--text) 24%, transparent);
+    --rp-line-strong: color-mix(in srgb, var(--text) 42%, transparent);
+    --rp-red: var(--xmas-red, #dc2626);
+    --rp-green: var(--xmas-green, #16a34a);
+    min-height: 100vh;
+    background: var(--bg); color: var(--text);
+    padding: 0 0 96px;
+    font-size: 16px;
+  }
+  .rp-page .rp-shell { width: calc(100% - (var(--rp-pad) * 2)); max-width: 1440px; margin: 0 auto; }
+  body.wg-clean-xmas .xmas-screen-frame { display: none !important; }
+  body.wg-clean-xmas .xmas-floating-ornaments,
+  body.wg-clean-xmas .xmas-ornament { display: none !important; }
+  body.wg-clean-xmas .xmas-container::before,
+  body.wg-clean-xmas .xmas-card::before { display: none !important; }
+  body.wg-clean-xmas .xmas-container,
+  body.wg-clean-xmas .xmas-card {
+    border-color: var(--rp-line, rgba(255,255,255,.24)) !important;
+    box-shadow: none !important; background: var(--bg-card) !important;
   }
 
-  @keyframes equalizer {
-    0% { height: 20%; }
-    50% { height: 100%; }
-    100% { height: 20%; }
+  .rp-head {
+    position: relative;
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 14px 20px;
+    margin-top: 14px; padding: 18px;
+    border: 1px solid var(--rp-line-strong); border-radius: 20px;
+    background: var(--surface-solid, #0a0a0a); overflow: hidden;
   }
+  .rp-head::before {
+    content: ''; position: absolute; inset: 0 0 auto; height: 3px;
+    background: linear-gradient(90deg, var(--rp-red) 0%, #ffffff 50%, var(--rp-green) 100%);
+  }
+  .rp-kicker {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin: 0;
+    font-size: 12px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase;
+  }
+  .rp-kicker-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--rp-red); }
+  .rp-kicker-season {
+    margin-left: auto; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--rp-line-strong); background: #ffffff; color: var(--rp-red); letter-spacing: 0.08em;
+  }
+  .rp-head h1 {
+    margin: 8px 0 0;
+    font-size: clamp(2.4rem, 8vw, 3.8rem); font-weight: 1000; line-height: 0.92;
+    text-transform: uppercase; letter-spacing: -0.035em;
+  }
+  .rp-head h1 span { color: var(--rp-red); }
+  .rp-head-sub { max-width: 52ch; margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: color-mix(in srgb, var(--text) 78%, transparent); }
+  .rp-live { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-left: auto; }
+  .rp-live:empty { display: none; }
+  .rp-live-badge {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 9px 14px; border-radius: 999px;
+    border: 1px solid var(--rp-line-strong); background: var(--bg-card);
+    font-size: 13px; font-weight: 1000; text-transform: uppercase; letter-spacing: 0.08em; color: #ffffff;
+  }
+  .rp-live-badge .live-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--rp-red); animation: live-pulse 1.5s ease-in-out infinite; }
+  .rp-live-badge.is-auto .live-dot { background: var(--rp-green); }
+  .rp-live-sub { font-size: 12px; color: var(--text-secondary); }
 
+  .rp-grid { display: flex; flex-direction: column; gap: 20px; margin-top: 18px; }
+  .rp-main { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .rp-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+  .rp-player {
+    border: 1px solid var(--rp-line-strong); border-radius: 20px; overflow: hidden;
+    background: var(--bg-card);
+  }
+  .rp-player-inner { padding: 22px; display: flex; flex-direction: column; gap: 18px; }
+  .rp-eq { display: flex; align-items: flex-end; gap: 6px; height: 56px; }
+  .rp-eq span { width: 8px; min-height: 10px; border-radius: 4px 4px 0 0; background: var(--rp-red); }
+  @keyframes equalizer { 0% { height: 20%; } 50% { height: 100%; } 100% { height: 20%; } }
   .animate-equalizer-1 { animation: equalizer 0.8s infinite ease-in-out; }
   .animate-equalizer-2 { animation: equalizer 1.2s infinite ease-in-out; }
   .animate-equalizer-3 { animation: equalizer 0.5s infinite ease-in-out; }
   .animate-equalizer-4 { animation: equalizer 1.0s infinite ease-in-out; }
   .animate-equalizer-5 { animation: equalizer 0.7s infinite ease-in-out; }
+  @keyframes live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
-  /* Live badge animation */
-  @keyframes live-pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
+  .rp-embed iframe { width: 100%; border: 1px solid var(--rp-line); border-radius: 14px; background: #000; }
+  .rp-embed audio { width: 100%; filter: invert(1); border-radius: 10px; }
+  .rp-now-label { font-size: 12px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase; color: var(--rp-green); }
+  .rp-player-title { margin: 6px 0 0; font-size: clamp(1.5rem, 5vw, 2.2rem); font-weight: 1000; line-height: 1.08; text-transform: uppercase; letter-spacing: -0.02em; }
+  .rp-player-title .rp-mode {
+    display: inline-block; vertical-align: middle; margin-left: 8px;
+    font-size: 12px; font-weight: 1000; letter-spacing: 0.08em;
   }
-  .live-dot {
-    animation: live-pulse 1.5s ease-in-out infinite;
+  .rp-player-title .rp-mode.is-live { color: var(--rp-red); }
+  .rp-player-title .rp-mode.is-auto { color: var(--rp-green); }
+  .rp-player-desc { margin: 8px 0 0; max-width: 62ch; font-size: 16px; line-height: 1.55; color: var(--text-secondary); }
+  .rp-controls { display: flex; align-items: center; gap: 16px; margin-top: 16px; min-width: 0; }
+  #player-play-btn {
+    width: 64px; height: 64px; flex: none; border-radius: 50%; border: 0;
+    background: var(--rp-red); color: #ffffff; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: transform 0.18s ease, filter 0.18s ease;
   }
+  #player-play-btn:hover { transform: scale(1.06); filter: brightness(1.08); }
+  #player-play-btn:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+  .rp-marquee { min-width: 0; overflow: hidden; font-size: 17px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; }
+  .marquee-container { overflow: hidden; }
+  .marquee-content { display: inline-block; }
 
-  @media (max-width: 640px) {
-    #main-player > div {
-      padding: 1.25rem;
-      min-height: 300px;
-    }
-    #player-title { font-size: 1.6rem; }
-    .marquee-container.w-64 { width: 100%; max-width: 15rem; }
+  .rp-episodes {
+    border: 1px solid var(--rp-line); border-radius: 20px; background: var(--bg-card); padding: 18px;
+  }
+  .rp-section-head { padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--rp-line); }
+  .rp-section-head h3 { margin: 0; font-size: 22px; font-weight: 1000; text-transform: uppercase; letter-spacing: 0.02em; }
+  .rp-list { display: flex; flex-direction: column; gap: 14px; }
+  .rp-item {
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px; border-radius: 16px;
+    border: 1px solid var(--rp-line); border-left: 4px solid var(--rp-line-strong);
+    background: color-mix(in srgb, var(--bg) 68%, transparent);
+    cursor: pointer; transition: border-color 0.18s ease, background 0.18s ease;
+  }
+  .rp-item:hover { border-color: var(--rp-line-strong); background: var(--bg-hover); }
+  .rp-item-cover { position: relative; width: 84px; height: 84px; flex: none; border-radius: 14px; overflow: hidden; border: 1px solid var(--rp-line); background: var(--bg-hover); }
+  .rp-item-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rp-item-body { flex: 1; min-width: 0; }
+  .rp-item-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+  .rp-tag {
+    font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em;
+    padding: 4px 9px; border-radius: 999px; border: 1px solid var(--rp-line-strong); color: var(--text);
+    background: var(--bg-card);
+  }
+  .rp-item-title { margin: 0; font-size: 19px; font-weight: 1000; line-height: 1.2; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rp-item-sub { margin: 4px 0 0; font-size: 14px; color: var(--text-secondary); }
+  .rp-item-action {
+    width: 46px; height: 46px; flex: none; border-radius: 50%;
+    border: 2px solid #ffffff; background: transparent; color: #ffffff;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    text-decoration: none;
+  }
+  .rp-item-action:hover { border-color: var(--rp-red); color: var(--rp-red); }
+  .rp-item-action:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+  .rp-empty-note { padding: 28px 12px; text-align: center; font-size: 15px; line-height: 1.55; color: var(--text-secondary); list-style: none; }
+
+  .rp-request {
+    position: relative; overflow: hidden;
+    padding: 22px; border-radius: 20px;
+    border: 1px solid var(--rp-line-strong);
+    background: var(--rp-red); color: #ffffff;
+  }
+  .rp-request h3 { margin: 0 0 8px; font-size: 26px; font-weight: 1000; line-height: 1.05; text-transform: uppercase; }
+  .rp-request p { margin: 0; font-size: 16px; line-height: 1.5; color: rgba(255,255,255,.92); font-weight: 700; }
+  .rp-qr-box {
+    margin-top: 18px; padding: 18px; border-radius: 16px;
+    border: 1px solid rgba(255,255,255,.45); background: rgba(0,0,0,.18);
+    display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
+  }
+  .rp-qr { width: 150px; height: 150px; padding: 8px; border-radius: 14px; background: #ffffff; }
+  .rp-qr img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .rp-qr-meta p { margin: 0; font-size: 12px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,.9); }
+  .rp-qr-number { margin-top: 4px !important; font-size: 24px !important; font-weight: 1000 !important; letter-spacing: -0.01em !important; text-transform: none !important; color: #ffffff !important; overflow-wrap: anywhere; }
+  .rp-openline {
+    display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px;
+    font-size: 12px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,.92);
+  }
+  .rp-openline-dot { width: 9px; height: 9px; border-radius: 50%; background: #ffffff; animation: live-pulse 1.6s ease-in-out infinite; }
+
+  .rp-panel { border: 1px solid var(--rp-line); border-radius: 20px; background: var(--bg-card); padding: 20px; }
+  .rp-panel-title { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--rp-line); font-size: 20px; font-weight: 1000; text-transform: uppercase; letter-spacing: 0.04em; }
+  .rp-schedule { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+  .rp-schedule li { position: relative; padding-left: 20px; border-left: 2px solid var(--rp-line-strong); }
+  .rp-schedule li.is-today { border-left-color: var(--rp-red); }
+  .rp-schedule li::before {
+    content: ''; position: absolute; left: -6px; top: 5px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--bg-card); border: 2px solid var(--rp-line-strong);
+  }
+  .rp-schedule li.is-today::before { background: var(--rp-red); border-color: var(--rp-red); }
+  .rp-sched-day { display: block; font-size: 13px; font-weight: 800; color: var(--text-secondary); margin-bottom: 4px; }
+  .rp-schedule li.is-today .rp-sched-day { color: var(--rp-red); }
+  .rp-sched-show { display: block; font-size: 18px; font-weight: 1000; text-transform: uppercase; line-height: 1.15; }
+  .rp-sched-sub { display: block; margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+
+  .rp-ad {
+    min-height: 220px; padding: 28px 20px; border-radius: 20px;
+    border: 2px dashed var(--rp-line-strong); background: var(--bg-card);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px;
+    transition: border-color 0.18s ease;
+  }
+  .rp-ad:hover { border-color: var(--rp-red); }
+  .rp-ad-title { margin: 0; font-size: 30px; font-weight: 1000; line-height: 1.05; text-transform: uppercase; color: var(--text-secondary); }
+  .rp-ad-sub { margin: 0; font-size: 12px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); }
+
+  @media (min-width: 640px) {
+    .rp-page { --rp-pad: 22px; }
+    .rp-head { padding: 22px 26px; }
+    .rp-head h1 { font-size: clamp(3rem, 7vw, 4.4rem); }
+    .rp-head-sub { font-size: 17px; }
+    .rp-player-inner { padding: 26px; }
+    .rp-episodes, .rp-panel, .rp-request { padding: 22px; }
+    .rp-item-cover { width: 96px; height: 96px; }
+  }
+  @media (min-width: 1024px) {
+    .rp-page { --rp-pad: 32px; }
+    .rp-head { padding: 26px 32px; }
+    .rp-head h1 { font-size: clamp(3.4rem, 5vw, 5rem); }
+    .rp-grid { flex-direction: row; align-items: flex-start; gap: 28px; }
+    .rp-main { flex: 1; }
+    .rp-side { width: 360px; flex: none; position: sticky; top: 96px; }
+    .rp-live { align-items: flex-end; text-align: right; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rp-eq span, .rp-openline-dot, .rp-live-badge .live-dot { animation: none !important; }
+    .rp-item, .rp-item-action, #player-play-btn { transition: none; }
   }
 </style>
 
@@ -228,27 +378,18 @@ const config = {
       if (liveHeader) {
         if (isLive) {
           liveHeader.innerHTML = `
-            <div class="flex items-center gap-2 px-4 py-2 bg-red-600/20 border border-red-600 rounded animate-pulse">
-              <div class="w-3 h-3 bg-red-600 rounded-full live-dot"></div>
-              <span class="text-red-500 font-black uppercase text-xs tracking-widest">EN VIVO AHORA</span>
-            </div>
-            <span class="text-label-sm text-[var(--text-muted)] mt-2 font-mono">${config.current_show || 'Wild Gvng Radio'}</span>
+            <div class="rp-live-badge"><span class="live-dot" aria-hidden="true"></span><span>En vivo ahora</span></div>
+            <span class="rp-live-sub">${config.current_show || 'Wild Gvng Radio'}</span>
           `;
         } else if (isAutoRadio) {
           liveHeader.innerHTML = `
-            <div class="flex items-center gap-2 px-4 py-2 bg-green-600/20 border border-green-600 rounded animate-pulse">
-              <div class="w-3 h-3 bg-green-600 rounded-full live-dot"></div>
-              <span class="text-green-500 font-black uppercase text-xs tracking-widest">AUTO RADIO</span>
-            </div>
-            <span class="text-label-sm text-[var(--text-muted)] mt-2 font-mono">Reproducción automática de Spotify</span>
+            <div class="rp-live-badge is-auto"><span class="live-dot" aria-hidden="true"></span><span>Auto Radio</span></div>
+            <span class="rp-live-sub">Reproducción automática de Spotify</span>
           `;
         } else {
           liveHeader.innerHTML = `
-            <div class="flex items-center gap-2 px-4 py-2 bg-[var(--bg-card)]/50 border border-[var(--border)] rounded">
-              <div class="w-3 h-3 bg-[var(--text-muted)] rounded-full"></div>
-              <span class="text-[var(--text-muted)] font-black uppercase text-xs tracking-widest">SÓLO GRABADO</span>
-            </div>
-            <span class="text-label-sm text-[var(--text-muted)] mt-2 font-mono">Episodios disponibles</span>
+            <div class="rp-live-badge"><span class="live-dot" aria-hidden="true" style="background:var(--text-secondary);animation:none"></span><span>Sólo grabado</span></div>
+            <span class="rp-live-sub">Episodios disponibles</span>
           `;
         }
       }
@@ -282,10 +423,10 @@ const config = {
           embed.src = config.zeno_embed_url || 'https://zeno.fm/embed/placeholder';
         }
 
-        if (playerTitle) playerTitle.innerHTML = `${config.current_show || 'Wild Gvng Radio'} <span class="text-red-500 text-sm font-mono">🔴 LIVE</span>`;
+        if (playerTitle) playerTitle.innerHTML = `${config.current_show || 'Wild Gvng Radio'} <span class="rp-mode is-live">● EN VIVO</span>`;
         if (playerDescription) playerDescription.textContent = `Transmitiendo en vivo con ${config.current_host || 'KAZTA'}`;
-        if (playerNowPlaying) playerNowPlaying.innerHTML = `<span class="marquee-content">🔴 EN VIVO • ${config.current_show || 'Wild Gvng Radio'} • </span>`;
-        if (episodesSectionTitle) episodesSectionTitle.innerHTML = `<span class="text-tenant-primary">///</span> Últimos Episodios`;
+        if (playerNowPlaying) playerNowPlaying.innerHTML = `<span class="marquee-content">● EN VIVO • ${config.current_show || 'Wild Gvng Radio'} • </span>`;
+        if (episodesSectionTitle) episodesSectionTitle.textContent = 'Últimos episodios';
       } else if (isAutoRadio) {
         // MODE 2: AUTO RADIO - Show Spotify playlist embed or first track embed
         spotifyEmbedContainer?.classList.remove('hidden');
@@ -306,37 +447,30 @@ const config = {
           spotifyEmbed.src = spotifySrc;
         }
 
-        if (playerTitle) playerTitle.innerHTML = `AUTO RADIO <span class="text-green-500 text-sm font-mono">🎵 SPOTIFY</span>`;
+        if (playerTitle) playerTitle.innerHTML = `Auto Radio <span class="rp-mode is-auto">SPOTIFY</span>`;
         if (playerDescription) playerDescription.textContent = `Reproduciendo automáticamente desde Spotify`;
-        if (playerNowPlaying) playerNowPlaying.innerHTML = `<span class="marquee-content">🎵 AUTO RADIO • Wild Gvng Playlist • </span>`;
-        if (episodesSectionTitle) episodesSectionTitle.innerHTML = `<span class="text-tenant-primary">///</span> Auto Radio Tracks`;
+        if (playerNowPlaying) playerNowPlaying.innerHTML = `<span class="marquee-content">AUTO RADIO • Wild Gvng Playlist • </span>`;
+        if (episodesSectionTitle) episodesSectionTitle.textContent = 'Auto Radio tracks';
 
         // Show auto tracks as the episodes list
         const episodesList = document.getElementById('episodes-list');
         if (episodesList && autoTracks.length > 0) {
           episodesList.innerHTML = autoTracks.map(track => `
-            <div class="group flex items-center gap-4 p-4 bg-[var(--bg-card)] border border-[var(--border-faint)] hover:border-tenant-primary/50 rounded-wild-lg transition-all cursor-pointer hover:bg-[var(--bg-card)]">
-              <div class="relative w-24 h-24 flex-shrink-0 overflow-hidden rounded-wild">
-                <img src="${track.cover_url || '/wg_logo.png'}" width="500" height="500" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all" onerror="this.src='/wg_logo.png'" />
-                <div class="absolute inset-0 flex items-center justify-center bg-[var(--bg)]/50 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[var(--text)]" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                </div>
+            <div class="rp-item">
+              <div class="rp-item-cover">
+                <img src="${track.cover_url || '/wg_logo.png'}" width="500" height="500" alt="" onerror="this.src='/wg_logo.png'" />
               </div>
-              <div class="flex-1 min-w-0">
-                <h4 class="text-lg font-black text-[var(--text)] uppercase truncate group-hover:text-tenant-primary transition-colors">${track.title || 'Auto Track'}</h4>
-                <p class="text-sm text-[var(--text-muted)] font-medium">${track.artist || 'Spotify'}</p>
+              <div class="rp-item-body">
+                <h4 class="rp-item-title">${track.title || 'Auto Track'}</h4>
+                <p class="rp-item-sub">${track.artist || 'Spotify'}</p>
               </div>
-              <a href="${track.spotify_track_url}" target="_blank" class="w-10 h-10 border border-[var(--border)] rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--border)] transition-all">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+              <a href="${track.spotify_track_url}" target="_blank" rel="noopener noreferrer" class="rp-item-action" aria-label="Abrir en Spotify">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
               </a>
             </div>
           `).join('');
         } else if (episodesList && autoTracks.length === 0) {
-          episodesList.innerHTML = `
-            <div class="text-center py-12 text-[var(--text-muted)] font-mono text-sm">
-              No hay tracks en Auto Radio. Agrega algunos desde el panel ERP.
-            </div>
-          `;
+          episodesList.innerHTML = `<div class="rp-empty-note">No hay tracks en Auto Radio. Agrega algunos desde el panel ERP.</div>`;
         }
       } else if (featured) {
         // MODE 3: EPISODE - Show HTML5 player with latest episode
@@ -348,10 +482,10 @@ const config = {
           audioPlayer.load();
         }
 
-        if (playerTitle) playerTitle.innerHTML = featured.title;
+        if (playerTitle) playerTitle.textContent = featured.title;
         if (playerDescription) playerDescription.textContent = featured.description || `Episodio de ${featured.host || 'KAZTA'}`;
         if (playerNowPlaying) playerNowPlaying.innerHTML = `<span class="marquee-content">${featured.title} • ${featured.host || 'KAZTA'} • </span>`;
-        if (episodesSectionTitle) episodesSectionTitle.innerHTML = `<span class="text-tenant-primary">///</span> Últimos Episodios`;
+        if (episodesSectionTitle) episodesSectionTitle.textContent = 'Últimos episodios';
 
         // Update play button to toggle audio player
         const playBtn = document.getElementById('player-play-btn');
@@ -371,30 +505,23 @@ const config = {
         if (episodesList) {
           const publishedEpisodes = episodes.filter(ep => ep.is_published && !ep.is_live);
           if (publishedEpisodes.length === 0) {
-            episodesList.innerHTML = `
-              <div class="text-center py-12 text-[var(--text-muted)] font-mono text-sm">
-                No hay episodios publicados todavía.
-              </div>
-            `;
+            episodesList.innerHTML = `<div class="rp-empty-note">No hay episodios publicados todavía.</div>`;
           } else {
             episodesList.innerHTML = publishedEpisodes.slice(0, 8).map(ep => `
-              <div class="group flex items-center gap-4 p-4 bg-[var(--bg-card)] border border-[var(--border-faint)] hover:border-tenant-primary/50 rounded-wild-lg transition-all cursor-pointer hover:bg-[var(--bg-card)]" data-episode-url="${ep.audio_url}" data-episode-title="${ep.title}" data-episode-host="${ep.host || 'KAZTA'}" data-episode-cover="${ep.cover_url || '/wg_logo.png'}">
-                <div class="relative w-24 h-24 flex-shrink-0 overflow-hidden rounded-wild">
-                  <img src="${ep.cover_url || '/wg_logo.png'}" width="500" height="500" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all" onerror="this.src='/wg_logo.png'" />
-                  <div class="absolute inset-0 flex items-center justify-center bg-[var(--bg)]/50 opacity-0 group-hover:opacity-100 transition-opacity" onclick="event.stopPropagation();playEpisode(this)">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[var(--text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                  </div>
+              <div class="rp-item" data-episode-url="${ep.audio_url}" data-episode-title="${ep.title}" data-episode-host="${ep.host || 'KAZTA'}" data-episode-cover="${ep.cover_url || '/wg_logo.png'}">
+                <div class="rp-item-cover" onclick="event.stopPropagation();playEpisode(this)">
+                  <img src="${ep.cover_url || '/wg_logo.png'}" width="500" height="500" alt="" onerror="this.src='/wg_logo.png'" />
                 </div>
-                <div class="flex-1 min-w-0" onclick="playEpisode(this)">
-                  <div class="flex items-center gap-2 mb-1">
-                    ${ep.duration ? `<span class="px-2 py-0.5 bg-[var(--bg-card)] rounded text-label-sm font-bold uppercase tracking-wider text-[var(--text-muted)]">${ep.duration}</span>` : ''}
-                    ${ep.category ? `<span class="px-2 py-0.5 bg-[var(--bg-card)] rounded text-label-sm font-bold uppercase tracking-wider text-[var(--text-muted)]">${ep.category}</span>` : ''}
+                <div class="rp-item-body" onclick="playEpisode(this)">
+                  <div class="rp-item-tags">
+                    ${ep.duration ? `<span class="rp-tag">${ep.duration}</span>` : ''}
+                    ${ep.category ? `<span class="rp-tag">${ep.category}</span>` : ''}
                   </div>
-                  <h4 class="text-lg font-black text-[var(--text)] uppercase truncate group-hover:text-tenant-primary transition-colors">${ep.title}</h4>
-                  <p class="text-sm text-[var(--text-muted)] font-medium">Host: ${ep.host || 'KAZTA'}</p>
+                  <h4 class="rp-item-title">${ep.title}</h4>
+                  <p class="rp-item-sub">Host: ${ep.host || 'KAZTA'}</p>
                 </div>
-                <button class="w-10 h-10 border border-[var(--border)] rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--border)] transition-all" onclick="event.stopPropagation();downloadEpisode('${ep.audio_url}', '${ep.title}')">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <button type="button" class="rp-item-action" aria-label="Descargar episodio" onclick="event.stopPropagation();downloadEpisode('${ep.audio_url}', '${ep.title}')">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 </button>
               </div>
             `).join('');
@@ -405,28 +532,25 @@ const config = {
         if (equalizerBars) equalizerBars.classList.add('opacity-20');
         if (playerTitle) playerTitle.textContent = 'Sin transmisión';
         if (playerDescription) playerDescription.textContent = 'No hay episodios disponibles todavía. Vuelve pronto.';
-        if (playerNowPlaying) playerNowPlaying.innerHTML = '<span class="marquee-content">Esperando contenido...</span>';
-        if (episodesSectionTitle) episodesSectionTitle.innerHTML = `<span class="text-tenant-primary">///</span> Últimos Episodios`;
+        if (playerNowPlaying) playerNowPlaying.innerHTML = '<span class="marquee-content">Esperando contenido…</span>';
+        if (episodesSectionTitle) episodesSectionTitle.textContent = 'Últimos episodios';
       }
 
       // Update schedule
       const scheduleList = document.getElementById('schedule-list');
       if (scheduleList) {
         if (schedule.length === 0) {
-          scheduleList.innerHTML = `<li class="text-center text-[var(--text-muted)] text-sm py-4 font-mono">Próximamente...</li>`;
+          scheduleList.innerHTML = `<li class="rp-empty-note">Próximamente…</li>`;
         } else {
           const today = new Date().getDay();
           scheduleList.innerHTML = schedule.map(s => {
             const isToday = s.day_of_week === today;
-            const borderClass = isToday ? 'border-tenant-primary' : 'border-[var(--border)]';
-            const dotClass = isToday ? 'bg-tenant-primary' : 'bg-[var(--bg-card)]';
             return `
-              <li class="relative pl-6 border-l-2 ${borderClass}">
-                <div class="absolute -left-[5px] top-0 w-2 h-2 ${dotClass} rounded-full"></div>
-                <span class="block text-xs font-mono ${isToday ? 'text-tenant-primary' : 'text-[var(--text-muted)]'} mb-1">${DAY_NAMES[s.day_of_week]} • ${s.start_time?.substring(0,5) || '--:--'} - ${s.end_time?.substring(0,5) || '--:--'}</span>
-                <span class="block text-lg font-bold ${isToday ? 'text-[var(--text)]' : 'text-[var(--text-muted)]'} uppercase leading-none">${s.show_name}</span>
-                ${s.host ? `<span class="text-xs text-[var(--text-muted)]">${s.host}</span>` : ''}
-                ${s.description ? `<span class="text-xs text-[var(--text-muted)] block">${s.description}</span>` : ''}
+              <li class="${isToday ? 'is-today' : ''}">
+                <span class="rp-sched-day">${DAY_NAMES[s.day_of_week]} • ${s.start_time?.substring(0,5) || '--:--'} – ${s.end_time?.substring(0,5) || '--:--'}</span>
+                <span class="rp-sched-show">${s.show_name}</span>
+                ${s.host ? `<span class="rp-sched-sub">${s.host}</span>` : ''}
+                ${s.description ? `<span class="rp-sched-sub">${s.description}</span>` : ''}
               </li>
             `;
           }).join('');

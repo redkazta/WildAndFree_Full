@@ -12,5 +12,40 @@ const config = {
 ---
 
 <Layout config={config}>
-	<YouTubeSection />
+  <script is:inline>
+    document.body.classList.add('wg-clean-xmas');
+    document.addEventListener('astro:before-swap', () => document.body.classList.remove('wg-clean-xmas'), { once: true });
+  </script>
+  <div class="wtv-page">
+    <YouTubeSection />
+  </div>
 </Layout>
+
+<style is:global>
+  /* Wild TV: la sección de YouTube queda contenida y con fondo sólido */
+  .wtv-page {
+    --wtv-line: color-mix(in srgb, var(--text) 24%, transparent);
+    --wtv-line-strong: color-mix(in srgb, var(--text) 42%, transparent);
+    --wtv-red: var(--xmas-red, #dc2626);
+    --wtv-green: var(--xmas-green, #16a34a);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+  }
+  body.wg-clean-xmas .xmas-screen-frame { display: none !important; }
+  body.wg-clean-xmas .xmas-floating-ornaments,
+  body.wg-clean-xmas .xmas-ornament { display: none !important; }
+  body.wg-clean-xmas .xmas-container::before,
+  body.wg-clean-xmas .xmas-card::before { display: none !important; }
+  body.wg-clean-xmas .xmas-container,
+  body.wg-clean-xmas .xmas-card {
+    border-color: var(--wtv-line, rgba(255,255,255,.24)) !important;
+    box-shadow: none !important;
+    background: var(--bg-card) !important;
+  }
+  .wtv-page .ytv-section {
+    background: var(--bg);
+    border-top: 0;
+    padding-bottom: 72px;
+  }
+</style>
