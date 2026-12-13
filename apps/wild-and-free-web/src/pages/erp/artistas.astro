@@ -1,0 +1,545 @@
+---
+import ErpLayout from '../../layouts/ErpLayout.astro';
+---
+
+<ErpLayout title="Artistas" activeModule="artistas">
+  <div class="erp-grid" style="margin-bottom:24px;">
+    <div class="erp-card">
+      <div class="erp-card-title">Artistas en roster</div>
+      <div class="erp-stat" id="statArtists">-</div>
+    </div>
+    <div class="erp-card">
+      <div class="erp-card-title">Tracks publicados</div>
+      <div class="erp-stat" id="statTracks">-</div>
+    </div>
+    <div class="erp-card">
+      <div class="erp-card-title">Perfiles totales</div>
+      <div class="erp-stat" id="statProfiles">-</div>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <input id="searchInput" type="text" placeholder="Buscar artista…" class="field-input" style="width:260px;" />
+      <select id="viewFilter" class="field-input" style="width:180px;">
+        <option value="artists">Solo artistas</option>
+        <option value="all">Todos los perfiles</option>
+        <option value="without">Sin rol artista</option>
+      </select>
+    </div>
+    <a href="/erp/usuarios" class="erp-btn erp-btn--ghost">👥 Gestionar usuarios y roles</a>
+  </div>
+
+  <div class="erp-card" style="overflow-x:auto;">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Artista</th>
+          <th>Usuario</th>
+          <th>Géneros</th>
+          <th>Tracks</th>
+          <th>Verificado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="artistsBody">
+        <tr><td colspan="6" class="erp-loading">Cargando artistas…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="artistModal" class="erp-modal">
+    <div class="erp-card erp-modal-card">
+      <button class="erp-modal-close" id="artistCloseBtn" aria-label="Cerrar">✕</button>
+      <h3 style="font-size:16px;font-weight:800;margin-bottom:4px;color:var(--primary);">Editar artista</h3>
+      <p id="artistModalUser" style="font-size:12px;color:var(--text-muted);margin-bottom:18px;"></p>
+
+      <div class="erp-form-grid">
+        <div>
+          <label class="field-label" for="arStageName">Nombre artístico</label>
+          <input id="arStageName" class="field-input" placeholder="Stage name" />
+        </div>
+        <div>
+          <label class="field-label" for="arUsername">Username</label>
+          <input id="arUsername" class="field-input" />
+        </div>
+        <div>
+          <label class="field-label" for="arNombre">Nombre</label>
+          <input id="arNombre" class="field-input" />
+        </div>
+        <div>
+          <label class="field-label" for="arUbicacion">Origen / ubicación</label>
+          <input id="arUbicacion" class="field-input" placeholder="Torreón, Coahuila" />
+        </div>
+        <div class="field-wide">
+          <label class="field-label" for="arBio">Bio</label>
+          <textarea id="arBio" rows="3" class="field-input"></textarea>
+        </div>
+        <div>
+          <label class="field-label" for="arAvatar">Avatar URL</label>
+          <input id="arAvatar" class="field-input" placeholder="https://…" />
+        </div>
+        <div>
+          <label class="field-label">Subir avatar</label>
+          <input id="arAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="field-input" />
+        </div>
+        <div>
+          <label class="field-label" for="arBanner">Banner URL</label>
+          <input id="arBanner" class="field-input" placeholder="https://…" />
+        </div>
+        <div>
+          <label class="field-label">Subir banner</label>
+          <input id="arBannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="field-input" />
+        </div>
+        <div class="field-wide">
+          <label class="field-label" for="arGenres">Géneros (separados por comas)</label>
+          <input id="arGenres" class="field-input" placeholder="Trap, Drill, Freestyle" />
+        </div>
+        <div class="field-wide">
+          <label class="field-label" for="arSocial">Redes sociales (una por línea: Nombre | URL)</label>
+          <textarea id="arSocial" rows="3" class="field-input" placeholder="Instagram | https://instagram.com/…"></textarea>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);">
+          <input id="arIsArtist" type="checkbox" style="accent-color:var(--primary);width:16px;height:16px;" /> Tiene rol Artista (visible en /artistas)
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);">
+          <input id="arVerified" type="checkbox" style="accent-color:var(--primary);width:16px;height:16px;" /> Artista verificado
+        </label>
+      </div>
+
+      <h4 style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin:22px 0 10px;">Tracks del artista</h4>
+      <div id="artistTracks" style="display:flex;flex-direction:column;gap:8px;">
+        <p style="font-size:12px;color:var(--text-muted);">Selecciona un artista para ver sus tracks.</p>
+      </div>
+
+      <div class="erp-form-grid" style="margin-top:16px;">
+        <div>
+          <label class="field-label" for="newTrackTitle">Nuevo track (título)</label>
+          <input id="newTrackTitle" class="field-input" placeholder="Título del track" />
+        </div>
+        <div>
+          <label class="field-label" for="newTrackAlbum">Álbum</label>
+          <input id="newTrackAlbum" class="field-input" placeholder="Álbum (opcional)" />
+        </div>
+        <div>
+          <label class="field-label" for="newTrackDuration">Duración</label>
+          <input id="newTrackDuration" class="field-input" placeholder="3:24" />
+        </div>
+        <div>
+          <label class="field-label" for="newTrackGenre">Género</label>
+          <input id="newTrackGenre" class="field-input" placeholder="Trap" />
+        </div>
+        <div>
+          <label class="field-label" for="newTrackAudio">Audio URL</label>
+          <input id="newTrackAudio" class="field-input" placeholder="https://…" />
+        </div>
+        <div>
+          <label class="field-label" for="newTrackSpotify">Spotify URL</label>
+          <input id="newTrackSpotify" class="field-input" placeholder="https://open.spotify.com/track/…" />
+        </div>
+        <div>
+          <label class="field-label" for="newTrackCover">Portada URL</label>
+          <input id="newTrackCover" class="field-input" placeholder="https://…" />
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);align-self:end;">
+          <input id="newTrackPublished" type="checkbox" checked style="accent-color:var(--primary);width:16px;height:16px;" /> Publicado
+        </label>
+      </div>
+      <div style="margin-top:10px;">
+        <button class="erp-btn erp-btn--ghost" id="addTrackBtn">＋ Agregar track</button>
+      </div>
+
+      <p id="artistMsg" style="font-size:12px;color:var(--text-muted);margin-top:14px;"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+        <button class="erp-btn erp-btn--ghost" id="artistCancelBtn">Cancelar</button>
+        <button class="erp-btn erp-btn--primary" id="artistSaveBtn">Guardar artista</button>
+      </div>
+    </div>
+  </div>
+</ErpLayout>
+
+<style>
+  .erp-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 100; place-items: center; padding: 16px; }
+  .erp-modal.active { display: grid; }
+  .erp-modal-card { width: 100%; max-width: 760px; max-height: 88vh; overflow-y: auto; position: relative; }
+  .erp-modal-close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); cursor: pointer; font-size: 16px; }
+  .erp-form-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .field-wide { grid-column: 1 / -1; }
+  .field-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-bottom: 6px; }
+  .field-input { width: 100%; background: var(--bg-card); border: 1px solid var(--border-muted); border-radius: 8px; padding: 10px 14px; color: var(--text); font-size: 14px; outline: none; font-family: inherit; }
+  .field-input:focus { border-color: var(--primary); }
+  .artist-thumb { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: var(--bg-card); border: 1px solid var(--border-muted); display: block; }
+  .artist-initials { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border-muted); background: var(--bg-card); color: var(--text); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; }
+  .genre-pill { display: inline-block; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border-muted); background: var(--bg-card); color: var(--text-secondary); margin: 1px 2px 1px 0; }
+  .track-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-faint); background: var(--bg-card); }
+  @media (min-width: 700px) { .erp-form-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+  import { waitForPermissions } from '../../lib/erp-permissions';
+  import { normalizeRoleKey } from '../../lib/roles';
+
+  const { perms, role } = await waitForPermissions();
+  const canManage = role === 'admin' && perms.includes('*');
+
+  if (!canManage) {
+    document.querySelector('.erp-content')!.innerHTML = '<div class="erp-card" style="text-align:center;padding:60px;"><p style="color:var(--border-soft);">Solo un administrador puede gestionar artistas.</p></div>';
+    throw new Error('Permission denied');
+  }
+
+  const $ = (id: string) => document.getElementById(id) as HTMLElement | null;
+  const input = (id: string) => document.getElementById(id) as HTMLInputElement | null;
+  const textarea = (id: string) => document.getElementById(id) as HTMLTextAreaElement | null;
+  const select = (id: string) => document.getElementById(id) as HTMLSelectElement | null;
+
+  let allProfiles: any[] = [];
+  let allRoles: any[] = [];
+  let artistRoleId: number | null = null;
+  let userRolesMap: Record<string, number[]> = {};
+  let tracksByArtist: Record<string, any[]> = {};
+  let currentArtistId: string | null = null;
+
+  function esc(value: unknown): string {
+    return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function initials(name: string): string {
+    return (name || '?').trim().slice(0, 2).toUpperCase() || '?';
+  }
+
+  function displayName(profile: any): string {
+    return profile.stage_name || profile.nombre || profile.username || 'Artista';
+  }
+
+  function hasArtistRole(userId: string): boolean {
+    return (userRolesMap[userId] || []).includes(artistRoleId as number);
+  }
+
+  function parseSocialLinks(raw: unknown): Record<string, string> {
+    if (!raw) return {};
+    if (typeof raw === 'string') {
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+    return typeof raw === 'object' ? (raw as Record<string, string>) : {};
+  }
+
+  function socialText(profile: any): string {
+    const links = parseSocialLinks(profile.social_links);
+    return Object.entries(links).map(([name, url]) => `${name} | ${url}`).join('\n');
+  }
+
+  function parseSocialText(text: string): Record<string, string> {
+    const out: Record<string, string> = {};
+    text.split('\n').forEach((line) => {
+      const parts = line.split('|').map((part) => part.trim());
+      if (parts.length >= 2 && parts[0] && parts[1]) out[parts[0]] = parts[1];
+    });
+    return out;
+  }
+
+  function openModal(id: string) { document.getElementById(id)?.classList.add('active'); }
+  function closeModal(id: string) { document.getElementById(id)?.classList.remove('active'); }
+  function setMsg(message: string) { const el = $('artistMsg'); if (el) el.textContent = message; }
+
+  async function uploadImage(file: File): Promise<string> {
+    const formData = new FormData();
+    formData.append('image', file);
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch('/api/upload-image', {
+      method: 'POST',
+      headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : undefined,
+      body: formData,
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || !payload?.url) throw new Error(payload?.error || 'No se pudo subir la imagen');
+    return payload.url as string;
+  }
+
+  async function loadData(): Promise<void> {
+    const [{ data: roles }, { data: userRoles }, { data: profiles }, { data: tracks }] = await Promise.all([
+      supabase.from('roles').select('id, name, internal_name').order('name'),
+      supabase.from('user_roles').select('user_id, role_id'),
+      supabase.from('profiles').select('*').not('username', 'is', null).order('created_at', { ascending: false }),
+      supabase.from('artist_tracks').select('*').order('track_number', { ascending: true }),
+    ]);
+
+    allRoles = roles || [];
+    const artistRole = allRoles.find((r: any) => normalizeRoleKey(r.name) === 'artist' || normalizeRoleKey(r.internal_name) === 'artist');
+    artistRoleId = artistRole ? Number(artistRole.id) : null;
+
+    userRolesMap = {};
+    (userRoles || []).forEach((row: any) => {
+      if (!userRolesMap[row.user_id]) userRolesMap[row.user_id] = [];
+      userRolesMap[row.user_id].push(Number(row.role_id));
+    });
+
+    allProfiles = profiles || [];
+    tracksByArtist = {};
+    (tracks || []).forEach((track: any) => {
+      if (!tracksByArtist[track.artist_id]) tracksByArtist[track.artist_id] = [];
+      tracksByArtist[track.artist_id].push(track);
+    });
+
+    renderArtists();
+  }
+
+  function filteredProfiles(): any[] {
+    const view = select('viewFilter')?.value || 'artists';
+    const query = (input('searchInput')?.value || '').trim().toLowerCase();
+
+    let rows = allProfiles;
+    if (view === 'artists') rows = rows.filter((p) => hasArtistRole(p.id));
+    if (view === 'without') rows = rows.filter((p) => !hasArtistRole(p.id));
+    if (query) {
+      rows = rows.filter((p) => `${displayName(p)} ${p.username || ''} ${p.nombre || ''} ${(p.genres || []).join(' ')}`.toLowerCase().includes(query));
+    }
+    return rows;
+  }
+
+  function renderArtists(): void {
+    const tbody = $('artistsBody')!;
+    const rows = filteredProfiles();
+
+    $('statArtists')!.textContent = String(allProfiles.filter((p) => hasArtistRole(p.id)).length);
+    $('statProfiles')!.textContent = String(allProfiles.length);
+    $('statTracks')!.textContent = String(Object.values(tracksByArtist).flat().filter((t: any) => t.is_published).length);
+
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--border-soft);padding:40px;">Sin artistas con este filtro</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map((profile) => {
+      const name = displayName(profile);
+      const avatar = profile.avatar_url
+        ? `<img class="artist-thumb" src="${esc(profile.avatar_url)}" alt="" loading="lazy" onerror="this.style.display='none'" />`
+        : `<span class="artist-initials">${esc(initials(name))}</span>`;
+      const genres = (profile.genres || []).map((genre: string) => `<span class="genre-pill">${esc(genre)}</span>`).join('');
+      const tracksCount = (tracksByArtist[profile.id] || []).filter((t: any) => t.is_published).length;
+      const verified = profile.is_verified_artist
+        ? '<span class="erp-status erp-status--approved">Verificado</span>'
+        : '<span style="color:var(--border-soft);font-size:11px;">No</span>';
+      const artistBadge = hasArtistRole(profile.id)
+        ? ' <span class="erp-status erp-status--shipped">Roster</span>'
+        : '';
+      return `
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+              ${avatar}
+              <span style="min-width:0;">
+                <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;">${esc(name)}</strong>
+                <span style="font-size:11px;color:var(--text-muted);">${esc(profile.ubicacion || '—')}</span>
+              </span>
+            </div>
+          </td>
+          <td>@${esc(profile.username || '—')}${artistBadge}</td>
+          <td style="max-width:180px;">${genres || '<span style="color:var(--border-soft);font-size:11px;">—</span>'}</td>
+          <td>${tracksCount}</td>
+          <td>${verified}</td>
+          <td>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="erp-btn erp-btn--ghost" style="padding:7px 10px;font-size:11px;" data-edit="${profile.id}">✏️ Editar</button>
+              <a class="erp-btn erp-btn--ghost" style="padding:7px 10px;font-size:11px;text-decoration:none;" href="/artista/${esc(profile.username || '')}" target="_blank" rel="noopener noreferrer">Ver perfil</a>
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('[data-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => openEditModal((btn as HTMLElement).dataset.edit as string));
+    });
+  }
+
+  function renderArtistTracks(userId: string): void {
+    const box = $('artistTracks');
+    if (!box) return;
+    const tracks = tracksByArtist[userId] || [];
+    if (!tracks.length) {
+      box.innerHTML = '<p style="font-size:12px;color:var(--text-muted);">Este artista aún no tiene tracks.</p>';
+      return;
+    }
+    box.innerHTML = tracks.map((track) => `
+      <div class="track-row">
+        <span style="min-width:0;">
+          <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(track.title)}</strong>
+          <span style="font-size:11px;color:var(--text-muted);">${esc(track.album || '—')} · ${esc(track.duration || '—')} · ${track.is_published ? 'Publicado' : 'Borrador'}</span>
+        </span>
+        <button class="erp-btn erp-btn--danger" style="padding:7px 10px;font-size:11px;flex:none;" data-delete-track="${track.id}">Eliminar</button>
+      </div>`).join('');
+
+    box.querySelectorAll('[data-delete-track]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const trackId = (btn as HTMLElement).dataset.deleteTrack as string;
+        if (!confirm('¿Eliminar este track?')) return;
+        const { error } = await supabase.from('artist_tracks').delete().eq('id', trackId);
+        if (error) { alert(`No se pudo eliminar: ${error.message}`); return; }
+        await loadData();
+        if (currentArtistId) renderArtistTracks(currentArtistId);
+      });
+    });
+  }
+
+  function openEditModal(userId: string): void {
+    const profile = allProfiles.find((p) => p.id === userId);
+    if (!profile) return;
+    currentArtistId = userId;
+    $('artistModalUser')!.textContent = `@${profile.username || ''} · ${displayName(profile)}`;
+
+    const setInput = (id: string, value: unknown) => {
+      const el = input(id);
+      if (el) el.value = value == null ? '' : String(value);
+    };
+    setInput('arStageName', profile.stage_name || '');
+    setInput('arUsername', profile.username || '');
+    setInput('arNombre', profile.nombre || '');
+    setInput('arUbicacion', profile.ubicacion || '');
+    setInput('arAvatar', profile.avatar_url || '');
+    setInput('arBanner', profile.banner_url || profile.cover_url || '');
+    setInput('arGenres', (profile.genres || []).join(', '));
+    if (textarea('arBio')) textarea('arBio')!.value = profile.bio || '';
+    if (textarea('arSocial')) textarea('arSocial')!.value = socialText(profile);
+
+    const isArtist = input('arIsArtist');
+    if (isArtist) isArtist.checked = hasArtistRole(userId);
+    const verified = input('arVerified');
+    if (verified) verified.checked = !!profile.is_verified_artist;
+
+    const avatarFile = input('arAvatarFile');
+    if (avatarFile) avatarFile.value = '';
+    const bannerFile = input('arBannerFile');
+    if (bannerFile) bannerFile.value = '';
+    for (const id of ['newTrackTitle', 'newTrackAlbum', 'newTrackDuration', 'newTrackGenre', 'newTrackAudio', 'newTrackSpotify', 'newTrackCover']) {
+      const el = input(id);
+      if (el) el.value = '';
+    }
+    const pub = input('newTrackPublished');
+    if (pub) pub.checked = true;
+    setMsg('');
+    renderArtistTracks(userId);
+    openModal('artistModal');
+  }
+
+  async function saveArtist(): Promise<void> {
+    if (!currentArtistId) return;
+    const btn = $('artistSaveBtn') as HTMLButtonElement | null;
+    if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+    setMsg('');
+    try {
+      let avatarUrl = input('arAvatar')?.value.trim() || '';
+      const avatarFile = input('arAvatarFile')?.files?.[0];
+      if (avatarFile) avatarUrl = await uploadImage(avatarFile);
+
+      let bannerUrl = input('arBanner')?.value.trim() || '';
+      const bannerFile = input('arBannerFile')?.files?.[0];
+      if (bannerFile) bannerUrl = await uploadImage(bannerFile);
+
+      const isArtist = !!input('arIsArtist')?.checked;
+      const genres = (input('arGenres')?.value || '').split(',').map((g) => g.trim()).filter(Boolean);
+      const updates: Record<string, unknown> = {
+        stage_name: input('arStageName')?.value.trim() || null,
+        username: input('arUsername')?.value.trim() || null,
+        nombre: input('arNombre')?.value.trim() || null,
+        ubicacion: input('arUbicacion')?.value.trim() || null,
+        bio: textarea('arBio')?.value.trim() || null,
+        avatar_url: avatarUrl || null,
+        genres,
+        social_links: parseSocialText(textarea('arSocial')?.value || ''),
+        is_verified_artist: !!input('arVerified')?.checked,
+        updated_at: new Date().toISOString(),
+      };
+
+      const { error } = await supabase.from('profiles').update(updates).eq('id', currentArtistId);
+      if (error) throw error;
+
+      // Banner: algunas bases no tienen banner_url/cover_url; si falla, se reintenta sin tocar el resto.
+      if (bannerUrl) {
+        const bannerUpdate = await supabase.from('profiles').update({ banner_url: bannerUrl }).eq('id', currentArtistId);
+        if (bannerUpdate.error) {
+          const coverUpdate = await supabase.from('profiles').update({ cover_url: bannerUrl }).eq('id', currentArtistId);
+          if (coverUpdate.error) {
+            setMsg('Perfil guardado, pero la columna de banner no existe en esta base todavía.');
+          }
+        }
+      } else {
+        const bannerClear = await supabase.from('profiles').update({ banner_url: null }).eq('id', currentArtistId);
+        if (bannerClear.error) {
+          await supabase.from('profiles').update({ cover_url: null }).eq('id', currentArtistId);
+        }
+      }
+
+      if (artistRoleId) {
+        if (isArtist) {
+          const { error: roleError } = await supabase
+            .from('user_roles')
+            .upsert({ user_id: currentArtistId, role_id: artistRoleId }, { onConflict: 'user_id,role_id' });
+          if (roleError) throw roleError;
+          await supabase.from('profiles').update({ role: 'artist' }).eq('id', currentArtistId);
+        } else {
+          const { error: roleError } = await supabase
+            .from('user_roles')
+            .delete()
+            .eq('user_id', currentArtistId)
+            .eq('role_id', artistRoleId);
+          if (roleError) throw roleError;
+        }
+      }
+
+      closeModal('artistModal');
+      await loadData();
+    } catch (err: any) {
+      setMsg(err?.message || 'No se pudo guardar el artista.');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Guardar artista'; }
+    }
+  }
+
+  async function addTrack(): Promise<void> {
+    if (!currentArtistId) { setMsg('Primero guarda o selecciona un artista.'); return; }
+    const title = input('newTrackTitle')?.value.trim() || '';
+    if (!title) { setMsg('El título del track es obligatorio.'); return; }
+
+    const tracks = tracksByArtist[currentArtistId] || [];
+    const nextNumber = tracks.reduce((max, track) => Math.max(max, Number(track.track_number) || 0), 0) + 1;
+    const payload = {
+      artist_id: currentArtistId,
+      title,
+      album: input('newTrackAlbum')?.value.trim() || null,
+      duration: input('newTrackDuration')?.value.trim() || null,
+      genre: input('newTrackGenre')?.value.trim() || null,
+      audio_url: input('newTrackAudio')?.value.trim() || null,
+      spotify_url: input('newTrackSpotify')?.value.trim() || null,
+      cover_url: input('newTrackCover')?.value.trim() || null,
+      track_number: nextNumber,
+      is_published: !!input('newTrackPublished')?.checked,
+      play_count: 0,
+    };
+
+    const { error } = await supabase.from('artist_tracks').insert(payload);
+    if (error) { setMsg(error.message); return; }
+    setMsg('Track agregado ✓');
+    await loadData();
+    if (currentArtistId) renderArtistTracks(currentArtistId);
+  }
+
+  $('artistCloseBtn')?.addEventListener('click', () => closeModal('artistModal'));
+  $('artistCancelBtn')?.addEventListener('click', () => closeModal('artistModal'));
+  $('artistSaveBtn')?.addEventListener('click', saveArtist);
+  $('addTrackBtn')?.addEventListener('click', addTrack);
+  $('searchInput')?.addEventListener('input', renderArtists);
+  $('viewFilter')?.addEventListener('change', renderArtists);
+  $('artistModal')?.addEventListener('click', (e: any) => {
+    if (e.target.id === 'artistModal') closeModal('artistModal');
+  });
+  document.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape') closeModal('artistModal');
+  });
+
+  await loadData();
+</script>

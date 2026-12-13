@@ -1,0 +1,546 @@
+---
+import ErpLayout from '../../layouts/ErpLayout.astro';
+---
+
+<ErpLayout title="Ascensión" activeModule="ascension">
+  <div class="erp-grid" style="margin-bottom:24px;">
+    <div class="erp-card">
+      <div class="erp-card-title">Participantes</div>
+      <div class="erp-stat" id="statTotal">-</div>
+    </div>
+    <div class="erp-card">
+      <div class="erp-card-title">Activos</div>
+      <div class="erp-stat" id="statActive">-</div>
+    </div>
+    <div class="erp-card">
+      <div class="erp-card-title">Temporada</div>
+      <div class="erp-stat" id="statSeason" style="font-size:22px;padding-top:6px;">—</div>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="erp-btn erp-btn--ghost filter-btn active" data-filter="all">Todos</button>
+      <button class="erp-btn erp-btn--ghost filter-btn" data-filter="active">Activos</button>
+      <button class="erp-btn erp-btn--ghost filter-btn" data-filter="inactive">Inactivos</button>
+      <input id="seasonFilter" class="field-input" style="width:150px;" placeholder="Temporada (2026)" />
+    </div>
+    <button class="erp-btn erp-btn--primary" id="newParticipantBtn">＋ Nuevo participante</button>
+  </div>
+
+  <div class="erp-card" style="overflow-x:auto;margin-bottom:24px;">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Foto</th>
+          <th>Seed / Participante</th>
+          <th>Clasificado en</th>
+          <th>Fecha</th>
+          <th>Activo</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="participantsBody">
+        <tr><td colspan="6" class="erp-loading">Cargando participantes…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <section class="erp-card">
+    <h3 style="margin-bottom:16px;color:var(--primary);">Textos y cuenta regresiva</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:18px;">La fecha controla el countdown real de <a href="/ascension" style="color:var(--primary);">/ascension</a>. Sin fecha o sin destino de boletos, el bloque se oculta.</p>
+    <div class="erp-form-grid">
+      <div>
+        <label class="field-label" for="setKicker">Etiqueta superior</label>
+        <input id="setKicker" class="field-input" placeholder="Torneo de campeones" />
+      </div>
+      <div>
+        <label class="field-label" for="setTitle">Título</label>
+        <input id="setTitle" class="field-input" placeholder="Ascensión Final" />
+      </div>
+      <div class="field-wide">
+        <label class="field-label" for="setSubtitle">Subtítulo</label>
+        <textarea id="setSubtitle" rows="2" class="field-input"></textarea>
+      </div>
+      <div>
+        <label class="field-label" for="setStartsAt">Fecha y hora del evento</label>
+        <input id="setStartsAt" type="datetime-local" class="field-input" />
+      </div>
+      <div>
+        <label class="field-label" for="setEvent">Evento vinculado (opcional)</label>
+        <select id="setEvent" class="field-input">
+          <option value="">Sin vincular</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label" for="setTicketLabel">Texto del botón de boletos</label>
+        <input id="setTicketLabel" class="field-input" placeholder="Comprar entradas" />
+      </div>
+      <div>
+        <label class="field-label" for="setTicketUrl">URL de boletos (alternativa)</label>
+        <input id="setTicketUrl" class="field-input" placeholder="https://…" />
+      </div>
+      <div>
+        <label class="field-label" for="setEmptyTitle">Título cuando está vacío</label>
+        <input id="setEmptyTitle" class="field-input" placeholder="Aún no hay clasificados" />
+      </div>
+      <div class="field-wide">
+        <label class="field-label" for="setEmptyText">Texto cuando está vacío</label>
+        <textarea id="setEmptyText" rows="2" class="field-input"></textarea>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
+      <span id="settingsMsg" style="font-size:12px;color:var(--text-muted);align-self:center;margin-right:auto;"></span>
+      <button class="erp-btn erp-btn--primary" id="saveSettingsBtn">Guardar textos</button>
+    </div>
+  </section>
+
+  <div id="participantModal" class="erp-modal">
+    <div class="erp-card erp-modal-card">
+      <button class="erp-modal-close" id="participantCloseBtn" aria-label="Cerrar">✕</button>
+      <h3 id="participantModalTitle" style="font-size:16px;font-weight:800;margin-bottom:16px;color:var(--primary);">Nuevo participante</h3>
+      <div class="erp-form-grid">
+        <div class="field-wide">
+          <label class="field-label" for="paName">Nombre *</label>
+          <input id="paName" class="field-input" placeholder="Nombre del participante" />
+        </div>
+        <div>
+          <label class="field-label" for="paSeason">Temporada</label>
+          <input id="paSeason" class="field-input" placeholder="2026" />
+        </div>
+        <div>
+          <label class="field-label" for="paOrder">Seed / orden *</label>
+          <input id="paOrder" type="number" min="1" step="1" class="field-input" placeholder="1" />
+        </div>
+        <div>
+          <label class="field-label" for="paQualifier">Clasificado en</label>
+          <input id="paQualifier" class="field-input" placeholder="Liga, evento o fase" />
+        </div>
+        <div>
+          <label class="field-label" for="paQualifiedOn">Fecha de clasificación</label>
+          <input id="paQualifiedOn" type="date" class="field-input" />
+        </div>
+        <div>
+          <label class="field-label" for="paFreestyler">Freestyler vinculado (opcional)</label>
+          <select id="paFreestyler" class="field-input">
+            <option value="">Sin vincular</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="paEvent">Evento vinculado (opcional)</label>
+          <select id="paEvent" class="field-input">
+            <option value="">Sin vincular</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="paSlug">Slug (opcional)</label>
+          <input id="paSlug" class="field-input" placeholder="auto desde el nombre" />
+        </div>
+        <div>
+          <label class="field-label" for="paImageUrl">Imagen (URL)</label>
+          <input id="paImageUrl" class="field-input" placeholder="https://…" />
+        </div>
+        <div>
+          <label class="field-label">Subir imagen</label>
+          <input id="paImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="field-input" />
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);align-self:end;">
+          <input id="paActive" type="checkbox" checked style="accent-color:var(--primary);width:16px;height:16px;" /> Activo (visible en la página)
+        </label>
+      </div>
+      <p id="participantMsg" style="font-size:12px;color:var(--text-muted);margin-top:12px;"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+        <button class="erp-btn erp-btn--ghost" id="participantCancelBtn">Cancelar</button>
+        <button class="erp-btn erp-btn--primary" id="participantSaveBtn">Crear participante</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deleteModal" class="erp-modal">
+    <div class="erp-card erp-modal-card" style="max-width:420px;text-align:center;">
+      <h3 style="font-size:16px;font-weight:800;margin-bottom:8px;color:#ff4444;">Eliminar participante</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;">Esta acción no se puede deshacer.</p>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="erp-btn erp-btn--ghost" id="deleteCancelBtn">Cancelar</button>
+        <button class="erp-btn erp-btn--danger" id="deleteConfirmBtn">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</ErpLayout>
+
+<style>
+  .erp-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 100; place-items: center; padding: 16px; }
+  .erp-modal.active { display: grid; }
+  .erp-modal-card { width: 100%; max-width: 680px; max-height: 88vh; overflow-y: auto; position: relative; }
+  .erp-modal-close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); cursor: pointer; font-size: 16px; }
+  .erp-form-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .field-wide { grid-column: 1 / -1; }
+  .field-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-bottom: 6px; }
+  .field-input { width: 100%; background: var(--bg-card); border: 1px solid var(--border-muted); border-radius: 8px; padding: 10px 14px; color: var(--text); font-size: 14px; outline: none; font-family: inherit; }
+  .field-input:focus { border-color: var(--primary); }
+  .filter-btn.active { background: rgba(201,131,0,.15); color: var(--primary); border-color: rgba(201,131,0,.3); }
+  .pa-thumb { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: var(--bg-card); border: 1px solid var(--border-muted); display: block; }
+  .pa-initials { width: 52px; height: 52px; border-radius: 12px; border: 1px solid var(--border-muted); background: var(--bg-card); color: var(--text); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; }
+  .toggle-switch { position: relative; display: inline-block; width: 40px; height: 22px; cursor: pointer; }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider { position: absolute; inset: 0; background: var(--border-muted); border-radius: 20px; transition: background .2s; }
+  .toggle-slider::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: var(--text-muted); border-radius: 50%; transition: all .2s; }
+  .toggle-switch input:checked + .toggle-slider { background: rgba(0,255,136,.25); }
+  .toggle-switch input:checked + .toggle-slider::before { transform: translateX(18px); background: #00ff88; }
+  @media (min-width: 700px) { .erp-form-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+  import { waitForPermissions } from '../../lib/erp-permissions';
+
+  const { perms, role } = await waitForPermissions();
+  const canManage = role === 'admin' && perms.includes('*');
+
+  if (!canManage) {
+    document.querySelector('.erp-content')!.innerHTML = '<div class="erp-card" style="text-align:center;padding:60px;"><p style="color:var(--border-soft);">Solo un administrador puede gestionar Ascensión.</p></div>';
+    throw new Error('Permission denied');
+  }
+
+  const $ = (id: string) => document.getElementById(id) as HTMLElement | null;
+  const input = (id: string) => document.getElementById(id) as HTMLInputElement | null;
+  const textarea = (id: string) => document.getElementById(id) as HTMLTextAreaElement | null;
+  const select = (id: string) => document.getElementById(id) as HTMLSelectElement | null;
+
+  let allParticipants: any[] = [];
+  let allFreestylers: any[] = [];
+  let allEvents: any[] = [];
+  let currentFilter = 'all';
+  let editingId: string | null = null;
+  let deletingId: string | null = null;
+
+  function esc(value: unknown): string {
+    return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function initials(name: string): string {
+    return (name || '?').trim().slice(0, 2).toUpperCase() || '?';
+  }
+
+  function slugify(value: string): string {
+    return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+
+  function formatDate(iso: string | null): string {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function toLocalDatetime(iso: string | null): string {
+    if (!iso) return '';
+    const d = new Date(iso);
+    const offset = d.getTimezoneOffset();
+    return new Date(d.getTime() - offset * 60000).toISOString().slice(0, 16);
+  }
+
+  function openModal(id: string) { document.getElementById(id)?.classList.add('active'); }
+  function closeModal(id: string) { document.getElementById(id)?.classList.remove('active'); }
+  function setMsg(id: string, message: string) { const el = $(id); if (el) el.textContent = message; }
+
+  async function uploadImage(file: File): Promise<string> {
+    const formData = new FormData();
+    formData.append('image', file);
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch('/api/upload-image', {
+      method: 'POST',
+      headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : undefined,
+      body: formData,
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || !payload?.url) throw new Error(payload?.error || 'No se pudo subir la imagen');
+    return payload.url as string;
+  }
+
+  function fillSelect(el: HTMLSelectElement | null, rows: any[], label: (row: any) => string): void {
+    if (!el) return;
+    const current = el.value;
+    el.innerHTML = '<option value="">Sin vincular</option>' + rows.map((row) => `<option value="${row.id}">${esc(label(row))}</option>`).join('');
+    if (rows.some((row) => row.id === current)) el.value = current;
+  }
+
+  async function loadRelations(): Promise<void> {
+    const [{ data: freestylers }, { data: events }] = await Promise.all([
+      supabase.from('freestylers').select('id, name, avatar_url, is_active').order('name'),
+      supabase.from('events').select('id, name, slug, event_date, is_active').order('event_date', { ascending: false }),
+    ]);
+    allFreestylers = freestylers || [];
+    allEvents = events || [];
+    fillSelect(select('paFreestyler'), allFreestylers, (f) => f.name);
+    fillSelect(select('paEvent'), allEvents, (e) => `${e.name} · ${formatDate(e.event_date)}`);
+    fillSelect(select('setEvent'), allEvents, (e) => `${e.name} · ${formatDate(e.event_date)}`);
+  }
+
+  async function loadParticipants(): Promise<void> {
+    const season = input('seasonFilter')?.value.trim() || '';
+    let query = supabase
+      .from('ascension_participants')
+      .select('*, freestyler:freestyler_id(name, avatar_url), event:event_id(name, slug)')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+    if (season) query = query.eq('season', season);
+
+    const { data, error } = await query;
+    if (error) {
+      $('participantsBody')!.innerHTML = `<tr><td colspan="6" class="erp-loading">No se pudo cargar el roster: ${esc(error.message)}</td></tr>`;
+      return;
+    }
+    allParticipants = data || [];
+    renderParticipants();
+  }
+
+  function renderParticipants(): void {
+    const tbody = $('participantsBody')!;
+    let filtered = allParticipants;
+    if (currentFilter === 'active') filtered = allParticipants.filter((p) => p.is_active);
+    if (currentFilter === 'inactive') filtered = allParticipants.filter((p) => !p.is_active);
+
+    $('statTotal')!.textContent = String(allParticipants.length);
+    $('statActive')!.textContent = String(allParticipants.filter((p) => p.is_active).length);
+    $('statSeason')!.textContent = input('seasonFilter')?.value.trim() || (allParticipants[0]?.season || '—');
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--border-soft);padding:40px;">Sin participantes</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((row) => {
+      const name = row.display_name || row.freestyler?.name || '—';
+      const url = row.image_url || row.freestyler?.avatar_url || '';
+      const avatar = url
+        ? `<img class="pa-thumb" src="${esc(url)}" alt="" loading="lazy" onerror="this.style.display='none'" />`
+        : `<span class="pa-initials">${esc(initials(name))}</span>`;
+      const seed = row.sort_order > 0 ? String(row.sort_order).padStart(2, '0') : '—';
+      return `
+        <tr>
+          <td>${avatar}</td>
+          <td style="font-weight:700;">
+            <span style="font-family:ui-monospace,monospace;color:var(--primary);margin-right:6px;">#${seed}</span>${esc(name)}
+            <div style="font-size:11px;color:var(--text-muted);font-weight:600;">${esc(row.season || '')}</div>
+          </td>
+          <td>${esc(row.qualifier_from || '—')}</td>
+          <td style="font-size:12px;color:var(--text-muted);white-space:nowrap;">${formatDate(row.qualified_on)}</td>
+          <td>
+            <label class="toggle-switch">
+              <input type="checkbox" ${row.is_active ? 'checked' : ''} data-active="${row.id}" />
+              <span class="toggle-slider"></span>
+            </label>
+          </td>
+          <td>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="erp-btn erp-btn--ghost" style="padding:7px 10px;font-size:11px;" data-edit="${row.id}">✏️ Editar</button>
+              <button class="erp-btn erp-btn--danger" style="padding:7px 10px;font-size:11px;" data-delete="${row.id}">🗑️</button>
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('[data-active]').forEach((el) => {
+      el.addEventListener('change', async () => {
+        const id = (el as HTMLElement).dataset.active as string;
+        const checked = (el as HTMLInputElement).checked;
+        const { error } = await supabase.from('ascension_participants').update({ is_active: checked, updated_at: new Date().toISOString() }).eq('id', id);
+        if (error) { alert(`No se pudo actualizar: ${error.message}`); await loadParticipants(); return; }
+        await loadParticipants();
+      });
+    });
+    tbody.querySelectorAll('[data-edit]').forEach((btn) => btn.addEventListener('click', () => openEditModal((btn as HTMLElement).dataset.edit as string)));
+    tbody.querySelectorAll('[data-delete]').forEach((btn) => btn.addEventListener('click', () => openDeleteModal((btn as HTMLElement).dataset.delete as string)));
+  }
+
+  function clearForm(nextOrder = 1): void {
+    editingId = null;
+    $('participantModalTitle')!.textContent = 'Nuevo participante';
+    $('participantSaveBtn')!.textContent = 'Crear participante';
+    for (const id of ['paName', 'paQualifier', 'paSlug', 'paImageUrl']) {
+      const el = input(id);
+      if (el) el.value = '';
+    }
+    const season = input('paSeason');
+    if (season) season.value = input('seasonFilter')?.value.trim() || '2026';
+    const order = input('paOrder');
+    if (order) order.value = String(nextOrder);
+    const date = input('paQualifiedOn');
+    if (date) date.value = '';
+    const file = input('paImageFile');
+    if (file) file.value = '';
+    const fs = select('paFreestyler');
+    if (fs) fs.value = '';
+    const ev = select('paEvent');
+    if (ev) ev.value = '';
+    const active = input('paActive');
+    if (active) active.checked = true;
+    setMsg('participantMsg', '');
+  }
+
+  function openAddModal(): void {
+    const maxOrder = allParticipants.reduce((max, row) => Math.max(max, Number(row.sort_order) || 0), 0);
+    clearForm(maxOrder + 1);
+    openModal('participantModal');
+  }
+
+  function openEditModal(id: string): void {
+    const row = allParticipants.find((item) => item.id === id);
+    if (!row) return;
+    editingId = id;
+    $('participantModalTitle')!.textContent = 'Editar participante';
+    $('participantSaveBtn')!.textContent = 'Guardar cambios';
+    if (input('paName')) input('paName')!.value = row.display_name || row.freestyler?.name || '';
+    if (input('paSeason')) input('paSeason')!.value = row.season || '2026';
+    if (input('paOrder')) input('paOrder')!.value = String(row.sort_order ?? 0);
+    if (input('paQualifier')) input('paQualifier')!.value = row.qualifier_from || '';
+    if (input('paQualifiedOn')) input('paQualifiedOn')!.value = row.qualified_on || '';
+    if (input('paSlug')) input('paSlug')!.value = row.slug || '';
+    if (input('paImageUrl')) input('paImageUrl')!.value = row.image_url || '';
+    const fs = select('paFreestyler');
+    if (fs) fs.value = row.freestyler_id || '';
+    const ev = select('paEvent');
+    if (ev) ev.value = row.event_id || '';
+    const active = input('paActive');
+    if (active) active.checked = !!row.is_active;
+    setMsg('participantMsg', '');
+    openModal('participantModal');
+  }
+
+  function openDeleteModal(id: string): void {
+    deletingId = id;
+    openModal('deleteModal');
+  }
+
+  async function saveParticipant(): Promise<void> {
+    const saveBtn = $('participantSaveBtn') as HTMLButtonElement | null;
+    const name = input('paName')?.value.trim() || '';
+    const order = Number(input('paOrder')?.value || 0) || 0;
+    if (!name) { setMsg('participantMsg', 'El nombre es obligatorio.'); return; }
+    if (!order) { setMsg('participantMsg', 'El seed/orden es obligatorio y debe ser mayor a 0.'); return; }
+
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Guardando…'; }
+    setMsg('participantMsg', '');
+    try {
+      let imageUrl = input('paImageUrl')?.value.trim() || '';
+      const file = input('paImageFile')?.files?.[0];
+      if (file) imageUrl = await uploadImage(file);
+
+      const freestylerId = select('paFreestyler')?.value || '';
+      const freestyler = allFreestylers.find((f) => f.id === freestylerId);
+      const payload: Record<string, unknown> = {
+        season: input('paSeason')?.value.trim() || '2026',
+        event_id: select('paEvent')?.value || null,
+        freestyler_id: freestylerId || null,
+        slug: input('paSlug')?.value.trim() || slugify(name) || null,
+        display_name: name,
+        qualifier_from: input('paQualifier')?.value.trim() || null,
+        qualified_on: input('paQualifiedOn')?.value || null,
+        image_url: imageUrl || freestyler?.avatar_url || null,
+        sort_order: order,
+        is_active: !!input('paActive')?.checked,
+        is_seed: false,
+        updated_at: new Date().toISOString(),
+      };
+
+      const query = editingId
+        ? supabase.from('ascension_participants').update(payload).eq('id', editingId)
+        : supabase.from('ascension_participants').insert(payload);
+      const { error } = await query;
+      if (error) throw error;
+
+      closeModal('participantModal');
+      await loadParticipants();
+    } catch (err: any) {
+      setMsg('participantMsg', err?.message || 'No se pudo guardar el participante.');
+    } finally {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = editingId ? 'Guardar cambios' : 'Crear participante'; }
+    }
+  }
+
+  async function confirmDelete(): Promise<void> {
+    if (!deletingId) return;
+    const { error } = await supabase.from('ascension_participants').delete().eq('id', deletingId);
+    if (error) { alert(`No se pudo eliminar: ${error.message}`); return; }
+    deletingId = null;
+    closeModal('deleteModal');
+    await loadParticipants();
+  }
+
+  async function loadSettings(): Promise<void> {
+    const { data, error } = await supabase
+      .from('ascension_settings')
+      .select('*')
+      .eq('id', 1)
+      .maybeSingle();
+    if (error || !data) return;
+    const set = (id: string, value: unknown, area = false) => {
+      const el = area ? textarea(id) : input(id);
+      if (el) el.value = value == null ? '' : String(value);
+    };
+    set('setKicker', data.kicker);
+    set('setTitle', data.title);
+    set('setSubtitle', data.subtitle, true);
+    set('setTicketLabel', data.ticket_label);
+    set('setTicketUrl', data.ticket_url);
+    set('setEmptyTitle', data.empty_title);
+    set('setEmptyText', data.empty_text, true);
+    const startsAt = input('setStartsAt');
+    if (startsAt) startsAt.value = toLocalDatetime(data.starts_at);
+    const ev = select('setEvent');
+    if (ev && data.event_id) ev.value = data.event_id;
+  }
+
+  async function saveSettings(): Promise<void> {
+    const btn = $('saveSettingsBtn') as HTMLButtonElement | null;
+    if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+    const startsRaw = input('setStartsAt')?.value || '';
+    const payload: Record<string, unknown> = {
+      id: 1,
+      kicker: input('setKicker')?.value.trim() || null,
+      title: input('setTitle')?.value.trim() || null,
+      subtitle: textarea('setSubtitle')?.value.trim() || null,
+      starts_at: startsRaw ? new Date(startsRaw).toISOString() : null,
+      event_id: select('setEvent')?.value || null,
+      ticket_url: input('setTicketUrl')?.value.trim() || null,
+      ticket_label: input('setTicketLabel')?.value.trim() || 'Comprar entradas',
+      empty_title: input('setEmptyTitle')?.value.trim() || null,
+      empty_text: textarea('setEmptyText')?.value.trim() || null,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await supabase.from('ascension_settings').upsert(payload, { onConflict: 'id' });
+    if (btn) { btn.disabled = false; btn.textContent = 'Guardar textos'; }
+    setMsg('settingsMsg', error ? `Error: ${error.message}` : 'Textos guardados ✓');
+    if (!error) window.setTimeout(() => setMsg('settingsMsg', ''), 2500);
+  }
+
+  $('newParticipantBtn')?.addEventListener('click', openAddModal);
+  $('participantCloseBtn')?.addEventListener('click', () => closeModal('participantModal'));
+  $('participantCancelBtn')?.addEventListener('click', () => closeModal('participantModal'));
+  $('participantSaveBtn')?.addEventListener('click', saveParticipant);
+  $('deleteCancelBtn')?.addEventListener('click', () => closeModal('deleteModal'));
+  $('deleteConfirmBtn')?.addEventListener('click', confirmDelete);
+  $('saveSettingsBtn')?.addEventListener('click', saveSettings);
+  $('seasonFilter')?.addEventListener('change', loadParticipants);
+
+  document.querySelectorAll<HTMLButtonElement>('.filter-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter || 'all';
+      renderParticipants();
+    });
+  });
+
+  ['participantModal', 'deleteModal'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('click', (e: any) => {
+      if (e.target.id === id) closeModal(id);
+    });
+  });
+  document.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape') { closeModal('participantModal'); closeModal('deleteModal'); }
+  });
+
+  await loadRelations();
+  await loadParticipants();
+  await loadSettings();
+</script>

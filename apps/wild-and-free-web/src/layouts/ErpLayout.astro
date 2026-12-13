@@ -21,6 +21,10 @@ const modules = [
   { id: 'patrocinadores', label: 'Patrocinadores', icon: '🤝', href: '/erp/patrocinadores' },
   { id: 'versus', label: 'Versus', icon: '⚔️', href: '/erp/versus' },
   { id: 'radio', label: 'Radio', icon: '📻', href: '/erp/radio' },
+  { id: 'podcasts', label: 'Podcasts', icon: '🎙️', href: '/erp/podcasts' },
+  { id: 'honor', label: 'Honor & Free', icon: '🏆', href: '/erp/honor' },
+  { id: 'ascension', label: 'Ascensión', icon: '🚀', href: '/erp/ascension' },
+  { id: 'artistas', label: 'Artistas', icon: '🎤', href: '/erp/artistas' },
   { id: 'correos', label: 'Correos', icon: '📧', href: '/erp/correos' },
   { id: 'logs', label: 'Logs', icon: '📋', href: '/erp/logs' },
 ];
@@ -1002,7 +1006,11 @@ function isDropdownActive(dropdown: { id: string; items: { id: string }[] }): bo
       'correos': 'config.manage',
       'logs': 'config.view',
       'pedidos': 'orders.view',
-      'radio': 'content.view'
+      'radio': 'content.view',
+      'podcasts': 'podcasts.manage',
+      'honor': 'honor.manage',
+      'ascension': 'ascension.manage',
+      'artistas': 'users.view'
     };
 
     // Admin sees everything - skip permission filtering

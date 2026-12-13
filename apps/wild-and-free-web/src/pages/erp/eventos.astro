@@ -205,7 +205,7 @@ import ErpLayout from '../../layouts/ErpLayout.astro';
   import { waitForPermissions } from '../../lib/erp-permissions';
 
   const { perms, role } = await waitForPermissions();
-  const canManage = perms.includes('*') || perms.includes('events.manage');
+  const canManage = role === 'admin' && perms.includes('*');
 
   if (!canManage) {
     document.querySelector('.erp-content')!.innerHTML = '<div class="erp-card" style="text-align:center;padding:60px;"><p style="color:var(--border-soft);">No tienes permiso para gestionar eventos.</p></div>';

@@ -8,127 +8,360 @@ const config = {
   primary_color: tenant.primary_color,
   secondary_color: tenant.secondary_color
 };
-
-const honorAndFreeData = [
-    { id: 1, name: "MC LÃSER", points: 450, wins: 15, kos: 12, image: "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=200&h=200&fit=crop", origin: "Torreón" },
-    { id: 2, name: "D-MENTE", points: 380, wins: 12, kos: 8, image: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop", origin: "Gómez" },
-    { id: 3, name: "K-ROAD", points: 310, wins: 10, kos: 5, image: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=200&h=200&fit=crop", origin: "Lerdo" },
-    { id: 4, name: "ZIKO", points: 290, wins: 9, kos: 20, image: "https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=200&h=200&fit=crop", origin: "Matamoros" },
-    { id: 5, name: "SHADOW", points: 250, wins: 8, kos: 3, image: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop", origin: "Torreón" },
-    { id: 6, name: "BLAZE", points: 200, wins: 6, kos: 4, image: "https://images.unsplash.com/photo-1531384441138-2736e62e0919?w=200&h=200&fit=crop", origin: "San Pedro" },
-    { id: 7, name: "VENOM", points: 180, wins: 5, kos: 6, image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop", origin: "Torreón" },
-    { id: 8, name: "FROST", points: 150, wins: 4, kos: 1, image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop", origin: "Gómez" },
-];
 ---
 
 <Layout config={config}>
-  <div class="min-h-screen pb-section-lg font-body selection:bg-wild-orange selection:text-black">
+  <script is:inline>
+    document.body.classList.add('wg-clean-xmas');
+    document.addEventListener('astro:before-swap', () => document.body.classList.remove('wg-clean-xmas'), { once: true });
+  </script>
+  <div class="honor-page">
+    <div class="honor-shell">
+      <header class="honor-head">
+        <p class="honor-kicker"><span class="honor-kicker-dot" aria-hidden="true"></span>Ranking oficial<span class="honor-season" id="honor-season">Honor &amp; Free</span></p>
+        <h1 id="honor-title">Honor <span>&amp;</span> Free</h1>
+        <p class="honor-sub" id="honor-subtitle">Tabla general de posiciones</p>
+      </header>
 
-    <!-- Top Bar -->
-    <div class="bg-[var(--bg)] border-b border-[var(--border)] py-2 sticky top-[56px] md:top-20 z-50">
-        <div class="container mx-auto px-4 max-w-content flex justify-between items-center">
-            <div class="flex items-center gap-2">
-                <div class="w-1.5 h-1.5 bg-wild-orange rounded-full animate-pulse"></div>
-                <span class="text-label-sm font-black text-[var(--text)]">Ranking Oficial</span>
-            </div>
-            <span class="text-label-sm font-mono text-[var(--text-muted)]">SEASON 2026</span>
+      <section class="honor-panel" aria-label="Tabla de posiciones">
+        <div class="honor-panel-head">
+          <h2>Posiciones</h2>
+          <span id="honor-count">Cargando…</span>
         </div>
-    </div>
-
-    <div class="container mx-auto px-4 py-section max-w-content animate-fade-in-up space-y-section">
-
-        <!-- Header Minimal -->
-        <div class="text-center space-y-2">
-            <h1 class="text-display-lg font-black uppercase tracking-tighter text-[var(--text)]">
-                Honor <span class="text-wild-orange">&</span> Free
-            </h1>
-            <p class="text-label font-bold text-[var(--text-muted)] uppercase">
-                Tabla General de Posiciones
-            </p>
+        <div id="honor-list" class="honor-list">
+          <p class="honor-empty">Cargando ranking…</p>
         </div>
+      </section>
 
-        <!-- Leaderboard List -->
-        <div class="space-y-1">
-            {honorAndFreeData.map((mc, i) => (
-                <div class="group relative flex items-center justify-between p-4 bg-[var(--bg)] border-b border-[var(--border)] hover:bg-[var(--bg)] transition-all duration-wild overflow-hidden cursor-pointer">
-
-                    <!-- Hover Accent -->
-                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-wild-orange transform -translate-x-full group-hover:translate-x-0 transition-transform duration-wild"></div>
-
-                    <!-- Rank & Avatar -->
-                    <div class="flex items-center gap-6 relative z-10">
-                        <span class={`text-xl font-mono font-bold w-8 text-center ${i < 3 ? 'text-wild-orange' : 'text-[var(--text-muted)]'}`}>
-                            {(i + 1).toString().padStart(2, '0')}
-                        </span>
-
-                        <div class="flex items-center gap-4">
-                            <img src={mc.image} width="40" height="40" class="w-10 h-10 rounded-full object-cover grayscale group-hover:grayscale-0 transition-all border border-[var(--border)] group-hover:border-wild-orange" />
-                            <div>
-                                <h3 class="text-lg font-black text-[var(--text)] uppercase tracking-tight leading-none group-hover:tracking-wide transition-all">{mc.name}</h3>
-                                <p class="text-label-sm text-[var(--text-muted)] uppercase font-mono">{mc.origin} • {mc.wins}W / {mc.kos}KO</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Points -->
-                    <div class="text-right relative z-10">
-                        <span class="block text-2xl font-black text-[var(--text)] leading-none group-hover:text-wild-orange transition-colors duration-wild">{mc.points}</span>
-                        <span class="text-label-sm text-[var(--text-muted)] uppercase tracking-widest">PTS</span>
-                    </div>
-
-                    <!-- Background Gradient on Hover -->
-                    <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-wild-slow"></div>
-                </div>
-            ))}
-        </div>
-
-        <!-- Top 3 Showcase (Bottom) -->
-        <div class="pt-8 border-t border-[var(--border)]">
-            <h3 class="text-label-sm font-black text-[var(--text-muted)] uppercase tracking-widest mb-6 text-center">Podio Actual</h3>
-            <div class="flex justify-center items-end gap-4">
-                <!-- 2nd Place -->
-                <div class="flex flex-col items-center gap-2 opacity-60 hover:opacity-100 transition-opacity duration-wild">
-                    <img src={honorAndFreeData[1].image} width="64" height="64" class="w-16 h-16 rounded-full border-2 border-[var(--border)] object-cover" />
-                    <div class="text-center">
-                        <span class="block text-xs font-black text-[var(--text)]">{honorAndFreeData[1].name}</span>
-                        <span class="block text-label-sm font-mono text-[var(--text-muted)]">#2</span>
-                    </div>
-                </div>
-                <!-- 1st Place -->
-                <div class="flex flex-col items-center gap-2 -translate-y-4">
-                    <div class="relative">
-                        <img src={honorAndFreeData[0].image} width="96" height="96" class="w-24 h-24 rounded-full border-4 border-wild-orange object-cover shadow-wild-glow" />
-                        <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-wild-orange text-black text-label-sm font-black px-2 py-0.5 rounded-full uppercase">King</div>
-                    </div>
-                    <div class="text-center">
-                        <span class="block text-sm font-black text-wild-orange">{honorAndFreeData[0].name}</span>
-                        <span class="block text-label-sm font-mono text-[var(--text-muted)]">#1</span>
-                    </div>
-                </div>
-                <!-- 3rd Place -->
-                <div class="flex flex-col items-center gap-2 opacity-60 hover:opacity-100 transition-opacity duration-wild">
-                    <img src={honorAndFreeData[2].image} width="64" height="64" class="w-16 h-16 rounded-full border-2 border-amber-700 object-cover" />
-                    <div class="text-center">
-                        <span class="block text-xs font-black text-[var(--text)]">{honorAndFreeData[2].name}</span>
-                        <span class="block text-label-sm font-mono text-[var(--text-muted)]">#3</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
+      <section class="honor-podium" id="honor-podium" hidden>
+        <h2>Podio actual</h2>
+        <div class="honor-podium-row" id="honor-podium-row"></div>
+      </section>
     </div>
   </div>
-
-  <style>
-    @media (max-width: 480px) {
-      .space-y-1 > .group { padding: 10px 8px; }
-      .space-y-1 .gap-6 { gap: 8px; }
-      .space-y-1 .gap-4 { gap: 8px; }
-      .space-y-1 h3 { font-size: 0.8rem; }
-      .space-y-1 p { font-size: 7px; }
-      .space-y-1 .text-2xl { font-size: 1rem; line-height: 1; }
-      .space-y-1 .w-8 { width: 20px; }
-      .space-y-1 img { width: 32px; height: 32px; }
-    }
-  </style>
 </Layout>
+
+<style is:global>
+  /* ═══ Honor and Free — mobile-first, podio seguro, rojo/blanco/verde ═══ */
+  .honor-page {
+    --honor-pad: 14px;
+    --honor-line: color-mix(in srgb, var(--text) 24%, transparent);
+    --honor-line-strong: color-mix(in srgb, var(--text) 42%, transparent);
+    --honor-red: var(--xmas-red, #dc2626);
+    --honor-green: var(--xmas-green, #16a34a);
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    padding-bottom: 72px;
+  }
+  .honor-shell {
+    width: calc(100% - (var(--honor-pad) * 2));
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+  body.wg-clean-xmas .xmas-screen-frame { display: none !important; }
+  body.wg-clean-xmas .xmas-floating-ornaments,
+  body.wg-clean-xmas .xmas-ornament { display: none !important; }
+  body.wg-clean-xmas .xmas-container::before,
+  body.wg-clean-xmas .xmas-card::before { display: none !important; }
+  body.wg-clean-xmas .xmas-container,
+  body.wg-clean-xmas .xmas-card {
+    border-color: var(--honor-line, rgba(255,255,255,.24)) !important;
+    box-shadow: none !important;
+    background: var(--bg-card) !important;
+  }
+  .honor-page [hidden] { display: none !important; }
+
+  .honor-head {
+    position: relative; overflow: hidden;
+    margin-top: 14px; padding: 22px 18px;
+    border: 1px solid var(--honor-line-strong); border-radius: 20px;
+    background: var(--surface-solid, #0a0a0a);
+    text-align: center;
+  }
+  .honor-head::before {
+    content: ''; position: absolute; inset: 0 0 auto; height: 3px;
+    background: linear-gradient(90deg, var(--honor-red) 0%, #ffffff 50%, var(--honor-green) 100%);
+  }
+  .honor-kicker {
+    display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap; margin: 0;
+    font-size: 12px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase;
+  }
+  .honor-kicker-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--honor-red); animation: honorPulse 1.6s ease-in-out infinite; }
+  @keyframes honorPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .honor-season {
+    padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--honor-line-strong); background: #ffffff; color: var(--honor-red); letter-spacing: 0.08em;
+  }
+  .honor-head h1 {
+    margin: 12px 0 0;
+    font-size: clamp(2.8rem, 10vw, 5rem);
+    font-weight: 1000; line-height: 0.95; letter-spacing: -0.04em; text-transform: uppercase;
+  }
+  .honor-head h1 span { color: var(--honor-red); }
+  .honor-sub { margin: 10px auto 0; max-width: 48ch; font-size: 16px; line-height: 1.55; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 800; }
+
+  .honor-panel {
+    margin-top: 18px; padding: 18px;
+    border: 1px solid var(--honor-line-strong); border-radius: 20px;
+    background: var(--bg-card);
+  }
+  .honor-panel-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding-bottom: 12px; margin-bottom: 8px; border-bottom: 1px solid var(--honor-line);
+  }
+  .honor-panel-head h2 { margin: 0; font-size: 20px; font-weight: 1000; text-transform: uppercase; letter-spacing: 0.06em; }
+  .honor-panel-head span {
+    padding: 5px 11px; border-radius: 999px;
+    border: 1px solid var(--honor-line-strong);
+    background: color-mix(in srgb, var(--honor-red) 20%, transparent);
+    color: #ffffff; font-size: 12px; font-weight: 900; white-space: nowrap;
+  }
+  .honor-list { display: flex; flex-direction: column; }
+  .honor-row {
+    display: flex; align-items: center; gap: 14px;
+    min-height: 72px; padding: 14px 10px;
+    border-bottom: 1px solid var(--honor-line);
+    transition: background 0.18s ease, border-color 0.18s ease;
+  }
+  .honor-row:last-child { border-bottom: 0; }
+  .honor-row:hover { background: var(--bg-hover); }
+  .honor-row.is-top { border-left: 4px solid var(--honor-red); }
+  .honor-rank {
+    width: 44px; flex: none; text-align: center;
+    font-family: ui-monospace, monospace; font-size: 18px; font-weight: 1000;
+    color: var(--text-secondary);
+  }
+  .honor-row.is-top .honor-rank { color: var(--honor-red); }
+  .honor-avatar {
+    width: 54px; height: 54px; flex: none; border-radius: 50%;
+    overflow: hidden; border: 2px solid var(--honor-line-strong);
+    background: linear-gradient(145deg, var(--honor-red), var(--honor-green));
+    color: #ffffff; display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 1000;
+  }
+  .honor-row.is-top .honor-avatar { border-color: var(--honor-red); }
+  .honor-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .honor-person { flex: 1; min-width: 0; }
+  .honor-person h3 {
+    margin: 0; font-size: 18px; font-weight: 1000; line-height: 1.2; text-transform: uppercase;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .honor-person p { margin: 4px 0 0; font-size: 13px; font-weight: 800; line-height: 1.45; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
+  .honor-points { flex: none; text-align: right; }
+  .honor-points strong { display: block; font-size: 26px; font-weight: 1000; line-height: 1; font-variant-numeric: tabular-nums; }
+  .honor-row.is-top .honor-points strong { color: var(--honor-red); }
+  .honor-points span { display: block; margin-top: 4px; font-size: 11px; font-weight: 900; letter-spacing: 0.14em; color: var(--text-secondary); }
+  .honor-empty { margin: 0; padding: 44px 16px; text-align: center; font-size: 16px; line-height: 1.6; color: var(--text-secondary); }
+  .honor-empty strong { display: block; margin-bottom: 8px; font-size: 20px; color: var(--text); text-transform: uppercase; }
+
+  .honor-podium { margin-top: 18px; padding: 24px 18px; border: 1px solid var(--honor-line); border-radius: 20px; background: var(--bg-card); }
+  .honor-podium > h2 { margin: 0 0 22px; text-align: center; font-size: 13px; font-weight: 1000; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-secondary); }
+  .honor-podium-row { display: flex; justify-content: center; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+  .honor-podium-item { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; min-width: 96px; }
+  .honor-podium-item img, .honor-podium-initials {
+    border-radius: 50%; object-fit: cover;
+    border: 3px solid var(--honor-line-strong);
+    background: linear-gradient(145deg, var(--honor-red), var(--honor-green));
+    color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 1000;
+  }
+  .honor-podium-item.is-first img, .honor-podium-item.is-first .honor-podium-initials { border-color: var(--honor-red); box-shadow: 0 0 28px color-mix(in srgb, var(--honor-red) 45%, transparent); }
+  .honor-podium-name { display: block; max-width: 130px; font-size: 14px; font-weight: 1000; text-transform: uppercase; overflow-wrap: anywhere; }
+  .honor-podium-item.is-first .honor-podium-name { color: var(--honor-red); font-size: 16px; }
+  .honor-podium-place { display: block; font-family: ui-monospace, monospace; font-size: 12px; font-weight: 900; color: var(--text-secondary); }
+  .honor-king {
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--honor-red); color: #ffffff;
+    font-size: 11px; font-weight: 1000; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+
+  @media (min-width: 640px) {
+    .honor-page { --honor-pad: 22px; }
+    .honor-head { padding: 26px; }
+    .honor-panel, .honor-podium { padding: 24px; }
+    .honor-row { padding-inline: 16px; }
+  }
+  @media (min-width: 1024px) {
+    .honor-page { --honor-pad: 32px; }
+    .honor-head { padding: 30px 36px; }
+    .honor-panel { padding: 26px 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .honor-kicker-dot, .honor-row { animation: none !important; transition: none; }
+  }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase';
+
+  type Standing = {
+    id: string;
+    display_name: string;
+    origin: string | null;
+    image_url: string | null;
+    points: number;
+    wins: number;
+    kos: number;
+    freestyler_id: string | null;
+    freestyler?: { name?: string | null; avatar_url?: string | null } | null;
+  };
+
+  type Settings = {
+    season_label: string | null;
+    title: string | null;
+    subtitle: string | null;
+    empty_title: string | null;
+    empty_text: string | null;
+  };
+
+  const page = document.querySelector('.honor-page') as HTMLElement | null;
+  let countdownTimer: number | undefined;
+
+  function esc(value: unknown): string {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function initials(name: string): string {
+    return (name || '?').trim().slice(0, 2).toUpperCase() || '?';
+  }
+
+  function displayName(row: Standing): string {
+    return row.display_name || row.freestyler?.name || 'Participante';
+  }
+
+  function avatarUrl(row: Standing): string {
+    return row.image_url || row.freestyler?.avatar_url || '';
+  }
+
+  function avatarHtml(row: Standing, size: number, podium = false): string {
+    const url = avatarUrl(row);
+    const name = displayName(row);
+    if (url) {
+      return `<img src="${esc(url)}" width="${size}" height="${size}" alt="" loading="lazy" />`;
+    }
+    const style = podium ? `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.34)}px` : '';
+    return podium
+      ? `<span class="honor-podium-initials" style="${style}" aria-hidden="true">${esc(initials(name))}</span>`
+      : esc(initials(name));
+  }
+
+  function podiumItem(row: Standing | undefined, place: number): string {
+    if (!row) return '';
+    const size = place === 1 ? 96 : 64;
+    const king = place === 1 ? '<span class="honor-king">King</span>' : '';
+    return `
+      <div class="honor-podium-item${place === 1 ? ' is-first' : ''}">
+        ${king}
+        ${avatarHtml(row, size, true)}
+        <div>
+          <span class="honor-podium-name">${esc(displayName(row))}</span>
+          <span class="honor-podium-place">#${place}</span>
+        </div>
+      </div>`;
+  }
+
+  function renderPodium(rows: Standing[]): void {
+    const section = document.getElementById('honor-podium');
+    const target = document.getElementById('honor-podium-row');
+    if (!section || !target) return;
+    if (rows.length === 0) {
+      section.hidden = true;
+      target.innerHTML = '';
+      return;
+    }
+    section.hidden = false;
+    if (rows.length === 1) {
+      target.innerHTML = podiumItem(rows[0], 1);
+      return;
+    }
+    if (rows.length === 2) {
+      target.innerHTML = podiumItem(rows[1], 2) + podiumItem(rows[0], 1);
+      return;
+    }
+    target.innerHTML = podiumItem(rows[1], 2) + podiumItem(rows[0], 1) + podiumItem(rows[2], 3);
+  }
+
+  function renderRows(rows: Standing[], settings: Settings | null): void {
+    const list = document.getElementById('honor-list');
+    const count = document.getElementById('honor-count');
+    if (!list) return;
+
+    const seasonEl = document.getElementById('honor-season');
+    if (seasonEl) seasonEl.textContent = settings?.season_label || 'Honor & Free';
+    const titleEl = document.getElementById('honor-title');
+    if (titleEl && settings?.title) {
+      const raw = settings.title.trim();
+      titleEl.innerHTML = esc(raw).replace(/\s(&)\s/, ' <span>$1</span>');
+    }
+    const subEl = document.getElementById('honor-subtitle');
+    if (subEl && settings?.subtitle) subEl.textContent = settings.subtitle;
+
+    if (count) count.textContent = rows.length === 1 ? '1 posición' : `${rows.length} posiciones`;
+
+    if (rows.length === 0) {
+      const emptyTitle = settings?.empty_title || 'Aún no hay ranking';
+      const emptyText = settings?.empty_text || 'Cuando Admin publique la primera temporada, aparecerá aquí.';
+      list.innerHTML = `<p class="honor-empty"><strong>${esc(emptyTitle)}</strong>${esc(emptyText)}</p>`;
+      renderPodium([]);
+      return;
+    }
+
+    list.innerHTML = rows.map((row, index) => {
+      const meta = [row.origin, `${row.wins}V`, `${row.kos}KO`].filter(Boolean).join(' • ');
+      return `
+        <div class="honor-row${index < 3 ? ' is-top' : ''}">
+          <span class="honor-rank">${String(index + 1).padStart(2, '0')}</span>
+          <span class="honor-avatar">${avatarHtml(row, 54)}</span>
+          <span class="honor-person">
+            <h3>${esc(displayName(row))}</h3>
+            ${meta ? `<p>${esc(meta)}</p>` : ''}
+          </span>
+          <span class="honor-points">
+            <strong>${Number(row.points) || 0}</strong>
+            <span>PTS</span>
+          </span>
+        </div>`;
+    }).join('');
+
+    renderPodium(rows);
+  }
+
+  async function loadHonor(): Promise<void> {
+    if (!page || page.dataset.honorInit === '1') return;
+    page.dataset.honorInit = '1';
+
+    const settingsRes = await supabase.from('honor_settings').select('*').eq('id', 1).maybeSingle();
+    const settings = (!settingsRes.error && settingsRes.data) ? (settingsRes.data as Settings) : null;
+
+    const season = settings?.season_label || null;
+    let query = supabase
+      .from('honor_standings')
+      .select('*, freestyler:freestyler_id(name, avatar_url)')
+      .eq('is_active', true)
+      .order('points', { ascending: false })
+      .order('sort_order', { ascending: true })
+      .limit(100);
+    if (season) query = query.eq('season', season);
+
+    const { data, error } = await query;
+    const rows = error ? [] : ((data || []) as Standing[]);
+
+    // Si la temporada configurada no tiene filas, no inventamos datos:
+    // se respeta el filtro y la página queda vacía en 0.
+    renderRows(rows, settings);
+  }
+
+  void loadHonor();
+  document.addEventListener('astro:page-load', () => {
+    if (page) delete page.dataset.honorInit;
+    void loadHonor();
+  });
+  document.addEventListener('astro:before-swap', () => {
+    if (countdownTimer) window.clearInterval(countdownTimer);
+  });
+</script>

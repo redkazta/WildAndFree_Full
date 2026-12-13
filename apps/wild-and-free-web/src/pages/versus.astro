@@ -72,106 +72,8 @@ try {
   console.warn('Could not fetch freestylers from Supabase during build.');
 }
 
-// Fallback mock data (20 freestylers con stats variadas)
-const unsplashIds = [
-  '1516280440614-37939bbacd81','1521119989659-a83eee488004','1492562080023-ab3db95bfbce',
-  '1500648767791-00dcc994a43e','1539571696357-5a69c17a67c6','1507003211169-0a1dd7228f2d',
-  '1534030347209-7147fd9e791a','1504257432389-52343af06ae3','1500917293891-ef795e70e1f6',
-  '1531123897727-8f129e16fd3c','1506794778202-cad84cf45f1d','1519085360753-af0119f7cbe7',
-  '1507003211169-0a1dd7228f2d','1500648767791-00dcc994a43e','1494790108377-be9c29b29330',
-  '1521119989659-a83eee488004','1492562080023-ab3db95bfbce','1506794778202-cad84cf45f1d',
-  '1539571696357-5a69c17a67c6','1524504388940-b1c1722653e1'
-];
-
-const mockFreestylerNames = [
-  'RAYOS X', 'SOMBRA 47', 'FUEGO LÍRICO', 'DIAMANTE NEGRO', 'NEON KID',
-  'RELÁMPAGO', 'GARRAS', 'TORMENTA', 'VÍBORA X', 'LUNA NEGRA',
-  'ROJO FUEGO', 'CIBER PUNK', 'FANTASMA G', 'MICRÓFONO DE HIERRO', 'ROSA DE TERCIOPELO',
-  'TÓXICO B', 'LLAMARADA SOLAR', 'HIELO SECO', 'LA BESTIA', 'KARMMA'
-];
-
-const mockFreestylerSlugs = [
-  'rayos-x','sombra-47','fuego-lirico','diamante-negro','neon-kid',
-  'relampago','garras','tormenta','vibora-x','luna-negra',
-  'rojo-fuego','ciber-punk','fantasma-g','microfono-de-hierro','rosa-de-terciopelo',
-  'toxico-b','llamarada-solar','hielo-seco','la-bestia','karmma'
-];
-
-const mockFreestylerBios = [
-  'El relámpago del norte. Sus rimas cortan como el cristal.',
-  'Directo de los callejones más oscuros de la CDMX.',
-  'Incendiando cada escenario que pisa.',
-  'Brillante bajo presión. La joya del hip-hop nacional.',
-  'La luz que nunca se apaga. Ritmos futuristas.',
-  'Más rápido que el sonido. Te gana antes de que lo veas.',
-  'Desgarrando el beat con cada verso.',
-  'Energía pura. Imparable como un huracán.',
-  'El veneno lírico más potente del norte.',
-  'Voces etéreas sobre bajos pesados.',
-  'La nueva promesa del trap duro.',
-  'Sonidos del futuro hoy. Hackeando el sistema.',
-  'El espectro del beat. Aparece donde menos lo esperas.',
-  'Barras de acero. Peso pesado del freestyle.',
-  'Suavidad que mata. R&B con espinas.',
-  'Trap ácido que corroe el micrófono.',
-  'Brillando más fuerte que el sol.',
-  'Flow helado que congela la pista.',
-  'Fuerza bruta desatada. Bestia del micrófono.',
-  'Lo que das, recibes. Barras que golpean.'
-];
-
-const mockFreestylerEstilos = [
-  'Rap Eléctrico','Trap Oscuro','Freestyle','Luxury Rap','Synth Trap',
-  'Speed Flow','Hardcore Rap','Hardcore Rap','Fast Flow','Dark R&B',
-  'Trap Metal','Glitch Hop','Horrorcore','Boom Bap','Soul Trap',
-  'Acid Rap','Reggaetón','Drill','Hardcore','Consciente'
-];
-
-const mockFreestylerOrigen = [
-  'Monterrey, NL','CDMX, MX','Guadalajara, JAL','Tijuana, BC','Puebla, MX',
-  'Juárez, CHIH','Hermosillo, SON','Gómez Palacio, DGO','Chihuahua, MX','Veracruz, MX',
-  'Ecatepec, MX','Zapopan, MX','Toluca, MX','Torreón, COAH','Mérida, MX',
-  'León, MX','Cancún, MX','Saltillo, MX','Culiacán, MX','Morelia, MX'
-];
-
-// Stats aleatorias pero con identidad
-const mockStatsArray = [
-  { power: 88, speed: 92, technique: 75 },
-  { power: 95, speed: 85, technique: 90 },
-  { power: 82, speed: 96, technique: 88 },
-  { power: 90, speed: 80, technique: 95 },
-  { power: 85, speed: 98, technique: 92 },
-  { power: 94, speed: 99, technique: 80 },
-  { power: 98, speed: 75, technique: 85 },
-  { power: 92, speed: 88, technique: 80 },
-  { power: 96, speed: 99, technique: 95 },
-  { power: 85, speed: 90, technique: 92 },
-  { power: 94, speed: 96, technique: 85 },
-  { power: 90, speed: 92, technique: 99 },
-  { power: 88, speed: 94, technique: 90 },
-  { power: 99, speed: 70, technique: 85 },
-  { power: 80, speed: 90, technique: 98 },
-  { power: 92, speed: 95, technique: 88 },
-  { power: 95, speed: 85, technique: 90 },
-  { power: 85, speed: 92, technique: 96 },
-  { power: 99, speed: 85, technique: 80 },
-  { power: 88, speed: 94, technique: 97 }
-];
-
-const mockArtists: VersusFreestyler[] = mockFreestylerNames.map((nombre, i) => ({
-  id: `mock-${i + 1}`,
-  nombre,
-  slug: mockFreestylerSlugs[i],
-  imagenes: { profile: `https://images.unsplash.com/photo-${unsplashIds[i]}?w=400&q=80` },
-  stats: { ...mockStatsArray[i], seguidores: '0', oyentes: '0' },
-  tracks: [],
-  bio: mockFreestylerBios[i],
-  estilo: mockFreestylerEstilos[i],
-  origen: mockFreestylerOrigen[i],
-}));
-
-// Use DB data if available, otherwise fallback to mock
-const artists = dbFreestylers.length > 0 ? dbFreestylers : mockArtists;
+// Sin fallback demo: si no hay freestylers reales, la arena queda vacía (0).
+const artists = dbFreestylers;
 
 const tenant = tenantConfig['wild-and-free'];
 const config = {
@@ -313,7 +215,9 @@ const config = {
             </div>
 
             <div id="dock-content" class="flex gap-4 overflow-x-auto pb-4 pt-2 px-2 custom-scrollbar mask-fade-edges justify-center md:justify-start">
-                 {artists.map((artist: any) => (
+                 {artists.length === 0 ? (
+                     <p class="vs-dock-empty">Aún no hay freestylers en la arena. Admin puede agregarlos desde Versus en el ERP.</p>
+                 ) : artists.map((artist: any) => (
                      <div
                        class="artist-token vs-token"
                        draggable="true"
@@ -869,6 +773,11 @@ const config = {
     background: linear-gradient(to top, rgba(0,0,0,.88), transparent);
     color: #ffffff; font-size: 11px; font-weight: 1000; line-height: 1.15; text-transform: uppercase;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+  }
+  .vs-dock-empty {
+    width: 100%; margin: 0; padding: 22px 16px; text-align: center;
+    border: 1px dashed var(--vs-line-strong); border-radius: 14px;
+    color: var(--text-secondary); font-size: 15px; line-height: 1.55;
   }
   .vs-page .team-slot { border-color: var(--vs-line-strong) !important; border-radius: 16px !important; background: var(--surface-solid, #0a0a0a) !important; }
   .vs-page .team-slot.filled { border-color: var(--vs-red) !important; }

@@ -8,59 +8,6 @@ const config = {
   primary_color: tenant.primary_color,
   secondary_color: tenant.secondary_color
 };
-
-const podcasts = [
-  { 
-    id: 1, 
-    title: "El Origen del Flow", 
-    host: "MC Nova", 
-    description: "Hablamos de cómo inició todo en las calles de Torreón. Historias inéditas del movimiento urbano.", 
-    duration: "45:00", 
-    date: "12 OCT", 
-    image: "https://images.unsplash.com/photo-1478737270239-2f02b77ac6d5?w=500&q=80",
-    tags: ["Entrevista", "Historia"],
-    spotifyId: "4cOdK2wGLETKBW3PvgPWqT" // Mock ID
-  },
-  { 
-    id: 2, 
-    title: "Producción Musical 101", 
-    host: "DJ Beatmaker", 
-    description: "Tips esenciales para empezar a producir tus propios beats desde tu cuarto.", 
-    duration: "32:15", 
-    date: "10 OCT", 
-    image: "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=500&q=80",
-    tags: ["Tutorial", "Producción"],
-    spotifyId: "5T8EDUDqKcs6OSOwEsfqG7"
-  },
-  { 
-    id: 3, 
-    title: "La Escena Underground", 
-    host: "La Jefa", 
-    description: "Analizamos el estado actual del rap underground en México. ¿Quiénes son los nuevos talentos?", 
-    duration: "58:30", 
-    date: "05 OCT", 
-    image: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=500&q=80",
-    tags: ["Debate", "Escena"],
-    spotifyId: "0VjIjW4GlUZAMYd2vXMi3b"
-  },
-  { 
-    id: 4, 
-    title: "Freestyle vs Escrito", 
-    host: "Aczino (Invitado)", 
-    description: "Diferencias, ventajas y desventajas de cada disciplina. Una masterclass de improvisación.", 
-    duration: "1:12:00", 
-    date: "01 OCT", 
-    image: "https://images.unsplash.com/photo-1514525253361-bee871871771?w=500&q=80",
-    tags: ["Freestyle", "Técnica"],
-    spotifyId: "6I9VzXrHx5PPVOaxqdz5lY"
-  }
-];
-
-const studioShots = [
-    "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=500&q=80",
-    "https://images.unsplash.com/photo-1478737270239-2f02b77ac6d5?w=500&q=80",
-    "https://images.unsplash.com/photo-1621645592815-56586036124f?w=500&q=80"
-];
 ---
 
 <Layout config={config}>
@@ -71,120 +18,71 @@ const studioShots = [
   <div class="pd-page">
     <div class="pd-shell">
 
-      <!-- HERO: LA CABINA -->
       <div class="pd-hero">
         <div class="pd-hero-copy">
-          <div class="pd-live"><span class="pd-live-dot" aria-hidden="true"></span>Grabando ahora</div>
-          <h1>Wild <span>Talks</span></h1>
-          <p class="pd-hero-sub">Conversaciones crudas desde el corazón del underground. Sin filtros, sin guiones, solo la verdad de la calle.</p>
-          <div class="pd-actions">
-            <a class="pd-btn pd-btn-primary" href="#episodios">Suscribirse</a>
-            <a class="pd-btn pd-btn-ghost" href="#episodios">Ver archivo</a>
+          <div class="pd-live" id="pd-live" hidden><span class="pd-live-dot" aria-hidden="true"></span><span id="pd-live-text">Podcasts</span></div>
+          <h1 id="pd-hero-title">Wild <span>Talks</span></h1>
+          <p class="pd-hero-sub" id="pd-hero-sub">Conversaciones desde el corazón del underground.</p>
+          <div class="pd-actions" id="pd-hero-actions" hidden>
+            <a class="pd-btn pd-btn-primary" href="#episodios">Escuchar episodios</a>
           </div>
         </div>
 
-        <div class="pd-booth">
+        <div class="pd-booth" id="pd-booth" hidden>
           <div class="pd-booth-head">
             <span class="pd-booth-dot" aria-hidden="true"></span>
-            <span>Señal maestra · 11.11 KHz</span>
+            <span id="pd-booth-signal">Wild Talks</span>
           </div>
-          <div class="pd-wave" aria-hidden="true">
-            {Array.from({ length: 30 }).map((_, i) => (
-              <span class="pd-wave-bar" style={`height: ${Math.random() * 100}%; animation-delay: ${i * 0.05}s; animation-duration: ${0.5 + Math.random()}s`}></span>
-            ))}
-          </div>
+          <div class="pd-wave" aria-hidden="true" id="pd-wave"></div>
           <div class="pd-booth-meta">
             <div>
-              <p>En cabina</p>
-              <strong>MC Nova &amp; La Jefa</strong>
+              <p id="pd-booth-label">En cabina</p>
+              <strong id="pd-booth-host">—</strong>
             </div>
             <div class="pd-booth-right">
               <p>Duración</p>
-              <strong>45:00</strong>
+              <strong id="pd-booth-duration">—</strong>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- SECTION: EPISODIOS RECIENTES -->
       <section id="episodios" class="pd-section">
         <div class="pd-section-head">
-          <h2>Últimos cortes</h2>
-          <div class="pd-tags">
-            {['Todos', 'Entrevistas', 'Freestyle', 'Historia'].map(tag => (
-              <span class="pd-tag">{tag}</span>
-            ))}
-          </div>
+          <h2 id="pd-episodes-title">Episodios</h2>
+          <div class="pd-tags" id="pd-tags" role="group" aria-label="Filtrar por etiqueta"></div>
         </div>
-
-        <div class="pd-grid">
-          {podcasts.map((pod) => (
-            <article class="pd-card group">
-              <div class="pd-thumb">
-                <img src={pod.image} width="192" height="192" loading="lazy" decoding="async" alt="" />
-                <button type="button" class="pd-play play-podcast-btn" data-spotify-id={pod.spotifyId} aria-label={`Reproducir ${pod.title}`}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                </button>
-                <span class="pd-duration">{pod.duration}</span>
-              </div>
-              <div class="pd-card-body">
-                <div class="pd-meta">
-                  <span class="pd-date">{pod.date}</span>
-                  <span class="pd-dot" aria-hidden="true"></span>
-                  <span>{pod.tags[0]}</span>
-                </div>
-                <h3>{pod.title}</h3>
-                <p>{pod.description}</p>
-                <div class="pd-host"><span class="pd-host-avatar" aria-hidden="true"></span><span>Host: {pod.host}</span></div>
-              </div>
-            </article>
-          ))}
+        <div class="pd-grid" id="pd-grid">
+          <p class="pd-empty">Cargando episodios…</p>
         </div>
       </section>
 
-      <!-- SECTION: LA PECERA -->
-      <section class="pd-studio">
+      <section class="pd-studio" id="pd-studio" hidden>
         <div class="pd-studio-copy">
-          <h2>Dentro de <span>La Pecera</span></h2>
+          <h2 id="pd-studio-title">Dentro de <span>La Pecera</span></h2>
           <div class="pd-lead">
-            <p class="pd-lead-strong">Nuestro estudio no es solo un cuarto con micrófonos. Es el confesionario del barrio.</p>
-            <p>Equipado para capturar cada respiro, cada barra y cada silencio incómodo. Aquí es donde las leyendas se sientan a hablar de lo que nadie más se atreve a preguntar.</p>
+            <p class="pd-lead-strong" id="pd-studio-lead"></p>
+            <p id="pd-studio-text"></p>
           </div>
           <div class="pd-stats">
-            <div><strong>111</strong><span>Episodios</span></div>
-            <div><strong>11.1K</strong><span>Oyentes</span></div>
-            <div><strong>24/7</strong><span>Streaming</span></div>
+            <div><strong id="pd-stat-episodes">0</strong><span>Episodios</span></div>
+            <div><strong id="pd-stat-listeners">—</strong><span>Oyentes</span></div>
+            <div><strong id="pd-stat-streaming">—</strong><span>Streaming</span></div>
           </div>
         </div>
-        <div class="pd-shots">
-          <img src={studioShots[0]} width="600" height="256" loading="lazy" decoding="async" alt="" />
-          <img src={studioShots[1]} width="600" height="192" loading="lazy" decoding="async" alt="" />
-          <img src={studioShots[2]} width="600" height="320" loading="lazy" decoding="async" alt="" />
-          <div class="pd-solo">Solo<br />verdad</div>
-        </div>
+        <div class="pd-shots" id="pd-shots"></div>
       </section>
 
-      <!-- SECTION: FRASES DE LA CALLE -->
-      <figure class="pd-quote">
+      <figure class="pd-quote" id="pd-quote" hidden>
         <span class="pd-quote-mark" aria-hidden="true">“</span>
-        <blockquote>El rap no es solo música, es la CNN del barrio. Si no lo cuentas tú, alguien más va a mentir por ti.</blockquote>
-        <figcaption>
-          <span class="pd-quote-avatar"><img src="https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=100&q=80" width="48" height="48" alt="" loading="lazy" decoding="async" /></span>
-          <span class="pd-quote-who"><strong>Phantom G</strong><small>Episodio #042</small></span>
-        </figcaption>
+        <blockquote id="pd-quote-text"></blockquote>
+        <figcaption id="pd-quote-cap"></figcaption>
       </figure>
 
-      <!-- SECTION: CTA -->
-      <section class="pd-cta" id="cta">
-        <h2>¿Tienes algo que decir?</h2>
-        <p>Buscamos nuevas voces, nuevas historias y nuevos beats. Si crees que tienes lo necesario para sentarte en La Pecera, mándanos tu demo.</p>
-        <div class="pd-actions pd-actions-center">
-          <a href="#" class="pd-btn pd-btn-primary">Enviar demo</a>
-          <a href="#" class="pd-btn pd-btn-ghost">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.279 0 6.554 9.888 2.64 5.122 1.588 5.945-11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
-            WhatsApp
-          </a>
-        </div>
+      <section class="pd-cta" id="pd-cta" hidden>
+        <h2 id="pd-cta-title">¿Tienes algo que decir?</h2>
+        <p id="pd-cta-text">Buscamos nuevas voces, nuevas historias y nuevos beats.</p>
+        <div class="pd-actions pd-actions-center" id="pd-cta-actions"></div>
       </section>
 
     </div>
@@ -213,6 +111,8 @@ const studioShots = [
     border-color: var(--pd-line, rgba(255,255,255,.24)) !important;
     box-shadow: none !important; background: var(--bg-card) !important;
   }
+  .pd-page [hidden] { display: none !important; }
+  .pd-empty { grid-column: 1 / -1; margin: 0; padding: 36px 16px; text-align: center; font-size: 16px; line-height: 1.55; color: var(--text-secondary); }
 
   .pd-hero {
     display: flex; flex-direction: column; gap: 20px;
@@ -281,9 +181,13 @@ const studioShots = [
   .pd-section-head h2 { margin: 0; font-size: clamp(26px, 6vw, 36px); font-weight: 1000; text-transform: uppercase; letter-spacing: -0.02em; line-height: 1; }
   .pd-tags { display: flex; flex-wrap: wrap; gap: 8px; }
   .pd-tag {
-    font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em;
-    padding: 7px 13px; border-radius: 999px; border: 1px solid var(--pd-line-strong); color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 10px 16px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--pd-line-strong); background: transparent; color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em;
   }
+  .pd-tag.is-active { background: var(--pd-red); border-color: var(--pd-red); color: #ffffff; }
+  .pd-tag:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
   .pd-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
   .pd-card {
     display: flex; flex-direction: column; gap: 16px;
@@ -295,6 +199,7 @@ const studioShots = [
   .pd-card:hover { border-color: var(--pd-line-strong); background: var(--bg-hover); }
   .pd-thumb { position: relative; width: 100%; aspect-ratio: 16 / 10; flex: none; border-radius: 14px; overflow: hidden; border: 1px solid var(--pd-line); background: var(--bg-hover); }
   .pd-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pd-thumb-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 1000; color: #ffffff; background: linear-gradient(145deg, var(--pd-red), var(--pd-green)); }
   .pd-play {
     position: absolute; right: 12px; bottom: 12px;
     width: 54px; height: 54px; border-radius: 50%; border: 2px solid #ffffff;
@@ -318,6 +223,7 @@ const studioShots = [
   .pd-card p { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: var(--text-secondary); }
   .pd-host { display: flex; align-items: center; gap: 9px; margin-top: 14px; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text); }
   .pd-host-avatar { width: 28px; height: 28px; flex: none; border-radius: 50%; border: 1px solid var(--pd-line-strong); background: var(--pd-green); }
+  .pd-audio { margin-top: 14px; width: 100%; }
 
   .pd-studio {
     display: flex; flex-direction: column; gap: 24px;
@@ -349,7 +255,7 @@ const studioShots = [
   .pd-quote-mark { display: block; font-size: 54px; line-height: 0.6; color: var(--pd-red); font-family: Georgia, serif; }
   .pd-quote blockquote { margin: 14px auto 0; max-width: 28ch; font-size: clamp(22px, 5.5vw, 34px); font-weight: 1000; line-height: 1.15; text-transform: uppercase; letter-spacing: -0.01em; }
   .pd-quote figcaption { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 22px; }
-  .pd-quote-avatar { width: 54px; height: 54px; flex: none; border-radius: 50%; overflow: hidden; border: 2px solid var(--pd-red); }
+  .pd-quote-avatar { width: 54px; height: 54px; flex: none; border-radius: 50%; overflow: hidden; border: 2px solid var(--pd-red); background: var(--bg-hover); display: flex; align-items: center; justify-content: center; font-weight: 1000; }
   .pd-quote-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .pd-quote-who { text-align: left; display: flex; flex-direction: column; gap: 2px; }
   .pd-quote-who strong { font-size: 16px; font-weight: 1000; text-transform: uppercase; }
@@ -396,18 +302,274 @@ const studioShots = [
 </style>
 
 <script>
-    // Simple script to handle play buttons (dispatch event for Floating Player)
-    document.querySelectorAll('.play-podcast-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            const spotifyId = (e.currentTarget as HTMLElement).dataset.spotifyId;
-            if (spotifyId) {
-                // Dispatch event to global window for Floating Player to pick up
-                window.dispatchEvent(new CustomEvent('play-spotify-track', { 
-                    detail: { id: spotifyId } 
-                }));
-            }
-        });
+  import { supabase } from '../lib/supabase';
+
+  type Episode = {
+    id: string;
+    title: string;
+    description: string | null;
+    host: string | null;
+    audio_url: string | null;
+    spotify_id: string | null;
+    spotify_url: string | null;
+    cover_url: string | null;
+    duration: string | null;
+    tags: string[] | null;
+    episode_number: number | null;
+    is_featured: boolean;
+    published_at: string | null;
+    created_at: string;
+  };
+
+  type Settings = Record<string, string | null>;
+
+  const page = document.querySelector('.pd-page') as HTMLElement | null;
+  let episodes: Episode[] = [];
+  let activeTag = 'todos';
+  let actionsBound = false;
+
+  function esc(value: unknown): string {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function text(id: string, value: string | null | undefined): void {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value || '';
+  }
+
+  function show(id: string, visible: boolean): void {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !visible;
+  }
+
+  function formatDate(value: string | null): string {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }).toUpperCase();
+  }
+
+  function normalizeTag(value: string): string {
+    return value.trim().toLowerCase();
+  }
+
+  function spotifyIdFrom(ep: Episode): string {
+    if (ep.spotify_id) return ep.spotify_id;
+    if (!ep.spotify_url) return '';
+    const match = ep.spotify_url.match(/track\/([A-Za-z0-9]+)/);
+    return match ? match[1] : '';
+  }
+
+  function renderTags(): void {
+    const box = document.getElementById('pd-tags');
+    if (!box) return;
+    const tags = Array.from(new Set(
+      episodes.flatMap((ep) => (ep.tags || []).map((tag) => String(tag).trim()).filter(Boolean)),
+    ));
+    const all = ['todos', ...tags];
+    if (!all.includes(activeTag)) activeTag = 'todos';
+    box.innerHTML = all.map((tag) => `
+      <button type="button" class="pd-tag${tag === activeTag ? ' is-active' : ''}" data-tag="${esc(tag)}" aria-pressed="${tag === activeTag}">${esc(tag)}</button>
+    `).join('');
+    box.hidden = tags.length === 0;
+  }
+
+  function renderEpisodes(): void {
+    const grid = document.getElementById('pd-grid');
+    if (!grid) return;
+    const filtered = activeTag === 'todos'
+      ? episodes
+      : episodes.filter((ep) => (ep.tags || []).some((tag) => normalizeTag(String(tag)) === normalizeTag(activeTag)));
+
+    if (episodes.length === 0) {
+      grid.innerHTML = '<p class="pd-empty">Aún no hay episodios publicados. Vuelve pronto.</p>';
+      return;
+    }
+    if (filtered.length === 0) {
+      grid.innerHTML = '<p class="pd-empty">Sin episodios con esta etiqueta.</p>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map((ep) => {
+      const spotifyId = spotifyIdFrom(ep);
+      const play = spotifyId
+        ? `<button type="button" class="pd-play play-podcast-btn" data-spotify-id="${esc(spotifyId)}" aria-label="Reproducir ${esc(ep.title)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>`
+        : '';
+      const audio = !spotifyId && ep.audio_url
+        ? `<audio class="pd-audio" controls preload="none" src="${esc(ep.audio_url)}"></audio>`
+        : '';
+      const cover = ep.cover_url
+        ? `<img src="${esc(ep.cover_url)}" width="384" height="240" loading="lazy" decoding="async" alt="" />`
+        : `<span class="pd-thumb-empty" aria-hidden="true">♪</span>`;
+      const tag = (ep.tags || [])[0] || '';
+      const date = formatDate(ep.published_at || ep.created_at);
+      return `
+        <article class="pd-card">
+          <div class="pd-thumb">
+            ${cover}
+            ${play}
+            ${ep.duration ? `<span class="pd-duration">${esc(ep.duration)}</span>` : ''}
+          </div>
+          <div class="pd-card-body">
+            <div class="pd-meta">
+              ${date ? `<span class="pd-date">${esc(date)}</span><span class="pd-dot" aria-hidden="true"></span>` : ''}
+              ${tag ? `<span>${esc(tag)}</span>` : ''}
+              ${ep.episode_number ? `<span class="pd-dot" aria-hidden="true"></span><span>#${ep.episode_number}</span>` : ''}
+            </div>
+            <h3>${esc(ep.title)}</h3>
+            ${ep.description ? `<p>${esc(ep.description)}</p>` : ''}
+            ${ep.host ? `<div class="pd-host"><span class="pd-host-avatar" aria-hidden="true"></span><span>Host: ${esc(ep.host)}</span></div>` : ''}
+            ${audio}
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  function renderBooth(featured: Episode | null): void {
+    if (!featured) { show('pd-booth', false); return; }
+    show('pd-booth', true);
+    text('pd-booth-host', featured.host || featured.title);
+    text('pd-booth-duration', featured.duration || '—');
+  }
+
+  function renderSettings(settings: Settings | null, featured: Episode | null): void {
+    const s = settings || {};
+    const textOr = (value: string | null | undefined, fallback: string) => (value && String(value).trim() ? String(value) : fallback);
+
+    const titleEl = document.getElementById('pd-hero-title');
+    if (titleEl) {
+      const raw = textOr(s.hero_title, 'Wild Talks');
+      titleEl.innerHTML = esc(raw).replace(/\s(\S+)$/, ' <span>$1</span>');
+    }
+    text('pd-hero-sub', textOr(s.hero_subtitle, 'Conversaciones desde el corazón del underground.'));
+    text('pd-booth-signal', textOr(s.booth_signal, 'Wild Talks'));
+    text('pd-booth-label', textOr(s.booth_label, 'En cabina'));
+
+    const live = document.getElementById('pd-live');
+    if (live) {
+      live.hidden = !s.hero_kicker;
+      text('pd-live-text', s.hero_kicker);
+    }
+    show('pd-hero-actions', episodes.length > 0);
+    renderBooth(featured);
+
+    const studioText = textOr(s.studio_text, '');
+    const studioLead = textOr(s.studio_lead, '');
+    const shotUrls = [s.studio_image_1, s.studio_image_2, s.studio_image_3].filter(Boolean) as string[];
+    const hasStudio = Boolean(studioLead || studioText || shotUrls.length || episodes.length || s.stat_listeners_value || s.stat_streaming_value);
+    show('pd-studio', hasStudio);
+    if (hasStudio) {
+      const studioTitle = document.getElementById('pd-studio-title');
+      if (studioTitle) {
+        const raw = textOr(s.studio_title, 'La Pecera');
+        studioTitle.innerHTML = `Dentro de <span>${esc(raw)}</span>`;
+      }
+      text('pd-studio-lead', studioLead);
+      text('pd-studio-text', studioText);
+      text('pd-stat-episodes', String(episodes.length));
+      text('pd-stat-listeners', textOr(s.stat_listeners_value, '—'));
+      text('pd-stat-streaming', textOr(s.stat_streaming_value, '—'));
+      const shots = document.getElementById('pd-shots');
+      if (shots) {
+        shots.innerHTML = shotUrls.map((url) => `<img src="${esc(url)}" width="520" height="240" loading="lazy" decoding="async" alt="" />`).join('') +
+          `<div class="pd-solo">Solo<br />verdad</div>`;
+        shots.hidden = shotUrls.length === 0;
+      }
+    }
+
+    const quoteText = textOr(s.quote_text, '');
+    show('pd-quote', Boolean(quoteText));
+    if (quoteText) {
+      text('pd-quote-text', quoteText);
+      const cap = document.getElementById('pd-quote-cap');
+      if (cap) {
+        const avatar = s.quote_avatar_url
+          ? `<span class="pd-quote-avatar"><img src="${esc(s.quote_avatar_url)}" width="48" height="48" alt="" loading="lazy" decoding="async" /></span>`
+          : `<span class="pd-quote-avatar" aria-hidden="true">${esc((s.quote_author || 'W').trim().slice(0, 1).toUpperCase())}</span>`;
+        cap.innerHTML = `${avatar}<span class="pd-quote-who"><strong>${esc(s.quote_author || '')}</strong><small>${esc(s.quote_episode || '')}</small></span>`;
+      }
+    }
+
+    const ctaTitle = textOr(s.cta_title, '');
+    show('pd-cta', Boolean(ctaTitle || s.cta_primary_url || s.cta_whatsapp_url));
+    if (ctaTitle) {
+      text('pd-cta-title', ctaTitle);
+      text('pd-cta-text', textOr(s.cta_text, ''));
+      const actions = document.getElementById('pd-cta-actions');
+      if (actions) {
+        const links: string[] = [];
+        if (s.cta_primary_url) links.push(`<a href="${esc(s.cta_primary_url)}" class="pd-btn pd-btn-primary">${esc(s.cta_primary_label || 'Enviar demo')}</a>`);
+        if (s.cta_whatsapp_url) links.push(`<a href="${esc(s.cta_whatsapp_url)}" target="_blank" rel="noopener noreferrer" class="pd-btn pd-btn-ghost">${esc(s.cta_whatsapp_label || 'WhatsApp')}</a>`);
+        actions.innerHTML = links.join('');
+        actions.hidden = links.length === 0;
+      }
+    }
+  }
+
+  function buildWave(): void {
+    const wave = document.getElementById('pd-wave');
+    if (!wave || wave.childElementCount) return;
+    wave.innerHTML = Array.from({ length: 30 }).map((_, i) => {
+      const height = 18 + Math.round(Math.random() * 82);
+      return `<span class="pd-wave-bar" style="height:${height}%;animation-delay:${(i * 0.05).toFixed(2)}s;animation-duration:${(0.6 + Math.random()).toFixed(2)}s"></span>`;
+    }).join('');
+  }
+
+  async function loadPodcasts(): Promise<void> {
+    if (!page || page.dataset.pdInit === '1') return;
+    page.dataset.pdInit = '1';
+    buildWave();
+
+    const settingsRes = await supabase.from('podcast_settings').select('*').eq('id', 1).maybeSingle();
+    const settings = (!settingsRes.error && settingsRes.data) ? (settingsRes.data as Settings) : null;
+
+    const { data, error } = await supabase
+      .from('podcast_episodes')
+      .select('*')
+      .eq('is_published', true)
+      .order('published_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .limit(60);
+
+    episodes = error ? [] : ((data || []) as Episode[]);
+    const featured = episodes.find((ep) => ep.is_featured) || episodes[0] || null;
+    renderSettings(settings, featured);
+    renderTags();
+    renderEpisodes();
+  }
+
+  function bindPodcastActions(): void {
+    if (actionsBound) return;
+    actionsBound = true;
+    document.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement | null;
+      const chip = target?.closest('.pd-tag') as HTMLElement | null;
+      if (chip) {
+        activeTag = chip.dataset.tag || 'todos';
+        renderTags();
+        renderEpisodes();
+        return;
+      }
+      const btn = target?.closest('.play-podcast-btn') as HTMLElement | null;
+      if (btn) {
+        event.preventDefault();
+        event.stopPropagation();
+        const spotifyId = btn.dataset.spotifyId;
+        if (spotifyId) {
+          window.dispatchEvent(new CustomEvent('play-spotify-track', { detail: { id: spotifyId } }));
+        }
+      }
     });
+  }
+
+  bindPodcastActions();
+  void loadPodcasts();
+  document.addEventListener('astro:page-load', () => {
+    if (page) delete page.dataset.pdInit;
+    void loadPodcasts();
+  });
 </script>

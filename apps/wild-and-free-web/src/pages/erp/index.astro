@@ -64,6 +64,36 @@ import ErpLayout from '../../layouts/ErpLayout.astro';
       <span class="dash-card-value" id="statTracks">—</span>
       <span class="dash-card-link">Ver catálogo →</span>
     </a>
+    <a class="dash-card" href="/erp/podcasts">
+      <span class="dash-card-icon">🎙️</span>
+      <span class="dash-card-title">Podcasts publicados</span>
+      <span class="dash-card-value" id="statPodcasts">—</span>
+      <span class="dash-card-link">Gestionar →</span>
+    </a>
+    <a class="dash-card" href="/erp/honor">
+      <span class="dash-card-icon">🏆</span>
+      <span class="dash-card-title">Honor activos</span>
+      <span class="dash-card-value" id="statHonor">—</span>
+      <span class="dash-card-link">Gestionar →</span>
+    </a>
+    <a class="dash-card" href="/erp/ascension">
+      <span class="dash-card-icon">🚀</span>
+      <span class="dash-card-title">Ascensión activos</span>
+      <span class="dash-card-value" id="statAscension">—</span>
+      <span class="dash-card-link">Gestionar →</span>
+    </a>
+    <a class="dash-card" href="/erp/artistas">
+      <span class="dash-card-icon">🎤</span>
+      <span class="dash-card-title">Artistas en roster</span>
+      <span class="dash-card-value" id="statRosterArtists">—</span>
+      <span class="dash-card-link">Gestionar →</span>
+    </a>
+    <a class="dash-card" href="/erp/versus">
+      <span class="dash-card-icon">⚔️</span>
+      <span class="dash-card-title">Freestylers activos</span>
+      <span class="dash-card-value" id="statFreestylers">—</span>
+      <span class="dash-card-link">Gestionar →</span>
+    </a>
   </div>
 
   <h2 class="dash-section-title">Accesos rápidos</h2>
@@ -76,6 +106,12 @@ import ErpLayout from '../../layouts/ErpLayout.astro';
     <a href="/erp/inventario" class="dash-action">🏷️ Inventario</a>
     <a href="/erp/pedidos" class="dash-action">📦 Pedidos</a>
     <a href="/erp/tags" class="dash-action">🏷️ Tags</a>
+    <a href="/erp/podcasts" class="dash-action">🎙️ Podcasts</a>
+    <a href="/erp/honor" class="dash-action">🏆 Honor &amp; Free</a>
+    <a href="/erp/ascension" class="dash-action">🚀 Ascensión</a>
+    <a href="/erp/artistas" class="dash-action">🎤 Artistas</a>
+    <a href="/erp/versus" class="dash-action">⚔️ Versus</a>
+    <a href="/erp/eventos" class="dash-action">📅 Eventos</a>
     <a href="/erp/logs" class="dash-action">📋 Logs</a>
     <a href="/erp/configuracion" class="dash-action">⚙️ Configuración</a>
   </div>
@@ -394,6 +430,19 @@ import ErpLayout from '../../layouts/ErpLayout.astro';
       const all = await supabase.from('events').select('id', { count: 'exact', head: true });
       setStat('statEvents', all.error ? '—' : (all.count ?? 0));
     }
+
+    const [podcasts, honor, ascension, rosterArtists, freestylers] = await Promise.all([
+      supabase.from('podcast_episodes').select('id', { count: 'exact', head: true }).eq('is_published', true),
+      supabase.from('honor_standings').select('id', { count: 'exact', head: true }).eq('is_active', true),
+      supabase.from('ascension_participants').select('id', { count: 'exact', head: true }).eq('is_active', true),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).ilike('role', 'artist'),
+      supabase.from('freestylers').select('id', { count: 'exact', head: true }).eq('is_active', true),
+    ]);
+    setStat('statPodcasts', countValue(podcasts));
+    setStat('statHonor', countValue(honor));
+    setStat('statAscension', countValue(ascension));
+    setStat('statRosterArtists', countValue(rosterArtists));
+    setStat('statFreestylers', countValue(freestylers));
   }
 
   function renderActivity(rows: Row[]): void {
