@@ -153,18 +153,24 @@ export async function loadNewsSidebar(): Promise<void> {
     el.innerHTML = posts.map((p: any) => {
       const author = (p as any).author || {};
       const initials = (author.nombre || author.username || 'WG').substring(0, 2).toUpperCase();
-      return `<article class="news-item group flex gap-3 p-3 rounded-xl border border-[var(--border-faint)] hover:border-[var(--primary)] hover:bg-[var(--bg-card)] transition-all cursor-pointer" data-news-id="${p.id}">
+      const excerpt = String(renderRichContent(p.content || ''))
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 110);
+      return `<article class="news-item group cursor-pointer" data-news-id="${p.id}">
         <span class="wg-star-host">
           <div class="news-item-avatar">${initials}</div>
           ${closeStarMarkup(closeOwners, p.author_id, '', 16)}
         </span>
-        <div class="flex-1 min-w-0">
-          <h4 class="text-xs font-black uppercase leading-tight group-hover:text-[var(--primary)] transition-colors">${p.title || ''}</h4>
-          <div class="flex items-center gap-2 mt-1 text-[8px] text-[var(--text-faint)]">
+        <div>
+          <h4 class="group-hover:text-[var(--primary)] transition-colors">${p.title || ''}</h4>
+          ${excerpt ? `<p class="tw-news-excerpt">${excerpt}</p>` : ''}
+          <div class="flex items-center">
             <a href="/artista/${author.username || ''}" class="author-name-link">${author.nombre || author.username || 'Crew'}</a>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <time>${new Date(p.published_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</time>
-            ${p.image_url ? '<span>· 🖼️</span>' : ''}
+            ${p.image_url ? '<span aria-hidden="true">· 🖼️</span>' : ''}
           </div>
         </div>
       </article>`;
