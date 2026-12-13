@@ -14,22 +14,23 @@ const artists = await getArtistsFromDB();
 ---
 
 <Layout config={config}>
+  <script is:inline>
+    document.body.classList.add('wg-clean-xmas');
+    document.addEventListener('astro:before-swap', () => document.body.classList.remove('wg-clean-xmas'), { once: true });
+  </script>
   <div class="roster-page">
 
-    <!-- HEADER MINIMALISTA -->
-    <header class="roster-header">
-      <div class="container">
-        <p class="roster-eyebrow">WILD GVNG</p>
-        <h1 class="roster-title">Roster</h1>
-      </div>
-    </header>
-
-    <!-- FILTERS (minimalista, sin géneros) -->
-    <section class="roster-meta">
-      <div class="container">
-        <span id="artist-count">{artists.length}</span> artistas en el roster
-      </div>
-    </section>
+    <!-- HEADER -->
+    <div class="roster-shell">
+      <header class="roster-header">
+        <div>
+          <p class="roster-eyebrow"><span class="roster-dot" aria-hidden="true"></span>Wild Gvng · Crew<span class="roster-season">Especial de invierno</span></p>
+          <h1 class="roster-title">Roster</h1>
+          <p class="roster-sub">Conoce a los artistas de la crew, entra a su perfil y apóyalos con un partnear.</p>
+        </div>
+        <p class="roster-count"><strong id="artist-count">{artists.length}</strong><span>artistas</span></p>
+      </header>
+    </div>
 
     <!-- ROSTER GRID -->
     <section class="roster-grid-section">
@@ -121,343 +122,234 @@ const artists = await getArtistsFromDB();
 </Layout>
 
 <style>
-  /* ===== GLOBALS ===== */
+  /* ═══ Roster — mobile-first, bordes definidos, rojo/blanco/verde ═══ */
   .roster-page {
+    --roster-pad: 14px;
+    --roster-line: color-mix(in srgb, var(--text) 24%, transparent);
+    --roster-line-strong: color-mix(in srgb, var(--text) 42%, transparent);
+    --roster-red: var(--xmas-red, #dc2626);
+    --roster-green: var(--xmas-green, #16a34a);
     min-height: 100vh;
     background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
     overflow-x: hidden;
   }
-  .container {
-    max-width: 1200px;
+  .roster-shell,
+  .roster-page .container {
+    width: calc(100% - (var(--roster-pad) * 2));
+    max-width: 1440px;
     margin: 0 auto;
-    padding: 0 20px;
+  }
+  body.wg-clean-xmas .xmas-screen-frame { display: none !important; }
+  body.wg-clean-xmas .xmas-floating-ornaments,
+  body.wg-clean-xmas .xmas-ornament { display: none !important; }
+  body.wg-clean-xmas .xmas-container::before,
+  body.wg-clean-xmas .xmas-card::before { display: none !important; }
+  body.wg-clean-xmas .xmas-container,
+  body.wg-clean-xmas .xmas-card {
+    border-color: var(--roster-line, rgba(255,255,255,.24)) !important;
+    box-shadow: none !important;
+    background: var(--bg-card) !important;
   }
 
-  /* ===== HEADER (MINIMALISTA) ===== */
   .roster-header {
-    padding: 48px 0 12px;
-    border-bottom: 1px solid var(--border-faint);
+    position: relative;
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 14px 20px;
+    margin-top: 14px;
+    padding: 20px 18px;
+    border: 1px solid var(--roster-line-strong);
+    border-radius: 20px;
+    background: var(--surface-solid, #0a0a0a);
+    overflow: hidden;
+  }
+  .roster-header::before {
+    content: ''; position: absolute; inset: 0 0 auto; height: 3px;
+    background: linear-gradient(90deg, var(--roster-red) 0%, #ffffff 50%, var(--roster-green) 100%);
   }
   .roster-eyebrow {
-    margin: 0 0 6px;
-    font-size: 0.6rem;
-    font-weight: 800;
-    letter-spacing: 0.35em;
-    text-transform: uppercase;
-    color: var(--primary);
-    font-family: monospace;
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    margin: 0;
+    font-size: 12px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--text);
+  }
+  .roster-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--roster-red); }
+  .roster-season {
+    margin-left: auto; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--roster-line-strong);
+    background: #ffffff; color: var(--roster-red); letter-spacing: 0.08em;
   }
   .roster-title {
-    margin: 0;
-    font-size: 3rem;
-    font-weight: 900;
-    letter-spacing: -0.02em;
-    text-transform: uppercase;
-    color: var(--text);
-    line-height: 1;
+    margin: 10px 0 0;
+    font-size: clamp(2.8rem, 9vw, 4.4rem);
+    font-weight: 1000; line-height: 0.92; letter-spacing: -0.04em;
+    text-transform: uppercase; color: var(--text);
   }
-  @media (max-width: 768px) {
-    .roster-header { padding: 32px 0 12px; }
-    .roster-title { font-size: 2.2rem; }
+  .roster-sub { max-width: 52ch; margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: var(--text-secondary); }
+  .roster-count {
+    display: flex; align-items: baseline; gap: 8px;
+    margin: 0; padding: 10px 16px;
+    border: 1px solid var(--roster-line-strong); border-radius: 999px;
+    background: var(--bg-card);
+    font-size: 13px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary);
+    white-space: nowrap;
   }
+  .roster-count strong { color: var(--roster-red); font-size: 20px; font-weight: 1000; }
 
-  /* ===== META (minimalista) ===== */
-  .roster-meta {
-    padding: 18px 0;
-    border-bottom: 1px solid var(--border-faint);
-    font-size: 0.6rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.15em;
-    color: var(--border-soft);
-  }
-
-  /* ===== ROSTER GRID ===== */
-  .roster-grid-section {
-    padding: 40px 0 80px;
+  .roster-grid-section { padding: 20px 0 8px; }
+  .roster-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
   }
   .roster-empty {
     grid-column: 1 / -1;
-    padding: 56px 24px;
+    padding: 44px 22px;
     text-align: center;
-    border: 1px dashed var(--border-muted);
+    border: 1px dashed var(--roster-line-strong);
     border-radius: 20px;
     background: var(--bg-card);
   }
   .roster-empty-title {
     margin: 0 0 8px;
-    font-size: 1.1rem;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text);
+    font-size: 24px; font-weight: 1000; line-height: 1.15;
+    text-transform: uppercase; letter-spacing: 0.01em; color: var(--text);
   }
   .roster-empty-text {
-    margin: 0 auto 20px;
-    max-width: 520px;
-    font-size: 12px;
-    line-height: 1.6;
-    color: var(--text-muted);
+    margin: 0 auto 22px; max-width: 56ch;
+    font-size: 16px; line-height: 1.6; color: var(--text-secondary);
   }
-  .roster-empty-text strong { color: var(--primary); }
+  .roster-empty-text strong { color: var(--roster-red); }
   .roster-empty-cta {
-    display: inline-block;
-    padding: 12px 22px;
-    border-radius: 10px;
-    background: var(--primary);
-    color: #000;
-    font-size: 10px;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 50px; padding: 13px 26px;
+    border-radius: 999px;
+    background: var(--roster-red); color: #ffffff;
+    font-size: 13px; font-weight: 1000; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none;
   }
-  .roster-empty-cta:hover { filter: brightness(1.06); }
-  .roster-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
-  }
-  @media (max-width: 900px) {
-    .roster-grid { grid-template-columns: repeat(2, 1fr); }
-  }
-  @media (max-width: 560px) {
-    .container { padding: 0 16px; }
-    .roster-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .card-info { padding: 12px 12px 0; }
-    .card-name { font-size: 0.85rem; letter-spacing: 0.03em; }
-    .card-origin { font-size: 0.55rem; }
-    .card-tags { gap: 3px; margin-top: 4px; }
-    .card-action { padding: 10px 12px 0; }
-    .partnear-btn { padding: 8px 4px; gap: 4px; }
-    .partnear-icon { font-size: 0.7rem; }
-    .partnear-label { font-size: 0.5rem; letter-spacing: 0.08em; }
-    .partnear-count { font-size: 0.55rem; }
-    .card-stats { padding: 8px 12px 12px; margin-top: 10px; }
-    .stat { font-size: 0.5rem; }
-    .join-card { padding: 28px 18px; border-radius: 18px; }
-    .join-title { font-size: 1.5rem; }
-    .join-btn { width: 100%; padding: 14px 18px; }
-  }
-  @media (max-width: 380px) {
-    .roster-grid { grid-template-columns: 1fr; }
-  }
+  .roster-empty-cta:hover { filter: brightness(1.1); }
+  .roster-empty-cta:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
 
-  /* ===== ARTIST CARD ===== */
   .artist-card {
     background: var(--bg-card);
-    border: 1px solid var(--border-faint);
+    border: 1px solid var(--roster-line-strong);
     border-radius: 20px;
     overflow: hidden;
-    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    text-decoration: none;
-    display: flex;
-    flex-direction: column;
+    text-decoration: none; color: var(--text);
+    display: flex; flex-direction: column;
     animation: fadeUp 0.6s ease-out backwards;
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
   }
-  .artist-card:hover {
-    transform: translateY(-6px);
-    border-color: rgba(201,131,0,0.4);
-    box-shadow: 0 20px 60px -15px rgba(201,131,0,0.15);
-  }
-  .artist-card.hidden {
-    display: none;
-  }
+  .artist-card:hover { border-color: #ffffff; background: var(--bg-hover); transform: translateY(-2px); }
+  .artist-card:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+  .artist-card.hidden { display: none; }
 
-  /* Photo */
-  .card-photo {
-    position: relative;
-    aspect-ratio: 1;
-    overflow: hidden;
-  }
-  .card-photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.6s ease;
-  }
-  .artist-card:hover .card-photo img {
-    transform: scale(1.05);
-  }
+  .card-photo { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--roster-line); background: var(--bg-hover); }
+  .card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
+  .artist-card:hover .card-photo img { transform: scale(1.04); }
   .card-initials {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 3rem;
-    font-weight: 900;
-    color: var(--primary);
-    background: var(--bg-card);
-    border: 1px solid var(--border);
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3.2rem; font-weight: 1000; color: #ffffff;
+    background: linear-gradient(145deg, var(--roster-red), var(--roster-green));
   }
-  .card-glow {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    background: radial-gradient(circle at 50% 0%, rgba(201,131,0,0.2) 0%, transparent 70%);
-    transition: opacity 0.4s;
-  }
-  .artist-card:hover .card-glow {
-    opacity: 1;
-  }
+  .card-glow { display: none; }
 
-  /* Info */
-  .card-info {
-    padding: 20px 20px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: 1;
-  }
+  .card-info { padding: 18px 18px 0; display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
   .card-name {
-    font-size: 1.1rem;
-    font-weight: 900;
-    color: var(--text);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     margin: 0;
+    font-size: 21px; font-weight: 1000; line-height: 1.15;
+    text-transform: uppercase; letter-spacing: 0.01em; color: var(--text);
+    overflow-wrap: anywhere;
   }
-  .card-origin {
-    font-size: 0.65rem;
-    color: var(--border-soft);
-    margin-top: 2px;
-  }
-  .card-tags {
-    display: flex;
-    gap: 4px;
-    margin-top: 6px;
-    flex-wrap: wrap;
-  }
-  .card-tag {
-    padding: 2px 8px;
-    border-radius: 100px;
-    font-size: 0.5rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    border: 1px solid;
-    font-family: monospace;
-  }
+  .card-origin { font-size: 13px; font-weight: 800; line-height: 1.45; color: var(--text-secondary); margin-top: 2px; }
+  .card-tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 
-  /* Partnear */
-  .card-action {
-    padding: 16px 20px 0;
-  }
+  .card-action { padding: 16px 18px 0; }
   .partnear-btn {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 10px;
-    border-radius: 12px;
-    background: var(--bg-card);
-    border: 1px solid var(--bg-hover);
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: all 0.2s;
-    font-family: inherit;
+    width: 100%; min-height: 48px;
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    padding: 12px 14px;
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid var(--roster-line-strong);
+    color: var(--text);
+    cursor: pointer; font-family: inherit;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
   }
-  .partnear-btn:hover {
-    background: rgba(201,131,0,0.1);
-    border-color: rgba(201,131,0,0.3);
-    color: #C98300;
-  }
-  .partnear-btn.active {
-    background: rgba(201,131,0,0.15);
-    border-color: rgba(201,131,0,0.5);
-    color: #C98300;
-  }
-  .partnear-icon { font-size: 0.8rem; }
-  .partnear-label {
-    font-size: 0.6rem;
-    font-weight: 900;
-    letter-spacing: 0.15em;
-  }
-  .partnear-count {
-    font-size: 0.6rem;
-    font-weight: 700;
-    color: var(--border-soft);
-  }
+  .partnear-btn:hover { border-color: var(--roster-red); color: var(--roster-red); }
+  .partnear-btn:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+  .partnear-btn.active { background: var(--roster-red); border-color: var(--roster-red); color: #ffffff; }
+  .partnear-icon { font-size: 16px; line-height: 1; }
+  .partnear-label { font-size: 13px; font-weight: 1000; letter-spacing: 0.1em; text-transform: uppercase; }
+  .partnear-count { font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; opacity: 0.85; }
 
-  /* Stats */
   .card-stats {
-    padding: 12px 20px 16px;
-    display: flex;
-    justify-content: space-between;
-    border-top: 1px solid var(--bg-card);
-    margin-top: 12px;
-  }
-  .stat {
-    font-size: 0.6rem;
-    font-weight: 600;
-    color: var(--border-soft);
+    padding: 14px 18px 16px;
+    margin-top: 14px;
+    display: flex; justify-content: space-between; gap: 12px;
+    border-top: 1px solid var(--roster-line);
+    font-size: 13px; font-weight: 800; color: var(--text-secondary);
   }
 
-  /* ===== JOIN CTA ===== */
-  .join-section {
-    padding: 0 0 80px;
-  }
+  .join-section { padding: 20px 0 72px; }
   .join-card {
-    background: linear-gradient(135deg, rgba(201,131,0,0.08), rgba(138,3,3,0.05));
-    border: 1px solid rgba(201,131,0,0.15);
-    border-radius: 24px;
-    padding: 48px;
+    position: relative; overflow: hidden;
+    padding: 34px 22px;
     text-align: center;
+    border: 1px solid var(--roster-line-strong);
+    border-radius: 20px;
+    background: var(--surface-solid, #0a0a0a);
+  }
+  .join-card::before {
+    content: ''; position: absolute; inset: 0 0 auto; height: 3px;
+    background: linear-gradient(90deg, var(--roster-red) 0%, #ffffff 50%, var(--roster-green) 100%);
   }
   .join-label {
-    font-size: 0.6rem;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.2em;
-    color: var(--border-soft);
-    font-family: monospace;
+    font-size: 12px; font-weight: 900; text-transform: uppercase;
+    letter-spacing: 0.16em; color: var(--text-secondary);
   }
   .join-title {
-    font-size: 2rem;
-    font-weight: 900;
-    color: var(--text);
-    text-transform: uppercase;
-    letter-spacing: -0.02em;
-    margin: 8px 0 12px;
+    margin: 10px 0 12px;
+    font-size: clamp(28px, 7vw, 44px); font-weight: 1000; line-height: 1;
+    text-transform: uppercase; letter-spacing: -0.02em; color: var(--text);
   }
-  .join-desc {
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    max-width: 400px;
-    margin: 0 auto 24px;
-    line-height: 1.6;
-  }
+  .join-title span { color: var(--roster-red); }
+  .join-desc { margin: 0 auto 22px; max-width: 52ch; font-size: 16px; line-height: 1.6; color: var(--text-secondary); }
   .join-btn {
-    display: inline-block;
-    padding: 14px 32px;
-    background: #C98300;
-    color: var(--bg);
-    font-size: 0.7rem;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.2em;
-    border-radius: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 50px; padding: 13px 28px;
+    border-radius: 999px;
+    background: var(--roster-red); color: #ffffff;
+    font-size: 13px; font-weight: 1000; text-transform: uppercase; letter-spacing: 0.1em;
     text-decoration: none;
-    transition: all 0.3s;
+    transition: filter 0.18s ease, transform 0.18s ease;
   }
-  .join-btn:hover {
-    background: #e69500;
-    transform: translateY(-2px);
-    box-shadow: 0 12px 30px rgba(201,131,0,0.3);
-  }
+  .join-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .join-btn:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
 
-  /* ===== ANIMATIONS ===== */
+  @media (min-width: 640px) {
+    .roster-page { --roster-pad: 22px; }
+    .roster-header { padding: 22px 26px; }
+    .roster-title { font-size: clamp(3.2rem, 7vw, 5rem); }
+    .roster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .join-card { padding: 42px 30px; }
+  }
+  @media (min-width: 1024px) {
+    .roster-page { --roster-pad: 32px; }
+    .roster-header { padding: 26px 32px; }
+    .roster-title { font-size: clamp(3.6rem, 5vw, 5.4rem); }
+    .roster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    .card-photo { aspect-ratio: 4 / 3; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .artist-card, .card-photo img, .partnear-btn, .join-btn { transition: none; }
+    .artist-card { animation: none; }
+  }
   @keyframes fadeUp {
     from { opacity: 0; transform: translateY(20px); }
     to { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes pulse {
-    0%, 100% { opacity: 0.6; }
-    50% { opacity: 1; }
   }
 </style>
 

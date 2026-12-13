@@ -91,178 +91,263 @@ try {
 ---
 
 <Layout config={config}>
-  <div class="min-h-screen pb-20 selection:bg-wild-orange selection:text-black">
+  <script is:inline>
+    document.body.classList.add('wg-clean-xmas');
+    document.addEventListener('astro:before-swap', () => document.body.classList.remove('wg-clean-xmas'), { once: true });
+  </script>
+  <div class="ev-page">
+    <div class="ev-shell">
+      <header class="ev-head">
+        <p class="ev-kicker"><span class="ev-kicker-dot" aria-hidden="true"></span>Wild Tour 2026<span class="ev-kicker-season">Especial de invierno</span></p>
+        <h1 class="ev-title">Tour</h1>
+        <p class="ev-sub">Shows en vivo, batallas y encuentros con la crew. Elige fecha y asegura tu lugar.</p>
+        <p class="ev-note"><span>Tickets &amp; VIP</span><span aria-hidden="true">·</span><span>Mundial 2024–2025</span></p>
+      </header>
 
-    <!-- Top Bar -->
-    <div class="bg-[var(--bg)] border-b border-[var(--border)] py-3">
-        <div class="container mx-auto px-4 max-w-wide flex justify-between items-center">
-            <span class="text-label-sm font-black uppercase tracking-widest text-wild-orange animate-pulse">Wild Tour 2026</span>
-            <div class="flex gap-4">
-                <span class="text-label-sm font-bold uppercase tracking-widest text-[var(--text)]">Tickets & VIP</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="container mx-auto px-4 py-4 md:py-8 max-w-wide space-y-12 md:space-y-24 relative z-10 animate-fade-in-up">
-
-      <!-- Header Brutalista -->
-      <div class="border-b border-[var(--border)] pb-8 mt-8 relative">
-        <div class="absolute bottom-0 left-0 w-32 h-1 bg-wild-orange z-10"></div>
-        <div class="flex flex-col md:flex-row items-start md:items-end gap-6 mb-8">
-          <h1 class="text-4xl sm:text-7xl md:text-9xl font-black tracking-tighter text-[var(--text)] uppercase leading-none hover:text-wild-orange transition-colors duration-500 cursor-default drop-shadow-2xl">
-            TOUR
-          </h1>
-          <div class="flex flex-col mb-4 md:mb-6">
-             <span class="text-xl font-bold text-[var(--text)] bg-wild-orange px-4 py-1 inline-block w-fit transform skew-x-12 shadow-lg shadow-wild-orange/20">SHOWS EN VIVO</span>
-             <span class="text-sm font-mono text-[var(--text-muted)] tracking-widest mt-2 text-right">MUNDIAL • 2024-2025</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Lista de Eventos (Estilo Ticket Moderno) -->
-      <div class="space-y-12">
+      <section class="ev-list" aria-label="Lista de eventos">
         {events.map((event, index) => (
-          <div class="group relative flex flex-col lg:flex-row bg-[var(--bg)] border border-[var(--border)] rounded-wild-lg overflow-hidden hover:border-wild-orange transition-all duration-300 hover:shadow-wild-glow hover:-translate-y-1 animate-stagger" style={`animation-delay: ${index * 100}ms`}>
-
-            <!-- Caja de Fecha (Talón Izquierdo) -->
-            <div class="lg:w-56 bg-white text-black p-5 sm:p-8 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-dashed border-black/20 relative pattern-dots">
-               <!-- Semi-círculos de perforación -->
-               <div class="absolute -right-[8px] top-1/2 -translate-y-1/2 w-4 h-8 bg-[var(--bg)] rounded-l-full hidden lg:block z-10"></div>
-               <div class="absolute -left-[8px] top-1/2 -translate-y-1/2 w-4 h-8 bg-[var(--bg)] rounded-r-full hidden lg:block z-10"></div>
-
-               <div class="font-mono font-bold text-xl leading-none opacity-50">
-                 N.º<span class="text-wild-orange">{String(index + 1).padStart(3, '0')}</span>
-               </div>
-               <div class="text-center my-6 lg:my-0">
-                 <span class="block text-5xl font-black tracking-tighter">{event.fecha.split(' ')[0]}</span>
-                 <span class="block text-2xl font-bold uppercase tracking-widest mt-1">{event.fecha.split(' ')[1]}</span>
-               </div>
-               <div class="font-mono text-xs font-black text-center border-2 border-black p-1 uppercase tracking-widest">
-                 {event.hora}
-               </div>
+          <article class="ev-card group">
+            <div class="ev-date">
+              <span class="ev-number">N.º {String(index + 1).padStart(3, '0')}</span>
+              <span class="ev-day">{event.fecha.split(' ')[0]}</span>
+              <span class="ev-month">{event.fecha.split(' ').slice(1).join(' ')}</span>
+              <span class="ev-time">{event.hora}</span>
             </div>
 
-            <!-- Main Info (Center) -->
-            <div class="flex-1 p-4 sm:p-6 lg:p-10 relative overflow-hidden">
-               <!-- Background Image Faded -->
-               <div class="absolute inset-0 opacity-20 group-hover:opacity-40 transition-opacity grayscale group-hover:grayscale-0 duration-700">
-                  <img src={event.imagen} width="800" height="500" class="w-full h-full object-cover" />
-               </div>
-               <div class="absolute inset-0 bg-[var(--bg)] opacity-70"></div>
-
-               <div class="relative z-10 flex flex-col justify-between h-full space-y-6">
-                  <div>
-                    <div class="flex items-center gap-3 mb-4">
-                       <div class="text-label-sm font-mono font-bold uppercase tracking-widest">
-                         {event.status === 'sold_out' ? (
-                           <span class="bg-red-600 text-[var(--text)] px-2 py-1 rounded">AGOTADO</span>
-                         ) : event.status === 'proximo' ? (
-                           <span class="bg-[var(--bg-card)] text-[var(--text)] px-2 py-1 rounded border border-[var(--border)]">PRÓXIMAMENTE</span>
-                         ) : (
-                           <span class="bg-wild-orange text-[var(--text)] px-2 py-1 rounded animate-pulse shadow-lg shadow-wild-orange/20">DISPONIBLE</span>
-                         )}
-                       </div>
-                       <span class="text-[var(--text-muted)] text-sm font-mono tracking-widest uppercase flex items-center gap-2">
-                         <span class="w-1.5 h-1.5 rounded-full bg-wild-orange"></span>
-                         {event.ciudad}
-                       </span>
-                    </div>
-                    <h2 class="text-4xl md:text-6xl font-black text-[var(--text)] uppercase tracking-tighter leading-none group-hover:text-[var(--text)] transition-colors drop-shadow-lg">
-                      {event.titulo}
-                    </h2>
-                    <p class="text-wild-orange font-mono text-lg mt-2 uppercase font-bold tracking-tight">{event.lugar}</p>
-                  </div>
-
-                  <p class="text-[var(--text-muted)] font-medium max-w-xl text-sm md:text-base uppercase tracking-wide border-l-4 border-wild-orange pl-4 py-1">
-                     {event.descripcion}
-                  </p>
-
-                  {event.lineup.length > 0 && (
-                    <div class="pt-2">
-                      <span class="block text-[10px] font-black uppercase tracking-[0.25em] text-wild-orange mb-2">Line-up</span>
-                      <div class="flex flex-wrap gap-2">
-                        {event.lineup.map((artist: any) => (
-                          <span class="px-3 py-1 text-[10px] font-black uppercase tracking-wider border border-wild-orange/40 text-[var(--text)] rounded-full bg-[var(--bg-card)]">
-                            {typeof artist === 'string' ? artist : artist?.name || 'Invitado'}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+            <div class="ev-main">
+              <img class="ev-cover" src={event.imagen} width="800" height="500" alt="" loading="lazy" />
+              <div class="ev-main-copy">
+                <div class="ev-badges">
+                  {event.status === 'sold_out' ? (
+                    <span class="ev-badge ev-badge--sold">Agotado</span>
+                  ) : event.status === 'proximo' ? (
+                    <span class="ev-badge ev-badge--soon">Próximamente</span>
+                  ) : (
+                    <span class="ev-badge ev-badge--live">Disponible</span>
                   )}
-               </div>
+                  <span class="ev-city"><span aria-hidden="true"></span>{event.ciudad}</span>
+                </div>
+                <h2>{event.titulo}</h2>
+                <p class="ev-place">{event.lugar}</p>
+                {event.descripcion && <p class="ev-desc">{event.descripcion}</p>}
+                {event.lineup.length > 0 && (
+                  <div class="ev-lineup">
+                    <span>Line-up</span>
+                    <div>
+                      {event.lineup.map((artist: any) => (
+                        <span>{typeof artist === 'string' ? artist : artist?.name || 'Invitado'}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <!-- Action / Barcode (Right Stub) -->
-            <div class="lg:w-72 bg-[var(--bg)] border-t lg:border-t-0 lg:border-l border-dashed border-[var(--border)] p-5 sm:p-8 flex flex-col justify-between items-center relative">
-
-               <div class="w-full text-right mb-6">
-                  <span class="block text-[var(--text-faint)] text-label-sm font-mono uppercase tracking-widest mb-1">General Admission</span>
-                  <span class="block text-4xl font-black text-[var(--text)]">${event.precio_min}</span>
-               </div>
-
-               <!-- Barcode Visual -->
-               <div class="w-full h-12 bg-white rounded-sm flex items-end justify-between px-3 pb-1 my-4 opacity-70 group-hover:opacity-100 transition-opacity mix-blend-screen">
-                  {Array.from({ length: 24 }).map(() => (
-                     <div class="bg-[var(--bg)] w-[2px] h-[80%]"></div>
-                  ))}
-                  {Array.from({ length: 8 }).map(() => (
-                     <div class="bg-[var(--bg)] w-[4px] h-[100%]"></div>
-                  ))}
-               </div>
-
-               <a href={`/evento?id=${event.id}`} class={`w-full py-4 px-6 font-black uppercase text-center text-xs tracking-[0.2em] rounded-wild-lg transition-all duration-300 transform active:scale-95 ${
-                  event.status === 'sold_out'
-                  ? 'bg-[var(--bg-card)] text-[var(--text-muted)] cursor-not-allowed border border-[var(--border-faint)]'
-                  : 'bg-white text-black hover:bg-wild-orange hover:text-[var(--text)] hover:shadow-lg hover:shadow-wild-orange/30'
-               }`}>
-                  {event.status === 'sold_out' ? 'Sold Out' : 'Comprar Tickets'}
-               </a>
+            <div class="ev-action">
+              <div class="ev-price">
+                <span>General Admission</span>
+                <strong>${event.precio_min}</strong>
+              </div>
+              <div class="ev-barcode" aria-hidden="true">
+                {Array.from({ length: 24 }).map((_, i) => <span class={i % 3 === 0 ? 'is-wide' : ''}></span>)}
+              </div>
+              <a href={`/evento?id=${event.id}`} class={`ev-cta ${event.status === 'sold_out' ? 'is-disabled' : ''}`}>
+                {event.status === 'sold_out' ? 'Sold Out' : 'Comprar tickets'}
+              </a>
             </div>
-
-          </div>
+          </article>
         ))}
-      </div>
+      </section>
 
+      <Sponsors />
     </div>
-
-    <Sponsors />
   </div>
 </Layout>
 
-<style is:global define:vars={{ streetAccent: tenant.primary_color }}>
-  :root {
-    --street-accent: var(--streetAccent);
-
-    /* Wild Palette Shared */
-    --wild-orange: #FF5500;
-    --wild-light-orange: #FF8C00;
-    --wild-blood: #8A0303;
-    --wild-crimson: #DC143C;
-    --wild-dark-red: #4A0404;
+<style is:global>
+  /* ═══ Eventos — mobile-first, tickets definidos, rojo/blanco/verde ═══ */
+  .ev-page {
+    --ev-pad: 14px;
+    --ev-line: color-mix(in srgb, var(--text) 24%, transparent);
+    --ev-line-strong: color-mix(in srgb, var(--text) 42%, transparent);
+    --ev-red: var(--xmas-red, #dc2626);
+    --ev-green: var(--xmas-green, #16a34a);
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    padding-bottom: 64px;
+  }
+  .ev-shell {
+    width: calc(100% - (var(--ev-pad) * 2));
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+  body.wg-clean-xmas .xmas-screen-frame { display: none !important; }
+  body.wg-clean-xmas .xmas-floating-ornaments,
+  body.wg-clean-xmas .xmas-ornament { display: none !important; }
+  body.wg-clean-xmas .xmas-container::before,
+  body.wg-clean-xmas .xmas-card::before { display: none !important; }
+  body.wg-clean-xmas .xmas-container,
+  body.wg-clean-xmas .xmas-card {
+    border-color: var(--ev-line, rgba(255,255,255,.24)) !important;
+    box-shadow: none !important;
+    background: var(--bg-card) !important;
   }
 
-  .pattern-dots {
-    background-image: radial-gradient(#000 1px, transparent 1px);
-    background-size: 10px 10px;
+  .ev-head {
+    position: relative; overflow: hidden;
+    margin-top: 14px; padding: 20px 18px;
+    border: 1px solid var(--ev-line-strong); border-radius: 20px;
+    background: var(--surface-solid, #0a0a0a);
+  }
+  .ev-head::before {
+    content: ''; position: absolute; inset: 0 0 auto; height: 3px;
+    background: linear-gradient(90deg, var(--ev-red) 0%, #ffffff 50%, var(--ev-green) 100%);
+  }
+  .ev-kicker {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin: 0;
+    font-size: 12px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase;
+  }
+  .ev-kicker-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ev-red); animation: evPulse 1.6s ease-in-out infinite; }
+  @keyframes evPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .ev-kicker-season {
+    margin-left: auto; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--ev-line-strong); background: #ffffff; color: var(--ev-red); letter-spacing: 0.08em;
+  }
+  .ev-title {
+    margin: 10px 0 0;
+    font-size: clamp(3.2rem, 13vw, 6.5rem); font-weight: 1000; line-height: 0.9;
+    letter-spacing: -0.045em; text-transform: uppercase;
+  }
+  .ev-sub { margin: 12px 0 0; max-width: 52ch; font-size: 17px; line-height: 1.55; color: var(--text-secondary); }
+  .ev-note {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--ev-line);
+    font-size: 12px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary);
+  }
+  .ev-note span:first-child { color: #ffffff; }
+
+  .ev-list { display: flex; flex-direction: column; gap: 20px; margin-top: 20px; }
+  .ev-card {
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--ev-line-strong); border-radius: 20px;
+    background: var(--bg-card);
+    animation: evIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .ev-card:hover { border-color: #ffffff; background: var(--bg-hover); }
+  @keyframes evIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  .ev-date {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: 'num num num' 'day day time' 'month month time';
+    align-items: center; column-gap: 16px;
+    padding: 18px;
+    background: #ffffff; color: #000000;
+    border-bottom: 2px dashed var(--ev-line-strong);
+  }
+  .ev-number { grid-area: num; font-family: ui-monospace, monospace; font-size: 12px; font-weight: 900; letter-spacing: 0.14em; opacity: 0.65; }
+  .ev-day { grid-area: day; font-size: 52px; font-weight: 1000; line-height: 0.95; letter-spacing: -0.04em; }
+  .ev-month { grid-area: month; font-size: 17px; font-weight: 1000; letter-spacing: 0.12em; text-transform: uppercase; }
+  .ev-time {
+    grid-area: time; justify-self: end;
+    padding: 8px 11px; border: 2px solid #000000;
+    font-family: ui-monospace, monospace; font-size: 12px; font-weight: 1000; letter-spacing: 0.08em; white-space: nowrap;
+  }
+  .ev-main { position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--surface-solid, #0a0a0a); }
+  .ev-cover {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    opacity: 0.22; filter: grayscale(1);
+    transition: opacity 0.3s ease, filter 0.3s ease;
+  }
+  .ev-card:hover .ev-cover { opacity: 0.34; filter: grayscale(0); }
+  .ev-main-copy { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 12px; padding: 22px 18px; min-height: 100%; }
+  .ev-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .ev-badge {
+    display: inline-flex; align-items: center; min-height: 30px; padding: 6px 12px;
+    border-radius: 999px; border: 1px solid var(--ev-line-strong);
+    font-size: 12px; font-weight: 1000; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .ev-badge--live { background: var(--ev-red); border-color: var(--ev-red); color: #ffffff; }
+  .ev-badge--soon { background: #ffffff; color: var(--ev-red); }
+  .ev-badge--sold { background: var(--bg-card); color: var(--text-secondary); }
+  .ev-city { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-secondary); }
+  .ev-city span { width: 8px; height: 8px; border-radius: 50%; background: var(--ev-green); }
+  .ev-main-copy h2 {
+    margin: 0; max-width: 18ch;
+    font-size: clamp(28px, 7vw, 44px); font-weight: 1000; line-height: 1.02;
+    letter-spacing: -0.03em; text-transform: uppercase; overflow-wrap: anywhere;
+  }
+  .ev-place { margin: 0; font-size: 16px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ev-red); }
+  .ev-desc {
+    margin: 0; max-width: 62ch; padding-left: 16px;
+    border-left: 4px solid var(--ev-green);
+    font-size: 16px; line-height: 1.6; color: var(--text-secondary);
+  }
+  .ev-lineup > span { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 1000; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ev-green); }
+  .ev-lineup > div { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ev-lineup > div span {
+    padding: 7px 12px; border-radius: 999px;
+    border: 1px solid var(--ev-line-strong); background: var(--bg-card);
+    font-size: 12px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
   }
 
-  @keyframes fadeInUp {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
+  .ev-action {
+    display: flex; flex-direction: column; gap: 16px;
+    padding: 20px 18px;
+    border-top: 2px dashed var(--ev-line-strong);
+    background: var(--surface-solid, #0a0a0a);
+  }
+  .ev-price { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .ev-price span { font-size: 12px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+  .ev-price strong { font-size: 36px; font-weight: 1000; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ev-barcode {
+    display: flex; align-items: stretch; gap: 3px;
+    height: 44px; padding: 8px 12px;
+    border-radius: 8px; background: #ffffff;
+  }
+  .ev-barcode span { flex: 1 1 auto; min-width: 2px; background: #000000; }
+  .ev-barcode span.is-wide { flex-basis: 8px; }
+  .ev-cta {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 52px; padding: 14px 22px; border-radius: 999px;
+    border: 1px solid var(--ev-red); background: var(--ev-red); color: #ffffff;
+    font-size: 13px; font-weight: 1000; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none;
+    transition: filter 0.18s ease, transform 0.18s ease;
+  }
+  .ev-cta:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .ev-cta:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+  .ev-cta.is-disabled { background: transparent; border-color: var(--ev-line); color: var(--text-secondary); cursor: not-allowed; transform: none; filter: none; }
+
+  @media (min-width: 640px) {
+    .ev-page { --ev-pad: 22px; }
+    .ev-head { padding: 24px 26px; }
+    .ev-title { font-size: clamp(4rem, 9vw, 7rem); }
+    .ev-main-copy { padding: 26px; }
+    .ev-action { padding: 22px 26px; }
+  }
+  @media (min-width: 1024px) {
+    .ev-page { --ev-pad: 32px; }
+    .ev-head { padding: 28px 32px; }
+    .ev-card { flex-direction: row; }
+    .ev-date {
+      width: 220px; flex: none;
+      grid-template-columns: 1fr;
+      grid-template-areas: 'num' 'day' 'month' 'time';
+      align-content: space-between; justify-items: stretch;
+      border-bottom: 0; border-right: 2px dashed var(--ev-line-strong);
+      padding: 26px 22px;
     }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    .ev-day { font-size: 64px; }
+    .ev-time { justify-self: stretch; text-align: center; }
+    .ev-action { width: 280px; flex: none; border-top: 0; border-left: 2px dashed var(--ev-line-strong); justify-content: space-between; }
+    .ev-price { flex-direction: column; align-items: flex-end; }
   }
-
-  .animate-fade-in-up {
-    animation: fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-  }
-
-  .animate-stagger {
-    opacity: 0;
-    animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  @media (prefers-reduced-motion: reduce) {
+    .ev-card, .ev-cover, .ev-cta { transition: none; animation: none; }
+    .ev-kicker-dot { animation: none !important; }
   }
 </style>

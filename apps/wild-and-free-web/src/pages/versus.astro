@@ -182,85 +182,67 @@ const config = {
 ---
 
 <Layout config={config}>
-  <div id="page-container" class="min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans overflow-x-hidden relative selection:bg-wild-orange selection:text-black pb-48">
-    
-      <!-- BACKGROUND (flat) -->
-      <div class="absolute inset-0 bg-[var(--bg)] pointer-events-none z-0"></div>
-    
-    <!-- TOP BAR -->
-    <div class="relative z-50 bg-[var(--bg)] backdrop-blur-md border-b border-[var(--border)] py-3">
-        <div class="container mx-auto px-4 flex justify-between items-center">
-            <div class="flex items-center gap-3">
-                <div class="w-2 h-2 bg-[var(--primary)] animate-pulse rounded-full shadow-[0_0_10px_var(--primary)]"></div>
-                <span class="text-label-sm font-black uppercase tracking-widest text-[var(--text)] arcade-font">VERSUS MODE // SYSTEM V2.0</span>
-            </div>
-            <div class="text-label-sm font-mono text-[var(--text-muted)] font-bold uppercase hidden md:block">BATTLE ARENA ONLINE</div>
+  <script is:inline>
+    document.body.classList.add('wg-clean-xmas');
+    document.addEventListener('astro:before-swap', () => document.body.classList.remove('wg-clean-xmas'), { once: true });
+  </script>
+  <div id="page-container" class="vs-page min-h-screen bg-[var(--bg)] text-[var(--text)] font-sans overflow-x-hidden relative selection:bg-wild-orange selection:text-black pb-64">
+
+    <div class="vs-shell">
+      <!-- HEADER -->
+      <header class="vs-head">
+        <p class="vs-kicker"><span class="vs-kicker-dot" aria-hidden="true"></span>Versus mode · System v2.0<span class="vs-kicker-season">Especial de invierno</span></p>
+        <h1 class="vs-title">Versus</h1>
+        <p class="vs-sub">Arma tus equipos, arrastra artistas a los slots y entra a la batalla.</p>
+        <div class="vs-controls">
+          <div class="vs-modes" role="group" aria-label="Modo de batalla">
+            <button class="mode-btn vs-mode-btn active" data-mode="1v1">1 vs 1</button>
+            <button class="mode-btn vs-mode-btn" data-mode="2v2">2 vs 2</button>
+            <button class="mode-btn vs-mode-btn" data-mode="3v3">3 vs 3</button>
+          </div>
+          <button id="auto-fill-btn" class="vs-autofill">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+            Auto-fill
+          </button>
         </div>
+      </header>
     </div>
 
     <!-- MAIN ARENA CONTAINER -->
     <div class="relative z-10 container mx-auto px-4 py-8 flex flex-col items-center">
-      
-      <!-- HEADER & MODE SELECTOR -->
-      <div class="text-center animate-fade-in-down mb-10 w-full max-w-4xl flex flex-col items-center gap-6">
-          <h1 class="text-display-lg font-black italic uppercase tracking-tighter text-[var(--text)] arcade-title">
-              VERSUS
-          </h1>
-          
-          <!-- MODE SELECTOR (Compact) -->
-          <div class="flex flex-col md:flex-row items-center gap-4">
-              <div class="flex gap-2 p-1 bg-[var(--bg-card)] rounded-full border border-[var(--border)] backdrop-blur-sm shadow-wild-glow">
-                  <button class="mode-btn px-6 py-2 rounded-full text-label-sm font-black uppercase tracking-widest transition-all hover:bg-[var(--bg-card)] text-[var(--text-muted)] active" data-mode="1v1">1 VS 1</button>
-                  <button class="mode-btn px-6 py-2 rounded-full text-label-sm font-black uppercase tracking-widest transition-all hover:bg-[var(--bg-card)] text-[var(--text-muted)]" data-mode="2v2">2 VS 2</button>
-                  <button class="mode-btn px-6 py-2 rounded-full text-label-sm font-black uppercase tracking-widest transition-all hover:bg-[var(--bg-card)] text-[var(--text-muted)]" data-mode="3v3">3 VS 3</button>
-              </div>
-              
-              <button id="auto-fill-btn" class="px-4 py-2 bg-tenant-primary/10 border border-tenant-primary/30 text-tenant-primary rounded-full text-label-sm font-black uppercase tracking-widest hover:bg-tenant-primary hover:text-black transition-all flex items-center gap-2 group">
-                  <svg class="w-3 h-3 group-hover:rotate-180 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
-                  AUTO-FILL
-              </button>
-          </div>
-      </div>
 
       <!-- BATTLE RING LAYOUT (SYMMETRICAL) -->
       <div class="w-full max-w-6xl grid grid-cols-1 md:grid-cols-3 gap-8 items-center justify-center relative">
           
           <!-- LEFT: TEAM ALPHA -->
-          <div class="flex flex-col items-center gap-6 order-2 md:order-1">
-              <div class="text-2xl font-black text-[var(--text)]/10 uppercase tracking-tighter italic border-b-2 border-[var(--primary)] px-8 pb-1 transform -skew-x-12">TEAM ALPHA</div>
+          <div class="vs-team flex flex-col items-center gap-5 order-2 md:order-1">
+              <div class="vs-team-name is-alpha">Team Alpha</div>
               <div id="team-alpha-slots" class="flex flex-col gap-4">
                   <!-- Slots injected via JS -->
               </div>
           </div>
 
           <!-- CENTER: VS & ACTION -->
-          <div class="flex flex-col items-center justify-center gap-8 order-1 md:order-2 py-10 relative">
-              <!-- VS CIRCLE -->
-              <div class="relative group cursor-default z-10">
-                  <div class="absolute inset-0 bg-[var(--primary)] rounded-full blur-[50px] opacity-20 group-hover:opacity-40 transition-opacity animate-pulse"></div>
-                  <div class="w-32 h-32 md:w-40 md:h-40 bg-[var(--bg)] border-4 border-[var(--primary)] rounded-full flex items-center justify-center relative z-10 shadow-[0_0_30px_rgba(0,0,0,0.5)]">
-                      <span class="text-6xl md:text-7xl font-black italic text-[var(--text)] tracking-tighter transform -rotate-12 drop-shadow-[4px_4px_0px_var(--primary)]">VS</span>
-                  </div>
-              </div>
+          <div class="vs-center flex flex-col items-center justify-center gap-7 order-1 md:order-2 py-6 relative">
+              <div class="vs-badge" aria-hidden="true"><span>VS</span></div>
 
               <!-- FIGHT BUTTON -->
-              <button id="fight-btn" class="group relative px-12 py-4 bg-white text-black font-black uppercase tracking-[0.2em] italic rounded-wild-lg overflow-hidden transition-all hover:scale-105 active:scale-95 shadow-wild-glow hover:shadow-tenant-glow z-10">
-                  <span class="relative z-10 text-xl">FIGHT!</span>
-                  <div class="absolute inset-0 bg-[var(--primary-soft)] opacity-0 group-hover:opacity-100 transition-opacity"></div>
+              <button id="fight-btn" class="vs-fight-btn">
+                  <span class="relative z-10 text-xl">¡A pelear!</span>
               </button>
 
               <!-- INFO DISPLAY (BATTLE COMPUTER) -->
-              <div id="center-info" class="w-full max-w-[200px] h-32 flex flex-col justify-center items-center text-center opacity-50 transition-opacity z-10">
+              <div id="center-info" class="vs-center-info w-full max-w-[260px] min-h-32 flex flex-col justify-center items-center text-center opacity-70 transition-opacity z-10">
                   <div class="flex flex-col items-center gap-2">
-                      <svg class="w-6 h-6 text-[var(--text-faint)] animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
-                      <p class="text-label-sm font-mono uppercase tracking-widest text-[var(--text-muted)]">Selecciona un artista<br>para ver análisis</p>
+                      <svg class="w-7 h-7 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
+                      <p>Selecciona un artista<br>para ver el análisis</p>
                   </div>
               </div>
           </div>
 
           <!-- RIGHT: TEAM OMEGA -->
-          <div class="flex flex-col items-center gap-6 order-3">
-              <div class="text-2xl font-black text-[var(--text)]/10 uppercase tracking-tighter italic border-b-2 border-red-600 px-8 pb-1 transform skew-x-12">TEAM OMEGA</div>
+          <div class="vs-team flex flex-col items-center gap-5 order-3">
+              <div class="vs-team-name is-omega">Team Omega</div>
               <div id="team-omega-slots" class="flex flex-col gap-4">
                   <!-- Slots injected via JS -->
               </div>
@@ -268,19 +250,19 @@ const config = {
 
       </div>
 
-      <!-- BRACKETS SECTION (Moved down) -->
-      <div class="mt-24 w-full max-w-5xl border-t border-[var(--border-faint)] pt-12">
-          <div class="flex items-center justify-between mb-8">
-              <h3 class="text-xl font-black uppercase tracking-widest text-[var(--text-faint)]">Torneo Generado</h3>
-              <button id="regenerate-brackets" class="text-label-sm font-bold text-tenant-primary uppercase tracking-widest hover:text-[var(--text)] transition-colors flex items-center gap-2">
-                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+      <!-- BRACKETS SECTION -->
+      <section class="vs-brackets">
+          <div class="vs-brackets-head">
+              <h3>Torneo generado</h3>
+              <button id="regenerate-brackets" class="vs-recalc">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                   Recalcular
               </button>
           </div>
           <div id="brackets-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <!-- Brackets injected via JS -->
           </div>
-      </div>
+      </section>
 
       <!-- BATTLE OVERLAY (Hidden by default) -->
       <div id="battle-overlay" class="fixed inset-0 z-[200] bg-[var(--bg)] backdrop-blur-xl hidden flex-col items-center justify-center">
@@ -315,36 +297,33 @@ const config = {
     </div>
 
     <!-- ARTIST PICKER DOCK (Floating Bottom) -->
-    <div id="artist-dock" class="fixed bottom-0 left-0 right-0 z-[100] bg-[var(--bg)] backdrop-blur-xl border-t border-[var(--border)] p-4 transform transition-transform duration-500 shadow-[0_-20px_50px_rgba(0,0,0,0.5)]">
+    <div id="artist-dock" class="vs-dock fixed bottom-0 left-0 right-0 z-[100] p-4 transform transition-transform duration-500">
         <div class="container mx-auto">
-            <div class="flex items-center justify-between mb-3 px-2">
-                <div class="flex items-center gap-3">
-                    <div class="w-1.5 h-1.5 bg-[var(--primary)] rounded-full animate-ping"></div>
-                    <h3 class="text-label-sm font-black text-[var(--text)] uppercase tracking-[0.3em] arcade-font">Crew Disponible</h3>
+            <div class="flex items-center justify-between mb-3 px-2 gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="vs-dock-dot" aria-hidden="true"></div>
+                    <h3 class="vs-dock-title">Crew disponible</h3>
                 </div>
                 <div class="flex items-center gap-4">
-                    <span class="text-label-sm font-bold text-[var(--text)]/30 uppercase tracking-[0.2em] hidden md:block">Arrastra artistas a los slots de combate</span>
-                    <button id="toggle-dock" class="w-8 h-8 rounded-full bg-[var(--bg-card)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg-card)] transition-all border border-[var(--border)]">
-                        <svg id="dock-icon" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    <span class="vs-dock-hint hidden md:block">Arrastra artistas a los slots de combate</span>
+                    <button id="toggle-dock" class="vs-dock-toggle" aria-label="Mostrar u ocultar crew">
+                        <svg id="dock-icon" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
                     </button>
                 </div>
             </div>
-            
+
             <div id="dock-content" class="flex gap-4 overflow-x-auto pb-4 pt-2 px-2 custom-scrollbar mask-fade-edges justify-center md:justify-start">
                  {artists.map((artist: any) => (
-                     <div 
-                       class="artist-token flex-shrink-0 w-20 h-20 md:w-24 md:h-24 relative group cursor-grab active:cursor-grabbing border-2 border-[var(--border-faint)] hover:border-tenant-primary hover:scale-110 transition-all duration-300 overflow-hidden bg-[var(--bg)] rounded-wild-lg shadow-2xl"
+                     <div
+                       class="artist-token vs-token"
                        draggable="true"
                        data-id={artist.id}
                        data-name={artist.nombre}
                        data-role={artist.estilo}
                        data-stats={JSON.stringify(artist.stats)}
                      >
-                         <img src={artist.imagenes.profile} class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" loading="lazy" width="96" height="96" />
-                         <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center p-2">
-                             <span class="text-[7px] font-black text-[var(--text)] uppercase text-center leading-none truncate w-full tracking-tighter">{artist.nombre}</span>
-                         </div>
-                         <div class="absolute top-1 right-1 w-2 h-2 bg-[var(--primary)] rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-[0_0_10px_var(--primary)]"></div>
+                         <img src={artist.imagenes.profile} alt="" loading="lazy" width="96" height="96" />
+                         <span class="vs-token-name">{artist.nombre}</span>
                      </div>
                  ))}
              </div>
@@ -394,35 +373,30 @@ const config = {
             <div class="animate-fade-in-up w-full bg-[var(--bg)] backdrop-blur-md p-3 rounded-xl border border-[var(--border)] shadow-2xl relative overflow-hidden">
                 <div class="absolute inset-0 bg-[var(--primary)]/5"></div>
                 
-                <h4 class="text-sm font-black italic uppercase text-[var(--text)] tracking-tighter leading-none mb-1 truncate">${name}</h4>
-                <p class="text-[8px] font-bold text-[var(--primary)] uppercase tracking-[0.2em] mb-2 truncate">${role}</p>
-                
-                <div class="flex flex-col gap-1 w-full">
-                    <!-- POWER -->
-                    <div class="flex items-center gap-1">
-                        <span class="text-[6px] font-black text-[var(--text-muted)] w-6">PWR</span>
-                        <div class="flex-1 h-1 bg-[var(--bg-card)] rounded-full overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-wild-orange to-red-600 w-0 animate-fill-bar" style="width: ${pwr}%"></div>
-                        </div>
-                        <span class="text-[6px] font-mono text-[var(--text)]">${pwr}</span>
-                    </div>
-                    
-                    <!-- SPEED -->
-                    <div class="flex items-center gap-1">
-                        <span class="text-[6px] font-black text-[var(--text-muted)] w-6">SPD</span>
-                        <div class="flex-1 h-1 bg-[var(--bg-card)] rounded-full overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-blue-400 to-cyan-500 w-0 animate-fill-bar" style="width: ${spd}%"></div>
-                        </div>
-                        <span class="text-[6px] font-mono text-[var(--text)]">${spd}</span>
-                    </div>
+                <h4 class="text-base font-black italic uppercase text-[var(--text)] tracking-tight leading-tight mb-1 truncate">${name}</h4>
+                <p class="text-[11px] font-bold uppercase tracking-[0.14em] mb-3 truncate" style="color:var(--vs-red,#dc2626)">${role}</p>
 
-                    <!-- TECH -->
-                    <div class="flex items-center gap-1">
-                        <span class="text-[6px] font-black text-[var(--text-muted)] w-6">TEC</span>
-                        <div class="flex-1 h-1 bg-[var(--bg-card)] rounded-full overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-purple-500 to-pink-500 w-0 animate-fill-bar" style="width: ${tec}%"></div>
+                <div class="flex flex-col gap-2 w-full">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-black text-[var(--text-secondary)] w-8">PWR</span>
+                        <div class="flex-1 h-2 rounded-full overflow-hidden" style="background:var(--vs-line,rgba(255,255,255,.24))">
+                            <div class="h-full w-0 animate-fill-bar" style="width: ${pwr}%;background:var(--vs-red,#dc2626)"></div>
                         </div>
-                        <span class="text-[6px] font-mono text-[var(--text)]">${tec}</span>
+                        <span class="text-[11px] font-mono font-bold text-[var(--text)] w-7 text-right">${pwr}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-black text-[var(--text-secondary)] w-8">SPD</span>
+                        <div class="flex-1 h-2 rounded-full overflow-hidden" style="background:var(--vs-line,rgba(255,255,255,.24))">
+                            <div class="h-full w-0 animate-fill-bar" style="width: ${spd}%;background:#ffffff"></div>
+                        </div>
+                        <span class="text-[11px] font-mono font-bold text-[var(--text)] w-7 text-right">${spd}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-black text-[var(--text-secondary)] w-8">TEC</span>
+                        <div class="flex-1 h-2 rounded-full overflow-hidden" style="background:var(--vs-line,rgba(255,255,255,.24))">
+                            <div class="h-full w-0 animate-fill-bar" style="width: ${tec}%;background:var(--vs-green,#16a34a)"></div>
+                        </div>
+                        <span class="text-[11px] font-mono font-bold text-[var(--text)] w-7 text-right">${tec}</span>
                     </div>
                 </div>
             </div>
@@ -760,6 +734,168 @@ const config = {
 </script>
 
 <style>
+  /* ═══ Versus v6 — capa visual final; no altera el motor JS ═══ */
+  .vs-page {
+    --vs-line: color-mix(in srgb, var(--text) 24%, transparent);
+    --vs-line-strong: color-mix(in srgb, var(--text) 42%, transparent);
+    --vs-red: var(--xmas-red, #dc2626);
+    --vs-green: var(--xmas-green, #16a34a);
+    font-size: 16px;
+  }
+  .vs-shell {
+    width: calc(100% - 28px);
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+  body.wg-clean-xmas .xmas-screen-frame { display: none !important; }
+  body.wg-clean-xmas .xmas-floating-ornaments,
+  body.wg-clean-xmas .xmas-ornament { display: none !important; }
+  body.wg-clean-xmas .xmas-container::before,
+  body.wg-clean-xmas .xmas-card::before { display: none !important; }
+  body.wg-clean-xmas .xmas-container,
+  body.wg-clean-xmas .xmas-card {
+    border-color: var(--vs-line, rgba(255,255,255,.24)) !important;
+    box-shadow: none !important;
+    background: var(--bg-card) !important;
+  }
+  .vs-head {
+    position: relative; overflow: hidden;
+    margin-top: 14px; padding: 20px 18px;
+    border: 1px solid var(--vs-line-strong); border-radius: 20px;
+    background: var(--surface-solid, #0a0a0a);
+  }
+  .vs-head::before {
+    content: ''; position: absolute; inset: 0 0 auto; height: 3px;
+    background: linear-gradient(90deg, var(--vs-red) 0%, #ffffff 50%, var(--vs-green) 100%);
+  }
+  .vs-kicker {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin: 0;
+    font-size: 12px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase;
+  }
+  .vs-kicker-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--vs-red); animation: live-pulse 1.5s ease-in-out infinite; }
+  .vs-kicker-season {
+    margin-left: auto; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--vs-line-strong); background: #ffffff; color: var(--vs-red); letter-spacing: 0.08em;
+  }
+  .vs-title {
+    margin: 10px 0 0;
+    font-size: clamp(3rem, 11vw, 5.2rem); font-weight: 1000; font-style: italic;
+    line-height: 0.9; letter-spacing: -0.045em; text-transform: uppercase;
+  }
+  .vs-sub { margin: 10px 0 0; max-width: 52ch; font-size: 16px; line-height: 1.5; color: var(--text-secondary); }
+  .vs-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
+  .vs-modes {
+    display: inline-flex; flex-wrap: wrap; gap: 6px; padding: 5px;
+    border: 1px solid var(--vs-line-strong); border-radius: 999px; background: var(--bg-card);
+  }
+  .vs-mode-btn {
+    min-height: 46px; padding: 11px 20px; border-radius: 999px; border: 1px solid transparent;
+    background: transparent; color: var(--text); cursor: pointer;
+    font: inherit; font-size: 13px; font-weight: 1000; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .vs-mode-btn:hover { border-color: var(--vs-line-strong); }
+  .vs-mode-btn.active { background: var(--vs-red); border-color: var(--vs-red); color: #ffffff; }
+  .vs-mode-btn:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+  .vs-autofill {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: 50px; padding: 12px 22px; border-radius: 999px;
+    border: 1px solid var(--vs-line-strong); background: transparent; color: #ffffff; cursor: pointer;
+    font: inherit; font-size: 13px; font-weight: 1000; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .vs-autofill:hover { border-color: var(--vs-green); color: var(--vs-green); }
+  .vs-autofill:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+  .vs-team { padding: 20px 12px; border: 1px solid var(--vs-line); border-radius: 20px; background: var(--bg-card); width: 100%; }
+  .vs-team-name {
+    font-size: 18px; font-weight: 1000; font-style: italic; text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 0 4px 10px; border-bottom: 3px solid var(--vs-red);
+  }
+  .vs-team-name.is-omega { border-bottom-color: var(--vs-green); }
+  .vs-center { width: 100%; }
+  .vs-badge {
+    width: 132px; height: 132px; border-radius: 50%;
+    border: 4px solid var(--vs-red); background: var(--surface-solid, #0a0a0a);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 34px color-mix(in srgb, var(--vs-red) 28%, transparent);
+  }
+  .vs-badge span { font-size: 58px; font-weight: 1000; font-style: italic; letter-spacing: -0.05em; transform: rotate(-10deg); }
+  .vs-fight-btn {
+    min-height: 56px; padding: 15px 38px; border-radius: 999px; border: 1px solid var(--vs-red);
+    background: var(--vs-red); color: #ffffff; cursor: pointer;
+    font: inherit; font-size: 15px; font-weight: 1000; letter-spacing: 0.12em; text-transform: uppercase;
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--vs-red) 26%, transparent);
+    transition: filter 0.18s ease, transform 0.18s ease;
+  }
+  .vs-fight-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .vs-fight-btn:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+  .vs-center-info { border: 1px solid var(--vs-line); border-radius: 16px; background: var(--bg-card); padding: 16px; }
+  .vs-center-info p { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.5; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+  .vs-brackets { width: 100%; max-width: 72rem; margin-top: 72px; padding: 26px 18px; border: 1px solid var(--vs-line); border-radius: 20px; background: var(--bg-card); }
+  .vs-brackets-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--vs-line); }
+  .vs-brackets-head h3 { margin: 0; font-size: 24px; font-weight: 1000; text-transform: uppercase; letter-spacing: 0.02em; }
+  .vs-recalc {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 46px; padding: 10px 18px; border-radius: 999px;
+    border: 1px solid var(--vs-line-strong); background: transparent; color: #ffffff; cursor: pointer;
+    font: inherit; font-size: 13px; font-weight: 1000; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .vs-recalc:hover { border-color: var(--vs-red); color: var(--vs-red); }
+  .vs-recalc:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+  .vs-dock {
+    border-top: 1px solid var(--vs-line-strong);
+    background: var(--surface-solid, #0a0a0a);
+    box-shadow: 0 -16px 42px rgba(0,0,0,.5);
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .vs-dock-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--vs-red); animation: live-pulse 1.4s ease-in-out infinite; }
+  .vs-dock-title { margin: 0; font-size: 14px; font-weight: 1000; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vs-dock-hint { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+  .vs-dock-toggle {
+    width: 44px; height: 44px; flex: none; border-radius: 50%;
+    border: 1px solid var(--vs-line-strong); background: var(--bg-card); color: #ffffff; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .vs-dock-toggle:hover { border-color: var(--vs-red); color: var(--vs-red); }
+  .vs-token {
+    position: relative; flex: 0 0 88px; width: 88px; height: 88px;
+    border: 2px solid var(--vs-line-strong); border-radius: 16px;
+    overflow: hidden; background: var(--bg); cursor: grab;
+    transition: border-color 0.18s ease, transform 0.18s ease;
+  }
+  .vs-token:active { cursor: grabbing; }
+  .vs-token:hover { border-color: var(--vs-red); transform: translateY(-2px); }
+  .vs-token img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vs-token-name {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 6px;
+    background: linear-gradient(to top, rgba(0,0,0,.88), transparent);
+    color: #ffffff; font-size: 11px; font-weight: 1000; line-height: 1.15; text-transform: uppercase;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+  }
+  .vs-page .team-slot { border-color: var(--vs-line-strong) !important; border-radius: 16px !important; background: var(--surface-solid, #0a0a0a) !important; }
+  .vs-page .team-slot.filled { border-color: var(--vs-red) !important; }
+  .vs-page .match-card { border-color: var(--vs-line-strong) !important; background: var(--surface-solid, #0a0a0a) !important; border-radius: 16px !important; }
+  .vs-page .match-card:hover { border-color: #ffffff !important; }
+  #battle-overlay { background: var(--surface-solid, #050505) !important; }
+  #close-overlay { background: var(--vs-red) !important; color: #ffffff !important; border-radius: 999px !important; min-height: 48px; padding-inline: 26px !important; }
+  @keyframes live-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  @media (min-width: 640px) {
+    .vs-shell { width: calc(100% - 44px); }
+    .vs-head { padding: 24px 26px; }
+    .vs-title { font-size: clamp(3.4rem, 7vw, 5.4rem); }
+    .vs-token { flex-basis: 96px; width: 96px; height: 96px; }
+    .vs-brackets { padding: 28px; }
+  }
+  @media (min-width: 1024px) {
+    .vs-shell { width: calc(100% - 64px); }
+    .vs-head { padding: 28px 32px; }
+    .vs-badge { width: 156px; height: 156px; }
+    .vs-badge span { font-size: 68px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vs-token, .vs-fight-btn, .vs-mode-btn, .vs-autofill, .vs-recalc { transition: none; }
+    .vs-kicker-dot, .vs-dock-dot { animation: none !important; }
+  }
+
   /* UTILS */
   .mask-fade-edges {
     mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
