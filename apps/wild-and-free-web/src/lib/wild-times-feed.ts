@@ -158,31 +158,23 @@ export async function loadNewsSidebar(): Promise<void> {
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 110);
-      return `<article class="news-item group cursor-pointer" data-news-id="${p.id}">
+      return `<a class="news-item group" href="${postPublicPath(p.id)}" data-news-id="${p.id}" aria-label="Ver detalle: ${String(p.title || 'Publicación').replace(/"/g, '&quot;')}">
         <span class="wg-star-host">
           <div class="news-item-avatar">${initials}</div>
           ${closeStarMarkup(closeOwners, p.author_id, '', 16)}
         </span>
-        <div>
-          <h4 class="group-hover:text-[var(--primary)] transition-colors">${p.title || ''}</h4>
+        <span class="tw-news-copy">
+          <span class="tw-news-title group-hover:text-[var(--primary)] transition-colors">${p.title || ''}</span>
           ${excerpt ? `<p class="tw-news-excerpt">${excerpt}</p>` : ''}
-          <div class="flex items-center">
-            <a href="/artista/${author.username || ''}" class="author-name-link">${author.nombre || author.username || 'Crew'}</a>
+          <span class="tw-news-meta">
+            <span class="author-name-link">${author.nombre || author.username || 'Crew'}</span>
             <span aria-hidden="true">·</span>
             <time>${new Date(p.published_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</time>
             ${p.image_url ? '<span aria-hidden="true">· 🖼️</span>' : ''}
-          </div>
-        </div>
-      </article>`;
+          </span>
+        </span>
+      </a>`;
     }).join('');
-
-    el.querySelectorAll('.news-item').forEach((item: any) => {
-      item.addEventListener('click', () => {
-        const id = item.getAttribute('data-news-id');
-        const post = posts.find((p: any) => p.id === id);
-        if (post) showFeaturedArticle(post);
-      });
-    });
   } catch (e) {
     el.innerHTML = '<p class="text-xs text-[var(--text-muted)] italic">Error.</p>';
   }
@@ -238,11 +230,124 @@ function closeFeaturedArticle(): void {
   }
 }
 
-// ─── CREW FEED ───
+// ─── CREW FEED (paginado: 3 iniciales + scroll infinito por antigüedad) ───
 let currentFilter = 'all';
+const FEED_PAGE_SIZE = 3;
+const FEED_NEXT_SIZE = 6;
+let feedCursor: string | null = null;
+let feedHasMore = false;
+let feedLoading = false;
+let feedObserver: IntersectionObserver | null = null;
+let feedUserId: string | null = null;
+let feedCanViewReactions = false;
+let feedGeneration = 0;
+
+async function fetchFeedPage(before: string | null, size: number): Promise<any[]> {
+  let query = supabase
+    .from('crew_posts')
+    .select('*, author:author_id(nombre, username, avatar_url)')
+    .eq('status', 'published')
+    .order('published_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(size);
+  if (currentFilter !== 'all') query = query.eq('post_type', currentFilter);
+  if (before) query = query.lt('published_at', before);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+}
+
+async function renderFeedPosts(posts: any[]): Promise<string> {
+  const postIds = posts.map((p: any) => p.id);
+  const [likesData, commentsData, repostsData] = await Promise.all([
+    supabase.from('wall_likes').select('post_id, reaction_type').in('post_id', postIds),
+    supabase.from('wall_comments').select('post_id', { count: 'exact' }).in('post_id', postIds).is('deleted_at', null),
+    supabase.from('wall_reposts').select('post_id', { count: 'exact' }).in('post_id', postIds),
+  ]);
+  let myReactionByPost: Record<string, string> = {};
+  let userReposts = new Set<string>();
+  let userSaves = new Set<string>();
+  if (feedUserId) {
+    const [myLikes, myReposts, mySaves] = await Promise.all([
+      supabase.from('wall_likes').select('post_id, reaction_type').in('post_id', postIds).eq('user_id', feedUserId),
+      supabase.from('wall_reposts').select('post_id').in('post_id', postIds).eq('user_id', feedUserId),
+      supabase.from('saved_posts').select('post_id', { count: 'exact' }).in('post_id', postIds).eq('user_id', feedUserId),
+    ]);
+    (myLikes.data || []).forEach((l: any) => { myReactionByPost[l.post_id] = l.reaction_type || 'like'; });
+    (myReposts.data || []).forEach((r: any) => userReposts.add(r.post_id));
+    (mySaves.data || []).forEach((s: any) => userSaves.add(s.post_id));
+  }
+  const reactionCounts: Record<string, Record<string, number>> = {};
+  const commentCounts: Record<string, number> = {};
+  const repostCounts: Record<string, number> = {};
+  (likesData.data || []).forEach((l: any) => {
+    if (!reactionCounts[l.post_id]) reactionCounts[l.post_id] = {};
+    const t = l.reaction_type || 'like';
+    reactionCounts[l.post_id][t] = (reactionCounts[l.post_id][t] || 0) + 1;
+  });
+  (commentsData.data || []).forEach((c: any) => { commentCounts[c.post_id] = (commentCounts[c.post_id] || 0) + 1; });
+  (repostsData.data || []).forEach((r: any) => { repostCounts[r.post_id] = (repostCounts[r.post_id] || 0) + 1; });
+  return posts.map((p: any) => renderCrewPost(p, {
+    reactions: reactionCounts[p.id] || {},
+    comments: commentCounts[p.id] || 0,
+    reposts: repostCounts[p.id] || 0,
+    totalReactions: Object.values(reactionCounts[p.id] || {}).reduce((a: number, b: any) => a + Number(b), 0),
+    myReaction: myReactionByPost[p.id] || null,
+    isReposted: userReposts.has(p.id),
+    isSaved: userSaves.has(p.id),
+    canViewReactions: feedCanViewReactions,
+  })).join('');
+}
+
+function clearFeedEnd(container: HTMLElement): void {
+  container.querySelector('[data-feed-end]')?.remove();
+  if (feedObserver) { feedObserver.disconnect(); feedObserver = null; }
+}
+
+async function loadMoreFeedPosts(): Promise<void> {
+  if (feedLoading || !feedHasMore || !feedCursor) return;
+  const container = document.getElementById('posts-container');
+  const list = container?.querySelector('.sk-content');
+  if (!container || !list) return;
+  const generation = feedGeneration;
+  feedLoading = true;
+  container.querySelector('[data-feed-sentinel]')?.classList.add('is-loading');
+  try {
+    const posts = await fetchFeedPage(feedCursor, FEED_NEXT_SIZE);
+    if (generation !== feedGeneration) return;
+    if (!posts.length) { feedHasMore = false; clearFeedEnd(container); return; }
+    const html = await renderFeedPosts(posts);
+    if (generation !== feedGeneration) return;
+    feedCursor = posts[posts.length - 1].published_at;
+    feedHasMore = posts.length === FEED_NEXT_SIZE;
+    const frag = document.createElement('template');
+    frag.innerHTML = html.trim();
+    list.append(...Array.from(frag.content.children));
+    initGiphyFallback();
+    if (!feedHasMore) clearFeedEnd(container);
+  } catch (e) {
+    console.error('Feed (más) error:', e);
+    feedHasMore = false;
+  } finally {
+    feedLoading = false;
+    container.querySelector('[data-feed-sentinel]')?.classList.remove('is-loading');
+  }
+}
+
+function observeFeedEnd(container: HTMLElement): void {
+  if (feedObserver) { feedObserver.disconnect(); feedObserver = null; }
+  if (!feedHasMore) return;
+  const sentinel = container.querySelector('[data-feed-sentinel]');
+  if (!sentinel) return;
+  feedObserver = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) void loadMoreFeedPosts();
+  }, { rootMargin: '600px 0px' });
+  feedObserver.observe(sentinel);
+}
 
 export async function loadCrewFeed(filter = 'all', showSkeleton = true): Promise<void> {
   currentFilter = filter;
+  const gen = ++feedGeneration;
   const container = document.getElementById('posts-container');
   if (!container) return;
 
@@ -251,99 +356,44 @@ export async function loadCrewFeed(filter = 'all', showSkeleton = true): Promise
 
   try {
     const { data: { session } } = await supabase.auth.getSession();
-    await ensureCloseOwners(session?.user?.id);
+    feedUserId = session?.user?.id || null;
+    await ensureCloseOwners(feedUserId);
 
-    const { data: posts, error } = await supabase
-      .from('crew_posts')
-      .select('*, author:author_id(nombre, username, avatar_url)')
-      .eq('status', 'published')
-      .order('published_at', { ascending: false })
-      .limit(100);
+    const posts = await fetchFeedPage(null, FEED_PAGE_SIZE);
+    if (gen !== feedGeneration) return;
 
-    if (error) {
-      container.innerHTML = `
-        <div class="text-center py-12">
-          <p class="text-sm text-[var(--text-muted)] italic">No se pudieron cargar las publicaciones.</p>
-          <button type="button" data-retry-feed class="mt-4 px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--bg)] text-[10px] font-black uppercase tracking-wider">Reintentar</button>
-        </div>`;
-      container.querySelector('[data-retry-feed]')?.addEventListener('click', () => {
-        void loadCrewFeed(currentFilter, true);
-      });
-      return;
-    }
-
-    if (!posts?.length) {
-      container.innerHTML = '<p class="text-sm text-[var(--text-muted)] italic text-center py-12">No hay publicaciones del crew aún.</p>';
-      return;
-    }
-
-    const postIds = posts.map((p: any) => p.id);
-    const [likesData, commentsData, repostsData] = await Promise.all([
-      supabase.from('wall_likes').select('post_id, reaction_type').in('post_id', postIds),
-      supabase.from('wall_comments').select('post_id', { count: 'exact' }).in('post_id', postIds).is('deleted_at', null),
-      supabase.from('wall_reposts').select('post_id', { count: 'exact' }).in('post_id', postIds),
-    ]);
-
-    let myReactionByPost: Record<string, string> = {};
-    let userReposts = new Set<string>();
-    let userSaves = new Set<string>();
-    if (session?.user?.id) {
-      const { data: myLikes } = await supabase.from('wall_likes').select('post_id, reaction_type').in('post_id', postIds).eq('user_id', session.user.id);
-      const { data: myReposts } = await supabase.from('wall_reposts').select('post_id').in('post_id', postIds).eq('user_id', session.user.id);
-      const { data: mySaves } = await supabase.from('saved_posts').select('post_id').in('post_id', postIds).eq('user_id', session.user.id);
-      if (myLikes) myLikes.forEach((l: any) => { myReactionByPost[l.post_id] = l.reaction_type || 'like'; });
-      if (myReposts) myReposts.forEach((r: any) => userReposts.add(r.post_id));
-      if (mySaves) mySaves.forEach((s: any) => userSaves.add(s.post_id));
-    }
-
-    // reactionCounts[postId][reactionType] = n
-    const reactionCounts: Record<string, Record<string, number>> = {};
-    const commentCounts: Record<string, number> = {};
-    const repostCounts: Record<string, number> = {};
-    (likesData.data || []).forEach((l: any) => {
-      if (!reactionCounts[l.post_id]) reactionCounts[l.post_id] = {};
-      const t = l.reaction_type || 'like';
-      reactionCounts[l.post_id][t] = (reactionCounts[l.post_id][t] || 0) + 1;
-    });
-    (commentsData.data || []).forEach((c: any) => { commentCounts[c.post_id] = (commentCounts[c.post_id] || 0) + 1; });
-    (repostsData.data || []).forEach((r: any) => { repostCounts[r.post_id] = (repostCounts[r.post_id] || 0) + 1; });
-
-    let filtered = posts;
-    if (filter !== 'all') {
-      filtered = posts.filter((p: any) => p.post_type === filter);
-    }
-
-    if (filtered.length === 0) {
-      container.innerHTML = `<p class="text-sm text-[var(--text-muted)] italic text-center py-12">No hay publicaciones con este filtro.</p>`;
+    if (!posts.length) {
+      feedCursor = null;
+      feedHasMore = false;
+      container.innerHTML = `<p class="text-sm text-[var(--text-muted)] italic text-center py-12">${filter === 'all' ? 'No hay publicaciones del crew aún.' : 'No hay publicaciones con este filtro.'}</p>`;
       return;
     }
 
     initGiphyFallback();
     const { role } = await getRole();
-    const canViewReactions = role === 'admin' || role === 'staff';
+    feedCanViewReactions = role === 'admin' || role === 'staff';
 
-    container.innerHTML = `<div class="sk-content">` + filtered.map((p: any) => {
-      const comments = commentCounts[p.id] || 0;
-      const reposts = repostCounts[p.id] || 0;
-      const reactions = reactionCounts[p.id] || {};
-      const totalReactions = Object.values(reactions).reduce((a, b) => Number(a) + Number(b), 0);
+    const html = await renderFeedPosts(posts);
+    if (gen !== feedGeneration) return;
 
-      return renderCrewPost(p, {
-        reactions: reactionCounts[p.id] || {},
-        comments,
-        reposts,
-        totalReactions,
-        myReaction: myReactionByPost[p.id] || null,
-        isReposted: userReposts.has(p.id),
-        isSaved: userSaves.has(p.id),
-        canViewReactions,
-      });
-    }).join('') + `</div>`;
+    feedCursor = posts[posts.length - 1].published_at;
+    feedHasMore = posts.length === FEED_PAGE_SIZE;
+
+    container.innerHTML = `<div class="sk-content">${html}</div>` +
+      (feedHasMore
+        ? `<div class="tw-feed-sentinel-wrap"><div class="tw-feed-sentinel" data-feed-sentinel><span class="tw-feed-loading" aria-hidden="true"></span><span>Cargando más…</span></div></div>`
+        : `<p class="tw-feed-end" data-feed-end>Ya viste todo por ahora.</p>`);
 
     attachHandlers(posts as any[]);
+    observeFeedEnd(container);
   } catch (e) {
+    if (gen !== feedGeneration) return;
     console.error('Feed error:', e);
-    container.innerHTML = '<p class="text-sm text-[var(--text-muted)] italic text-center py-12">Error al cargar feed.</p>';
+    feedHasMore = false;
+    if (showSkeleton) {
+      container.innerHTML = `<div class="text-center py-12"><p class="text-sm text-[var(--text-muted)] italic">No se pudieron cargar las publicaciones.</p><button type="button" data-retry-feed class="mt-4 px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--bg)] text-[10px] font-black uppercase tracking-wider">Reintentar</button></div>`;
+      container.querySelector('[data-retry-feed]')?.addEventListener('click', () => { void loadCrewFeed(currentFilter, true); });
+    }
   }
 }
 
