@@ -167,6 +167,15 @@ import '../styles/wild-times-feed.css';
     body.wg-clean-xmas .xmas-screen-frame { display: none !important; }
     body.wg-clean-xmas .xmas-floating-ornaments,
     body.wg-clean-xmas .xmas-ornament { display: none !important; }
+    /* Sin recortes fantasma de decoración global sobre el contenido */
+    body.wg-clean-xmas .xmas-container::before,
+    body.wg-clean-xmas .xmas-card::before { display: none !important; }
+    body.wg-clean-xmas .xmas-container,
+    body.wg-clean-xmas .xmas-card {
+      border-color: var(--tw-line, rgba(255,255,255,.24)) !important;
+      box-shadow: none !important;
+      background: var(--bg-card) !important;
+    }
 
     /* ── Masthead + historias ── */
     .tw-lock {
@@ -444,12 +453,14 @@ import '../styles/wild-times-feed.css';
       .comments-section { padding-left: 24px !important; padding-right: 24px !important; }
     }
 
-    /* ── Escritorio: un solo contenedor de 1440px, todo cuadrado ── */
+    /* ── Escritorio: un solo contenedor de 1440px, todo cuadrado ──
+       Sin shell de altura fija: la página hace scroll normal y el
+       masthead sticky nunca se puede montar sobre el cuerpo. */
     @media (min-width: 1024px) {
       .tw-app {
         --tw-pad: 32px;
-        height: calc(100dvh - 80px);
-        overflow: hidden;
+        height: auto;
+        overflow: visible;
       }
       .tw-lock {
         width: calc(100% - (var(--tw-pad) * 2));
@@ -478,26 +489,26 @@ import '../styles/wild-times-feed.css';
       .tw-app .sf--wide .sf-ring { width: 72px; height: 72px; }
       .tw-app .sf--wide .sf-name { max-width: 88px; font-size: 12px; }
       .tw-body {
-        flex: 1; min-height: 0;
         flex-direction: row; align-items: flex-start;
         width: calc(100% - (var(--tw-pad) * 2)); max-width: 1440px;
         margin: 0 auto;
-        padding: 20px 0 0; gap: 28px;
+        padding: 22px 0 56px; gap: 28px;
       }
       .tw-news {
-        width: 340px; flex: none; min-height: 0; max-height: 100%;
-        overflow-y: auto; padding-bottom: 24px; scrollbar-width: thin;
+        width: 340px; flex: none;
+        position: sticky; top: 330px;
+        max-height: calc(100dvh - 350px); overflow-y: auto;
+        padding-bottom: 12px; scrollbar-width: thin;
       }
       .tw-news-inner { padding: 20px; }
       #news-list { gap: 12px; }
       .tw-feed {
         flex: 1; min-width: 0; max-width: none; margin-inline: 0;
-        min-height: 0; max-height: 100%; overflow-y: auto;
-        padding-bottom: 56px; scrollbar-width: thin;
+        overflow: visible; padding-bottom: 0;
       }
-      .tw-news::-webkit-scrollbar, .tw-feed::-webkit-scrollbar { width: 8px; }
-      .tw-news::-webkit-scrollbar-thumb, .tw-feed::-webkit-scrollbar-thumb { background: var(--border-soft); border-radius: 100px; }
-      .tw-news::-webkit-scrollbar-thumb:hover, .tw-feed::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+      .tw-news::-webkit-scrollbar { width: 8px; }
+      .tw-news::-webkit-scrollbar-thumb { background: var(--border-soft); border-radius: 100px; }
+      .tw-news::-webkit-scrollbar-thumb:hover { background: var(--primary); }
       .feed-head .tw-section-title { font-size: clamp(28px, 3vw, 38px); }
       .filter-btn { font-size: 14px; }
       .feed-card-title { font-size: 1.65rem !important; }
