@@ -179,11 +179,14 @@ import '../styles/wild-times-feed.css';
       background: var(--bg-card) !important;
     }
 
-    /* ── Masthead + historias ── */
+    /* ── Masthead + historias ──
+       OBLIGATORIO fondo sólido: el lock es sticky sobre la página; con
+       un fondo translúcido las cards se transparentan a través de él. */
     .tw-lock {
       position: sticky;
       top: 80px;
-      z-index: 40;
+      z-index: 60;
+      isolation: isolate;
       flex: none;
       max-width: 1440px;
       width: calc(100% - (var(--tw-pad) * 2));
@@ -191,9 +194,11 @@ import '../styles/wild-times-feed.css';
       border: 1px solid var(--tw-line-strong);
       border-radius: 20px;
       overflow: hidden;
-      background: var(--bg-card);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      background: var(--surface-solid, #0a0a0a);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
     }
+    .tw-app .tw-body { position: relative; z-index: 1; background: var(--bg); }
+    .tw-app .tw-feed { position: relative; z-index: 1; }
     .tw-masthead { position: relative; border-bottom: 1px solid var(--tw-line); }
     .tw-masthead::before {
       content: ''; position: absolute; inset: 0 0 auto; height: 3px; z-index: 2;
